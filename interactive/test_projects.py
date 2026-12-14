@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import sqlite3
+from contextlib import closing
 import subprocess
 import tempfile
 import unittest
@@ -101,7 +102,7 @@ class Projects(unittest.TestCase):
             shell.submit(b"true")
         path = self.home / "baash/history.sqlite3"
         self.assertTrue(path.exists())
-        with sqlite3.connect(path) as db:
+        with closing(sqlite3.connect(path)) as db, db:
             rows = [
                 ("bash build.sh", str(self.pkg), "main", 0, 5, 100),
                 ("bash build.sh", str(self.pkg), "main", 0, 10, 104),
@@ -189,7 +190,7 @@ class Projects(unittest.TestCase):
         self.assertIn(b"cwd package.json missing", self.cli("--timeline"))
         manifest.symlink_to(self.old)
         self.assertIn(b"cwd package.json unknown", self.cli("--timeline"))
-        with sqlite3.connect(self.home / "baash/history.sqlite3") as db:
+        with closing(sqlite3.connect(self.home / "baash/history.sqlite3")) as db, db:
             row_id, evidence = db.execute("SELECT command_id,evidence FROM command_context").fetchone()
             self.assertNotIn(str(tools), evidence)
             self.assertNotIn("scripts", evidence)
@@ -207,7 +208,7 @@ class Projects(unittest.TestCase):
             exe.write_text("#!/bin/sh\ntouch BAD\n")
             exe.chmod(0o700)
         self.env["PATH"] = f"{tools}:/usr/bin:/bin"
-        with sqlite3.connect(self.home / "baash/history.sqlite3") as db:
+        with closing(sqlite3.connect(self.home / "baash/history.sqlite3")) as db, db:
             db.executemany("INSERT INTO commands(command,cwd,branch,status,elapsed_ms,started,session,pipeline) VALUES (?,?,'main',?,5,101,'fixture','')", [
                 ("docker logs web", str(self.pkg), 0),
                 ("podman logs web", str(self.pkg), 0),

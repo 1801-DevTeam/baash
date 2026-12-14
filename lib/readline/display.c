@@ -843,7 +843,24 @@ _rl_baash_prefix (const char *s, int n, int limit, int *bytes)
       if (len == 0 || len > (size_t)(n - i) || wc > 0x10ffff ||
           wc == 0xad || wc == 0x34f || wc == 0x2028 || wc == 0x2029)
         return -1;
-      width = WCWIDTH (wc);
+#if defined (__CYGWIN__) && SIZEOF_WCHAR_T == 2
+      /* MSYS mbrtowc returns the two halves of an astral scalar on
+         successive calls. Neither half alone has a display width. */
+      if (wc >= 0xd800 && wc <= 0xdbff)
+        {
+          wchar_t pair[2];
+          size_t rest;
+          pair[0] = wc;
+          rest = MBRTOWC (&pair[1], s + i + len, n - i - len, &state);
+          if (rest == 0 || rest > (size_t)(n - i) - len ||
+              pair[1] < 0xdc00 || pair[1] > 0xdfff)
+            return -1;
+          len += rest;
+          width = wcswidth (pair, 2);
+        }
+      else
+#endif
+        width = WCWIDTH (wc);
       if (width < 0 || (width == 0 && (!cols || !UNICODE_COMBINING_CHAR (wc))))
         return -1;
       if (limit >= 0 && cols + width > limit)

@@ -5,6 +5,8 @@ import os
 import json
 from pathlib import Path
 import sqlite3
+from contextlib import closing
+import sys
 import subprocess
 import tempfile
 import unittest
@@ -128,12 +130,12 @@ actions=[{label="Inspect", command="echo inspect-target"}]
             self.assertFalse(marker.exists())
 
     def test_settings_preview(self):
-        self.assertIn(b"Theme   ember",self.cli("--settings"))
+        self.assertIn(b"Theme   glacial" if sys.platform in ("cygwin", "msys") else b"Theme   ember", self.cli("--settings"))
         self.opts.update(BAASH_THEME="fern")
         self.assertIn(b"Theme   fern",self.cli("--settings"))
         self.assertIn(b"exit",self.cli("--tour"))
         self.opts.pop("BAASH_THEME")
-        self.assertIn(b"Theme   ember",self.cli("--settings"))
+        self.assertIn(b"Theme   glacial" if sys.platform in ("cygwin", "msys") else b"Theme   ember", self.cli("--settings"))
         self.assertFalse(self.base.exists())
         self.base.mkdir()
         for source, expected in (("baash", False), ("bash",True), ("both", True), ("off",False)):
@@ -148,7 +150,7 @@ actions=[{label="Inspect", command="echo inspect-target"}]
         fixture = self.root / ".bash_history"
         fixture.write_text("echo keep native\n")
         stamp = 1735689600
-        with sqlite3.connect(self.db) as db:
+        with closing(sqlite3.connect(self.db)) as db, db:
             db.executemany("INSERT INTO commands(command,cwd,branch,status,elapsed_ms,started,session,pipeline) VALUES (?,'/tmp','main',?,?,?,'demo','0')", [
                 ("printf x | grep --color=auto y",1,120,stamp),
                 ("grep --color=auto z",0,12,stamp),
@@ -224,7 +226,7 @@ actions=[{label="Inspect", command="echo inspect-target"}]
         self.init()
         with session(**self.opts) as t:
             t.submit(b"echo initial")
-        with sqlite3.connect(self.db) as db:
+        with closing(sqlite3.connect(self.db)) as db, db:
             db.executemany("INSERT INTO commands(command,cwd,branch,status,elapsed_ms,started,session,pipeline) VALUES (?,'/tmp','main',0,1,1,'demo','0')",
                            [(f"echo batch-{i} " + "x"*1000,) for i in range(500)])
         with subprocess.Popen([SHELL, "--export-history", "batch-"], cwd=self.root,
@@ -232,7 +234,7 @@ actions=[{label="Inspect", command="echo inspect-target"}]
             first = export.stdout.readline()
             self.assertIn(b"batch-499", first)
             try:
-                with sqlite3.connect(self.db, timeout=1) as db:
+                with closing(sqlite3.connect(self.db, timeout=1)) as db, db:
                     db.execute("BEGIN EXCLUSIVE")
                     db.execute("UPDATE commands SET elapsed_ms=2 WHERE id=1")
             finally:
@@ -422,6 +424,7 @@ text="Duplicate label"
         with session(BAASH_PLUGINS="0", **self.opts) as t:
             self.assertNotIn(HINT + b"ction", t.send(b"demo a"))
 
+    @unittest.skipUnless(sys.platform == "linux", "Linux proc task children")
     def test_widget_timeout(self):
         import signal
         import time
@@ -459,6 +462,8 @@ text="Duplicate label"
         path.write_text('api=1\n[[widgets]]\nkind="prompt"\ntext="$(bad)"\n')
         self.assertIn(b"invalid widget", self.cli("--plugins", ok=False))
         path.write_text('api=1\n[[widgets]]\nkind="prompt"\ntext="ops"\n')
+        if not hasattr(fcntl, "F_SETLEASE"):
+            self.skipTest("Linux file leases")
         old = signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGIO})
         try:
             with path.open("r+") as handle:
@@ -898,7 +903,7 @@ argv=["/usr/bin/touch","done"]
         target.mkdir()
         self.cfg.write_text('[bookmarks]\napi='+json.dumps(str(target))+
                             '\nretired="/does/not/exist/trial"\n')
-        with session(width=150,**self.opts) as t:
+        with session(width=max(150,len(os.fsencode(target))+96),**self.opts) as t:
             self.assertIn(b'Skipped 1 unavailable',t.send(b'echo preserved'+X+b'k'))
             self.assertIn(b'preserved\r\n',t.submit(CANCEL))
             self.assertIn(b'Directories', t.send(X+b'k'))

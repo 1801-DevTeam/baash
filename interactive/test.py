@@ -33,7 +33,13 @@ class Terminal:
         deadline = time.monotonic() + 4
         data = b''
         while time.monotonic() < deadline:
-            if select.select([self.fd], [], [], 0.06)[0]:
+            # A Windows fork may take longer than the original 60 ms
+            # quiet window, especially during a cold project lookup.
+            wait = 0.06
+            if sys.platform in ("cygwin", "msys") and not until:
+                if not data or (b"\x18" in keys and b"\r" not in data):
+                    wait = 0.8
+            if select.select([self.fd], [], [], wait)[0]:
                 data += os.read(self.fd, 65536)
                 if until and until in data:
                     return data
@@ -56,6 +62,10 @@ def session(*args, history=b'echo first\necho final value\n', width=80,
         env = dict(HOME=home, HISTFILE=str(hist), INPUTRC=str(rc), PS1='test$ ',
                    PS2='more> ', TERM='xterm-256color', LC_ALL='C.UTF-8',
                    PATH='/usr/bin:/bin')
+        # Legacy screen assertions compare Ember bytes. Test Windows
+        # defaults separately with the packaged entry point.
+        if sys.platform in ("cygwin", "msys"):
+            env.update(BAASH_THEME="ember", BAASH_MENU_BG="terminal")
         env.update(options)
         pid, fd = pty.fork()
         if pid == 0:

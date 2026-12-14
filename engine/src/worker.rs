@@ -144,6 +144,7 @@ pub fn request<T: Serialize + DeserializeOwned>(
     let _mask = Mask::block()?;
     #[cfg(target_os = "cygwin")]
     let ms = ms.max(180);
+    #[cfg(not(target_os = "cygwin"))]
     let start = Instant::now();
     if !retired(RETIRING.get()) {
         return Err(Unavailable);
@@ -163,6 +164,10 @@ pub fn request<T: Serialize + DeserializeOwned>(
             let _ = writer.write_all(&bytes);
         }
     })?);
+    // A cold MSYS fork can exceed the entire I/O budget. Begin the
+    // receive deadline once the child exists and can be cancelled.
+    #[cfg(target_os = "cygwin")]
+    let start = Instant::now();
     let mut bytes = Vec::new();
     let mut chunk = [0; 16384];
     loop {
