@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+pub mod evidence;
 pub mod search;
 use crate::settings::{data, Settings};
 use rusqlite::{params, Connection, OpenFlags};
@@ -20,6 +21,8 @@ pub struct Entry {
     pub time: u64,
     pub session: String,
     pub pipeline: String,
+    #[serde(skip)]
+    pub snapshot: Option<evidence::Snapshot>,
 }
 impl Entry {
     pub fn label(&self) -> String {
@@ -112,6 +115,9 @@ fn open(write: bool) -> Result<Connection> {
     Ok(conn)
 }
 pub fn store(row: &Entry, limit: usize) -> Result<()> {
+    // Collect before the write transaction, in the existing bounded
+    // history worker. Never hold a SQLite write lock across PATH lookups.
+    let snapshot = evidence::capture(row);
     let mut conn = open(true)?;
     let tx = conn.transaction()?;
     tx.execute_batch(
@@ -122,6 +128,18 @@ pub fn store(row: &Entry, limit: usize) -> Result<()> {
     )?;
     tx.execute("INSERT INTO commands(command,cwd,branch,status,elapsed_ms,started,session,pipeline) VALUES (?,?,?,?,?,?,?,?)",
         params![row.command,row.cwd,row.branch,row.status,row.elapsed,row.time,row.session,row.pipeline])?;
+    if let Some(snapshot) = snapshot {
+        let id = tx.last_insert_rowid();
+        tx.execute_batch(
+            "CREATE TABLE IF NOT EXISTS command_context(command_id INTEGER PRIMARY KEY, evidence TEXT NOT NULL);
+             CREATE TRIGGER IF NOT EXISTS forget_command_context AFTER DELETE ON commands
+             BEGIN DELETE FROM command_context WHERE command_id=old.id; END;"
+        )?;
+        tx.execute(
+            "INSERT INTO command_context VALUES (?1,?2)",
+            params![id, serde_json::to_string(&snapshot)?],
+        )?;
+    }
     tx.execute(
         "DELETE FROM commands WHERE id <= last_insert_rowid() - ?",
         [limit],
@@ -176,8 +194,12 @@ fn select(filter: &str, limit: usize, root: &str, ranking: bool) -> Result<Vec<E
     };
     // Keep the full-history substring scan free of per-row tests
     // for package bounds. Only fixed SQL fragments enter the query.
-    let fields =
-        "SELECT command,cwd,branch,status,elapsed_ms,started,session,pipeline FROM commands";
+    let fields = if !root.is_empty() && !ranking && db.table_exists(None, "command_context")? {
+        "SELECT command,cwd,branch,status,elapsed_ms,started,session,pipeline,
+         (SELECT evidence FROM command_context WHERE command_id=commands.id AND length(evidence)<=512) FROM commands"
+    } else {
+        "SELECT command,cwd,branch,status,elapsed_ms,started,session,pipeline,NULL FROM commands"
+    };
     let (predicate, args): (&str, &[&dyn rusqlite::ToSql]) = if !root.is_empty() {
         (
             "WHERE id>?2 AND (cwd=?3 OR instr(cwd, rtrim(?3,'/') || '/')=1)",
@@ -199,6 +221,9 @@ fn select(filter: &str, limit: usize, root: &str, ranking: bool) -> Result<Vec<E
             time: r.get(5)?,
             session: r.get(6)?,
             pipeline: r.get(7)?,
+            snapshot: r
+                .get::<_, Option<String>>(8)?
+                .and_then(|s| serde_json::from_str(&s).ok()),
         })
     })?;
     let mut out = vec![];

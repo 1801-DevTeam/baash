@@ -118,6 +118,7 @@ impl Engine {
         self.pending = Some((
             Instant::now(),
             Entry {
+                snapshot: None,
                 command: if keep { s.into() } else { String::new() },
                 cwd: self.cwd.clone(),
                 branch: self.branch.clone(),

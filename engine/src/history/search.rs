@@ -105,6 +105,7 @@ fn row(r: &rusqlite::Row) -> rusqlite::Result<(i64, Entry)> {
     Ok((
         r.get(0)?,
         Entry {
+            snapshot: None,
             command: r.get(1)?,
             cwd: r.get(2)?,
             branch: r.get(3)?,

@@ -264,7 +264,7 @@ pub fn recent_tests(root: &Path, out: &mut Choices) {
 }
 
 // Recognize only our literal wrappers. Never interpret shell input.
-fn normalize<'a>(cwd: &'a Path, cmd: &'a str) -> (&'a Path, &'a str) {
+pub(crate) fn normalize<'a>(cwd: &'a Path, cmd: &'a str) -> (&'a Path, &'a str) {
     if let Some((up, inner)) = cmd
         .strip_prefix("(CDPATH= cd -- ./")
         .and_then(|s| s.strip_suffix(')'))
@@ -407,6 +407,34 @@ impl Runs {
         )
     }
 }
+// The latest successful literal operation is historical evidence only.
+// A container may be recreated outside this history or on a different host.
+fn container(command: &str) -> Option<(&str, &str, &str)> {
+    if !command
+        .bytes()
+        .all(|b| b.is_ascii_alphanumeric() || b" ._/-".contains(&b))
+    {
+        return None;
+    }
+    let mut words = command.split_ascii_whitespace();
+    let engine = words.next()?;
+    if !matches!(engine, "docker" | "podman") {
+        return None;
+    }
+    let verb = words.next()?;
+    if !matches!(
+        verb,
+        "exec" | "logs" | "inspect" | "start" | "stop" | "restart" | "rm"
+    ) {
+        return None;
+    }
+    let name = words.next()?;
+    if !safe_component(name) || name.starts_with('-') || (verb == "rm" && words.next().is_some()) {
+        return None;
+    }
+    Some((engine, verb, name))
+}
+
 pub fn timeline(rows: &[&Entry], detailed: bool) -> Choices {
     let mut runs = HashMap::new();
     for row in rows {
@@ -425,14 +453,31 @@ pub fn timeline(rows: &[&Entry], detailed: bool) -> Choices {
         .map(|(key, mut v)| (key, v.summary()))
         .collect();
     let mut shown = std::collections::HashSet::new();
+    let mut latest = HashMap::new();
     rows.iter()
         .take(100)
         .enumerate()
         .map(|(i, r)| {
             let key = normalize(Path::new(&r.cwd), &r.command);
             let state = target(r);
+            let mut stale_container = false;
+            let mut container_note = "";
+            if let Some((engine, verb, name)) = container(key.1) {
+                let identity = (engine, name, key.0);
+                stale_container = latest.get(&identity) == Some(&"rm");
+                container_note = if stale_container {
+                    "possibly STALE container (later successful rm in this directory, live state unknown)"
+                } else {
+                    "container state unknown"
+                };
+                if r.status == 0 {
+                    latest.entry(identity).or_insert(verb);
+                }
+            }
             let flag = if state.starts_with("STALE") {
                 "STALE "
+            } else if stale_container {
+                "STALE? "
             } else {
                 ""
             };
@@ -456,6 +501,12 @@ pub fn timeline(rows: &[&Entry], detailed: bool) -> Choices {
                     r.branch.as_str()
                 };
                 detail.push_str(&format!("branch {branch}  target {state}"));
+                for note in [container_note, &history::evidence::describe(r)] {
+                    if !note.is_empty() {
+                        detail.push_str("  ");
+                        detail.push_str(note);
+                    }
+                }
             }
             (line, detail)
         })

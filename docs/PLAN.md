@@ -21,7 +21,7 @@ A checked box describes a capability in the baseline or a verified development b
 
 ## Delivery order
 
-**Current work** · B and [D](RELEASE.md#native-tests-and-formatting) have working report demonstrations. [F](RELEASE.md#script-edition-and-editor) has bounded jobs, locked offline packages and compatibility fixtures. A demonstrated cancellation during a blocked lookup. The warm history target remains inconsistent. The mounted-directory regression is fixed. Ubuntu and Arch kernels passed the resize and paste trials directly and over SSH in isolated guests. C has worktree selection, scoped recall, timeline statistics and stage navigation. Runtime, configuration and container evidence remains open. See the quality section for distribution gates.
+**Current work** · B and [D](RELEASE.md#native-tests-and-formatting) have working report demonstrations. [F](RELEASE.md#script-edition-and-editor) has bounded jobs, locked offline packages and compatibility fixtures. A demonstrated cancellation during a blocked lookup. The warm history target remains inconsistent. The mounted-directory regression is fixed. Ubuntu and Arch kernels passed the resize and paste trials directly and over SSH in isolated guests. C has worktree selection, scoped recall, timeline statistics and stage navigation. The timeline compares file metadata and flags possible stale container targets from saved outcomes. See the quality section for distribution gates.
 
 | Checkpoint | Prerequisite | Demonstration and minimum scope |
 |---|---|---|
@@ -76,7 +76,7 @@ The following batches give every remaining item a place. A checkpoint above can 
 - [x] **H02** Ctrl-X j and `--timeline` show project results. Reopening the view reads saved results from other sessions and flags missing simple Artisan test paths.
 - [x] **H03** [Switch](RELEASE.md#history-scopes) between session, directory, package, project and global search without losing the query. Refresh across terminals without moving the selection. Handle concurrent writers and report skipped saves.
 - [x] **H04a** Show last success, failures, median and mean duration, and branch. Mark missing directories, literal scripts and Artisan tests stale. Treat unverified targets as unknown.
-- [ ] **H04b** Show runtime and configuration changes with provenance. Warn on stale containers without starting a service. Mark unavailable facts unknown.
+- [x] **H04b** [Show runtime](RELEASE.md#timeline-evidence) and configuration changes with provenance. Warn on stale containers without starting a service. Mark unavailable facts unknown.
 - [x] **H05** Add local search by command structure, flag, outcome, duration and date. Show the matched terms, support targeted removal and export, and explain which Bash and BAASH stores remain.
 - [ ] **H06** Offer recurring command patterns as snippets only after review. Let the user name an abbreviation, dismiss it permanently, fill named fields from the project and undo expansion in one step. Avoid learning sensitive values.
 - [x] **H07** Verify exclusion and retention across search, events, snippets, suggestions, exports and caches. A private session leaves no new BAASH records. Explain the limits of filtering and third-party tools.

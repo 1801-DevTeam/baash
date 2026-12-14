@@ -162,6 +162,67 @@ class Projects(unittest.TestCase):
             self.assertIn(b"STALE", second.send(b"\x18j"))
             self.assertNotIn("OldTest.php", str(self.info()))
 
+    def test_timeline_evidence(self):
+        self.cli("--init")
+        tools = self.home / "bin"
+        tools.mkdir()
+        runtime = tools / "node"
+        runtime.write_text("#!/bin/sh\nexit 0\n")
+        runtime.chmod(0o700)
+        path = f"{tools}:/usr/bin:/bin"
+        self.env["PATH"] = path
+        manifest = self.pkg / "package.json"
+        with session(PATH=path, **self.opts) as term:
+            term.submit(b"cd '" + os.fsencode(self.pkg) + b"'")
+            term.submit(b"node demo.js")
+        text = self.cli("--timeline")
+        self.assertIn(b"PATH candidate node same metadata", text)
+        self.assertIn(b"cwd package.json same metadata", text)
+        runtime.write_text("#!/bin/sh\ntouch BAD\n")
+        manifest.write_text("config-content-must-stay-local")
+        text = self.cli("--timeline")
+        self.assertIn(b"PATH candidate node changed", text)
+        self.assertIn(b"cwd package.json changed", text)
+        self.assertNotIn(b"content-must", text)
+        self.assertFalse((self.sub / "BAD").exists())
+        manifest.unlink()
+        self.assertIn(b"cwd package.json missing", self.cli("--timeline"))
+        manifest.symlink_to(self.old)
+        self.assertIn(b"cwd package.json unknown", self.cli("--timeline"))
+        with sqlite3.connect(self.home / "baash/history.sqlite3") as db:
+            row_id, evidence = db.execute("SELECT command_id,evidence FROM command_context").fetchone()
+            self.assertNotIn(str(tools), evidence)
+            self.assertNotIn("scripts", evidence)
+            db.execute("DELETE FROM commands WHERE id=?", [row_id])
+            self.assertEqual(db.execute("SELECT count(*) FROM command_context").fetchone()[0], 0)
+
+    def test_container_evidence(self):
+        self.cli("--init")
+        with session(**self.opts) as term:
+            term.submit(b"true")
+        tools = self.home / "bin"
+        tools.mkdir()
+        for engine in ("docker", "podman"):
+            exe = tools / engine
+            exe.write_text("#!/bin/sh\ntouch BAD\n")
+            exe.chmod(0o700)
+        self.env["PATH"] = f"{tools}:/usr/bin:/bin"
+        with sqlite3.connect(self.home / "baash/history.sqlite3") as db:
+            db.executemany("INSERT INTO commands(command,cwd,branch,status,elapsed_ms,started,session,pipeline) VALUES (?,?,'main',?,5,101,'fixture','')", [
+                ("docker logs web", str(self.pkg), 0),
+                ("podman logs web", str(self.pkg), 0),
+                ("docker logs web", str(self.sub), 0),
+                ("docker rm web", str(self.pkg), 0),
+                ("podman rm web", str(self.pkg), 1),
+                ("docker rm $name", str(self.sub), 0),
+                ("docker rm web || true", str(self.sub), 0),
+            ])
+        text = self.cli("--timeline")
+        self.assertEqual(text.count(b"possibly STALE container"), 1)
+        self.assertEqual(text.count(b"STALE?"), 1)
+        self.assertIn(b"live state unknown", text)
+        self.assertFalse((self.sub / "BAD").exists())
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

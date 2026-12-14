@@ -82,6 +82,19 @@ working directory, branch if known, elapsed time and exit status. STALE
 marks missing or renamed paths in simple Artisan test commands. The view
 is read-only. Without persistence the interactive view uses this session.
 
+For recognized commands, opt-in history records file metadata for the
+first executable candidate on PATH and a matching manifest in the
+command directory, such as node and package.json. The timeline compares
+device, inode, size and modification time at save and review. It does
+not store the PATH string, config contents or versions. A function,
+alias or wrapper may have run something else. Removing a history record
+also removes its comparison data. Older records show unknown.
+
+For simple Docker and Podman commands, STALE? means a later successful
+literal removal was recorded for the same name, engine and directory.
+Outside changes and different hosts can invalidate that inference.
+Live state remains unknown. The timeline never calls a container client.
+
 In Git, BAASH checks the package's tests directory through bundled libgit2.
 It lists up to five staged, unstaged, renamed or untracked Laravel tests
 from the first 1,024 status entries. A clean checkout gets no timestamp

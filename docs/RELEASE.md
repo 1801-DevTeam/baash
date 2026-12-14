@@ -693,3 +693,21 @@ on a slow system. Avoid comparing them to the host latency targets.
 Ten BAASH and ten Bash processes per guest accumulated no CPU ticks
 and had no children after the one-minute idle interval. The RAM filesystems
 did not evict database pages, so the guest cold sample sets are empty.
+
+### Timeline evidence
+
+Private 5fb9bdb5 plus H04b. All eight groups in test_projects.py
+passed on both WSL library sets. In a disposable home with structured
+history enabled, run node demo.js beside package.json. Compare
+`baash --timeline` before and after replacing the executable candidate
+and editing the manifest. The test observes both changes, then a missing
+file, then an unknown symlink. Neither config contents nor PATH values
+appear in the comparison data. The history deletion trigger removes the
+associated metadata. Older tables still load without migration on read.
+
+Synthetic Docker and Podman logs included a successful removal, a failed
+removal, an expansion, a compound command and a sibling directory. Only
+the matching earlier literal target received a warning. A fake runtime
+and two fake container clients that create markers were never invoked
+during display. This completes C's timeline example alongside worktree,
+scope, draft and pipeline tests.
