@@ -143,7 +143,7 @@ impl Request {
 }
 
 pub fn capabilities() -> serde_json::Value {
-    serde_json::json!({"api":VERSION,"library":"baash-engine","features":["project","outcomes","completion-prefix","private"],"widgets":["bash","zsh"],"insertion":"review"})
+    serde_json::json!({"api":VERSION,"library":"baash-engine","features":["project","outcomes","completion-prefix","private"],"widgets":["bash","zsh","fish","powershell"],"insertion":"review"})
 }
 
 pub(crate) fn stdin_query() -> i32 {
@@ -186,13 +186,13 @@ pub(crate) fn stdin_query() -> i32 {
 // without evaluating JSON, interpolating text or requiring another tool.
 pub(crate) fn widget(adapter: Option<&str>, private: bool) -> i32 {
     use std::io::Write;
-    let Some(shell @ ("bash" | "zsh")) = adapter else {
+    let Some(shell @ ("bash" | "zsh" | "fish" | "powershell")) = adapter else {
         return 2;
     };
     let Ok(Some(items)) = crate::worker::request(300, -1, || {
         let mut cfg = Settings::load();
         if shell != "bash" {
-            // Reviewed Bash fragments may use syntax unavailable in ZLE.
+            // User-authored Bash fragments are never portable by assumption.
             cfg.plugins.clear();
             cfg.actions.clear();
             cfg.test_overrides.clear();
@@ -207,6 +207,12 @@ pub(crate) fn widget(adapter: Option<&str>, private: bool) -> i32 {
         let rows = context::rows(history.iter(), root, &cfg);
         let mut items = context::ranked(&cwd, &cfg, &["shell.start", "prompt"], &rows);
         items.retain(|(cmd, reason)| history::clean(cmd) && history::clean(reason));
+        if matches!(shell, "fish" | "powershell") {
+            items = items
+                .into_iter()
+                .filter_map(|(cmd, label)| native(shell, &cwd, &cmd).map(|s| (s, label)))
+                .collect();
+        }
         Some(items)
     }) else {
         return 1;
@@ -221,4 +227,34 @@ pub(crate) fn widget(adapter: Option<&str>, private: bool) -> i32 {
         out.flush()
     })();
     i32::from(result.is_err())
+}
+
+// Only fixed project templates with literal argv can cross this boundary.
+// GNU env -C runs in the target directory without changing the caller's PWD.
+fn native(shell: &str, cwd: &std::path::Path, cmd: &str) -> Option<String> {
+    let (dir, inner) = context::normalize(cwd, cmd);
+    let mut args = vec![];
+    let levels = cwd.strip_prefix(dir).ok()?.components().count();
+    let up = format!("./{}", "../".repeat(levels));
+    if levels > 0 {
+        args.extend(["-C", &up]);
+    }
+    args.push("--");
+    for word in inner.split(' ') {
+        if word.is_empty()
+            || !word
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"./_:@+=-".contains(&b))
+        {
+            return None;
+        }
+        args.push(word);
+    }
+    let invoke = if shell == "fish" { "command" } else { "&" };
+    let words = args
+        .iter()
+        .map(|w| format!("'{w}'"))
+        .collect::<Vec<_>>()
+        .join(" ");
+    Some(format!("{invoke} '/usr/bin/env' {words}"))
 }

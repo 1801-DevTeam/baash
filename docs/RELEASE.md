@@ -806,3 +806,13 @@ a malformed second CSV row failed, and a 256 KiB plus one byte sample was
 rejected. All 41 engine tests passed on both library sets on repeat.
 One initial Arch loader run omitted the Git branch under the 5 ms lookup
 budget. Ten focused reruns passed. A delayed lookup can still return unknown.
+
+### Fish and PowerShell
+
+Development build after 5e75478c. All ten tests in
+`interactive/test_adapters.py` ran with each library set, including
+Fish 4.2.1 and PowerShell 7.7.1 with PSReadLine 2.4.5 on Linux. Both
+editors kept the shifted cursor on cancellation and malformed frames.
+A stub npm received run and check in the correct parent directory.
+The directory name contained quotes, Unicode and literal shell syntax.
+No package script ran during discovery, insertion or the stub test.

@@ -138,6 +138,18 @@ class Core(unittest.TestCase):
                 self.call("--widget-private", shell).split(b"\0")[1], ordinary[1]
             )
 
+    @unittest.skipUnless(
+        os.environ.get("TEST_FISH") or shutil.which("fish"), "Fish unavailable"
+    )
+    def test_fish_widget(self):
+        self.editor("fish")
+
+    @unittest.skipUnless(
+        os.environ.get("TEST_PWSH") or shutil.which("pwsh"), "PowerShell unavailable"
+    )
+    def test_powershell_widget(self):
+        self.editor("powershell")
+
     def test_bash_widget(self):
         self.editor("bash")
 
@@ -147,10 +159,55 @@ class Core(unittest.TestCase):
     def test_zsh_widget(self):
         self.editor("zsh")
 
+    def test_native_argv(self):
+        # Exercise only our controlled runner. No package scripts run.
+        stub = self.root / "npm"
+        stub.write_text('#!/bin/sh\npwd\nprintf "%s\\n" "$@"\n')
+        stub.chmod(0o700)
+        for shell, key, name in [
+            ("powershell", "TEST_PWSH", "pwsh"),
+            ("fish", "TEST_FISH", "fish"),
+        ]:
+            binary = os.environ.get(key) or shutil.which(name)
+            if not binary:
+                self.skipTest(name + " unavailable")
+            env = dict(
+                self.env,
+                PATH=str(self.root) + ":/usr/bin:/bin",
+                POWERSHELL_TELEMETRY_OPTOUT="1",
+                POWERSHELL_UPDATECHECK="Off",
+            )
+            if shell == "fish" and os.environ.get("TEST_FISH_LIB"):
+                env["LD_LIBRARY_PATH"] = os.environ["TEST_FISH_LIB"]
+            args = (
+                ["--no-config", "-c"]
+                if shell == "fish"
+                else ["-NoLogo", "-NoProfile", "-Command"]
+            )
+            command = self.call("--widget-private", shell).split(b"\0")[1].decode()
+            proc = subprocess.run(
+                [binary, *args, command],
+                cwd=self.cwd,
+                env=env,
+                capture_output=True,
+                timeout=5,
+            )
+            self.assertEqual(
+                proc.stdout.decode().splitlines(),
+                [str(self.repo), "run", "check"],
+                proc,
+            )
+            self.assertEqual(proc.returncode, 0)
+            self.assertFalse(list(self.root.rglob("BAD")))
+
     def test_widget_rejects_stale_frames(self):
         shells = ["bash"]
         if os.environ.get("TEST_ZSH") or shutil.which("zsh"):
             shells.append("zsh")
+        if os.environ.get("TEST_FISH") or shutil.which("fish"):
+            shells.append("fish")
+        if os.environ.get("TEST_PWSH") or shutil.which("pwsh"):
+            shells.append("powershell")
         for shell in shells:
             header = f"baash-widget-1-{shell}"
             for frame in [
@@ -192,6 +249,47 @@ dump() { printf '\nSNAP[%s|%d]\n' "$READLINE_LINE" "$READLINE_POINT"; }
 bind -x '"\C-xd":dump'
 """)
             args = ["/bin/bash", "--noprofile", "--rcfile", str(rc), "-i"]
+        elif shell == "fish":
+            if os.environ.get("TEST_FISH_LIB"):
+                env["LD_LIBRARY_PATH"] = os.environ["TEST_FISH_LIB"]
+            args = [
+                os.environ.get("TEST_FISH") or shutil.which("fish"),
+                "--no-config",
+                "-i",
+                "-C",
+                r"""
+function fish_prompt; printf 'widget> '; end
+source "$WIDGET"
+function dump; printf '\nSNAP[%s|%d]\n' (commandline) (commandline -C); end
+bind \cxp baash_project
+bind \cxd dump
+bind \cb backward-char
+""",
+            ]
+        elif shell == "powershell":
+            env["POWERSHELL_TELEMETRY_OPTOUT"] = "1"
+            env["POWERSHELL_UPDATECHECK"] = "Off"
+            env["WIDGET"] = str(HERE / "project.ps1")
+            args = [
+                os.environ.get("TEST_PWSH") or shutil.which("pwsh"),
+                "-NoLogo",
+                "-NoProfile",
+                "-NoExit",
+                "-Command",
+                r"""
+function global:prompt { 'widget> ' }
+Import-Module PSReadLine
+Set-PSReadLineOption -EditMode Emacs -PredictionSource None
+. $env:WIDGET
+Set-PSReadLineKeyHandler -Chord 'Ctrl+x,p' -ScriptBlock { Invoke-BaashProject }
+Set-PSReadLineKeyHandler -Chord 'Ctrl+x,d' -ScriptBlock {
+    $line=$null
+    $pos=0
+    [Microsoft.PowerShell.PSConsoleReadLine]::GetBufferState([ref]$line,[ref]$pos)
+    [Console]::WriteLine("SNAP[$line|$pos]")
+}
+""",
+            ]
         else:
             if "TEST_ZSH_MODULES" in os.environ:
                 env["MODULES"] = os.environ["TEST_ZSH_MODULES"]
@@ -223,12 +321,16 @@ bindkey '^Xd' dump
                 receive(fd, b"SNAP[echo draft|8]")
                 return
             receive(fd, b"cancel:")
-            os.write(fd, b"\x07\x18d")
+            os.write(fd, (b"\r" if shell == "fish" else b"\x07") + b"\x18d")
             receive(fd, b"SNAP[echo draft|8]")
             os.write(fd, b"\x18p")
             receive(fd, b"cancel:")
             os.write(fd, b"1\r\x18d")
             expected = json.loads(self.call("--project-json"))["items"][0]["command"]
+            if shell in ("fish", "powershell"):
+                expected = self.call("--widget", shell).split(b"\0")[1].decode()
+                self.assertNotIn("CDPATH", expected)
+                self.assertIn("'-C' './../' '--' 'npm' 'run' 'check'", expected)
             receive(fd, f"SNAP[{expected}|{len(expected)}]".encode())
             self.assertFalse(list(self.root.rglob("BAD")))
         finally:

@@ -467,3 +467,30 @@ Place `baash --measure NAME` at a stage boundary. It forwards bytes and
 prints the byte count and elapsed wall time to stderr at EOF. The time
 includes waits for the producer and consumer. This adds a pipeline stage,
 so allow for an extra entry in `PIPESTATUS`.
+
+### Fish and PowerShell on Linux
+
+Pick an unused chord. In Fish, source the function and bind it in the
+current session. Press Enter without a number to cancel.
+
+```fish
+set -gx BAASH_BIN "$PWD/baash"
+source interactive/project.fish
+bind \cxp baash_project
+```
+
+With PowerShell 7 and PSReadLine on Linux, dot-source the adapter and
+use a key handler. Enter without a choice or Ctrl-G cancels.
+
+```powershell
+$env:BAASH_BIN = "$PWD/baash"
+. ./interactive/project.ps1
+Set-PSReadLineKeyHandler -Chord 'Ctrl+x,p' -ScriptBlock { Invoke-BaashProject }
+```
+
+Both insert literal arguments using GNU `/usr/bin/env` and its `-C`
+option for nested directories. They omit shell fragments, user overrides,
+aliases and functions. They do not provide BAASH history recording or
+inline completions. Set `BAASH_WIDGET_PRIVATE=1` to skip saved outcomes.
+Fish also observes its private mode. The Linux backend does not run
+directly in Windows PowerShell.

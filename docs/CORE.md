@@ -53,26 +53,26 @@ a separate submit action.
 ## Insert-only project widgets
 
 Use `baash --capabilities` to discover available widgets. A widget makes
-one bounded request with `baash --widget bash` or `baash --widget zsh`.
+one bounded request with `baash --widget SHELL` for bash, zsh, fish or powershell.
 Use --widget-private for the same discovery without saved outcomes.
 An invalid adapter exits 2. A successful response consists of NUL-terminated
 fields in this exact order.
 
-1. baash-widget-1-bash or baash-widget-1-zsh for the selected shell
+1. baash-widget-1-SHELL with the selected lowercase shell name
 2. Zero or more pairs of nonempty command and reason fields
 3. The literal field end
 
 Treat an incomplete pair, missing trailer, empty required field, wrong
 shell or unsupported version as cancellation. Use a trusted BAASH_BIN
 executable. The profile belongs to the calling user and is loaded by the
-isolated lookup. Built-in project commands share ranking. Zsh omits
+isolated lookup. Built-in project commands share ranking. Zsh, Fish and PowerShell omit
 user-defined Bash commands, overrides and plugin actions. These reduced
 widgets do not log submissions, supply a prompt or replace Tab. They
 change the edit buffer only on a valid selection. A draft can be
-cancelled with Escape, Ctrl-G or an empty answer. Enter after insertion
+cancelled with an empty answer. Bash, Zsh and PowerShell also accept Ctrl-G. Enter after insertion
 is a separate action.
 
 Run `python3 -B interactive/test_adapters.py "$bin"` for the shared
-fixtures. The PTY suite requires Bash and Zsh. Supply TEST_ZSH and
+fixtures. The PTY suite requires Bash, Zsh, Fish and PowerShell for complete coverage. Supply TEST_ZSH and
 TEST_ZSH_MODULES if Zsh is unpacked outside system paths. Verify that
-the Zsh tests ran before claiming adapter conformance.
+no tests were skipped. Use TEST_FISH, TEST_FISH_LIB and TEST_PWSH for unpacked binaries.
