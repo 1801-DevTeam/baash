@@ -42,7 +42,7 @@ def launch(name, mode, d):
                     'SUEnableAutomaticChecks': False, 'OpenArrangementAtStartup': False}
         subprocess.run(['defaults', 'import', 'com.googlecode.iterm2', '-'],
                        input=plistlib.dumps(settings), check=True)
-        args = ['open', '-na', 'iTerm']
+        args = [apps/'iTerm.app/Contents/MacOS/iTerm2', '--command=' + str(command)]
     elif name == 'Ghostty':
         exe = apps/'Ghostty.app/Contents/MacOS/ghostty'
         args = [exe, '--config-file=' + str(preset/'ghostty.conf'), '-e', command]
@@ -60,7 +60,7 @@ def launch(name, mode, d):
         config = [exe, '--config-file', preset/'wezterm.lua']
         subprocess.run([*config, 'show-keys'], check=True, stdout=subprocess.DEVNULL)
         print('PASS WezTerm native config parser', mode, flush=True)
-        args = [*config, '--config', 'front_end=Software', 'start', '--always-new-process', '--', command]
+        args = [*config, '--config', 'front_end="Software"', 'start', '--always-new-process', '--', command]
     with (d/'app.log').open('w') as log:
         proc = subprocess.Popen(args, stdout=log, stderr=log)
         for _ in range(80):
