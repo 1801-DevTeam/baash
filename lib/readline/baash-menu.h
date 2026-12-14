@@ -5,11 +5,12 @@
 #define BAASH_FILTER_SIZE 64
 
 int rl_baash_menu_enabled;
+int (*rl_baash_history) (int);
 static struct {
   char **matches;                 /* Owned list, including common prefix. */
   char **labels;
   const char *title;
-  int view;
+  int view, scope;
   char filter[BAASH_FILTER_SIZE];
   int order[BAASH_MATCH_LIMIT];
   int count, total, selected, widest, length;
@@ -34,7 +35,7 @@ _rl_baash_menu_clear (void)
   _rl_free_match_list (menu.labels);
   menu.labels = 0;
   menu.title = 0;
-  menu.view = 0;
+  menu.view = menu.scope = 0;
 }
 
 static int
@@ -118,7 +119,7 @@ open_menu (char **matches, int start, int end, int delimiter, char quote)
 /* Both owned lists follow the Readline convention of a dummy element
    at zero. The caller retains them if the terminal cannot show a menu. */
 int
-rl_baash_pick (const char *title, char **items, char **labels, int n, int view)
+rl_baash_pick (const char *title, char **items, char **labels, int n, int view, int scope)
 {
   if (!rl_baash_menu_enabled || menu.matches || n <= 0 || n > BAASH_MATCH_LIMIT ||
       CUSTOM_REDISPLAY_FUNC () || _rl_horizontal_scroll_mode ||
@@ -129,6 +130,7 @@ rl_baash_pick (const char *title, char **items, char **labels, int n, int view)
   menu.matches = items;
   menu.labels = labels;
   menu.view = view;
+  menu.scope = scope;
   menu.widest = menu.length = 0;
   menu.filter[0] = 0;
   menu.total = n;
@@ -165,6 +167,8 @@ _rl_baash_menu_row (int index, int rows, int *active)
       if (menu.title)
         help = _rl_screenwidth < 56 ? "" :
           (menu.view ? "   Esc close" : "   Type to filter   Enter insert   Esc cancel");
+      if (menu.scope && _rl_screenwidth >= 65)
+        help = "   ^T scope   ^Y refresh   Esc cancel";
       if (menu.length)
         {
           max_filter = MIN (menu.length, _rl_screenwidth - 16);
@@ -291,6 +295,33 @@ menu_escape (void)
   return ESC;
 }
 
+/* Keep filter text and selection identity across a refresh. Titles are
+   presentation only. The shell supplies the history scope and owns I/O. */
+static void
+refresh_history (int cycle)
+{
+  char query[BAASH_FILTER_SIZE], choice[4097];
+  int i, scope = menu.scope;
+
+  strcpy (query, menu.filter);
+  choice[0] = 0;
+  if (menu.count && !menu.view)
+    snprintf (choice, sizeof choice, "%s", menu.matches[menu.order[menu.selected]]);
+  _rl_baash_menu_clear ();
+  (*rl_baash_history) (cycle ? -scope : scope);
+  if (!menu.matches)
+    return;
+  strcpy (menu.filter, query);
+  menu.length = strlen (query);
+  filter_menu ();
+  for (i = 0; i < menu.count; i++)
+    if (strcmp (choice, menu.matches[menu.order[i]]) == 0)
+      {
+        menu.selected = i;
+        break;
+      }
+}
+
 /* Called from the normal top-level input loop. No nested editor and no
    direct command dispatch from a completion candidate. */
 int
@@ -300,7 +331,9 @@ _rl_baash_menu_key (int key)
     key = menu_escape ();
   if (!menu.matches)
     return 0;
-  if ((menu.title && key == CTRL ('R')) || key == TAB || key == CTRL ('N') || key == CTRL ('P'))
+  if (menu.scope && rl_baash_history && (key == CTRL ('T') || key == CTRL ('Y')))
+    refresh_history (key == CTRL ('T'));
+  else if ((menu.title && key == CTRL ('R')) || key == TAB || key == CTRL ('N') || key == CTRL ('P'))
     {
       if (menu.count)
         menu.selected = (menu.selected + menu.count +

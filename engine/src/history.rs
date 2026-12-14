@@ -173,13 +173,22 @@ fn select(filter: &str, limit: usize, root: &str, ranking: bool) -> Result<Vec<E
     } else {
         0
     };
-    let mut stmt = db.prepare(
-        "SELECT command,cwd,branch,status,elapsed_ms,started,session,pipeline FROM commands
-        WHERE id>?4 AND (?1='' OR instr(command,?1)>0)
-          AND (?3='' OR cwd=?3 OR instr(cwd, rtrim(?3,'/') || '/')=1)
-        ORDER BY id DESC LIMIT ?2",
-    )?;
-    let rows = stmt.query_map(params![filter, limit, root, after], |r| {
+    // Keep the full-history substring scan free of per-row tests
+    // for package bounds. Only fixed SQL fragments enter the query.
+    let fields =
+        "SELECT command,cwd,branch,status,elapsed_ms,started,session,pipeline FROM commands";
+    let (predicate, args): (&str, &[&dyn rusqlite::ToSql]) = if !root.is_empty() {
+        (
+            "WHERE id>?2 AND (cwd=?3 OR instr(cwd, rtrim(?3,'/') || '/')=1)",
+            params![limit, after, root],
+        )
+    } else if filter.is_empty() {
+        ("", params![limit])
+    } else {
+        ("WHERE instr(command,?2)>0", params![limit, filter])
+    };
+    let mut stmt = db.prepare(&format!("{fields} {predicate} ORDER BY id DESC LIMIT ?1"))?;
+    let rows = stmt.query_map(args, |r| {
         Ok(Entry {
             command: r.get(0)?,
             cwd: r.get(1)?,

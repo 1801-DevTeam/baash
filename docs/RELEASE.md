@@ -196,3 +196,20 @@ in the second shell. The fixture uses a shell function to control outcomes,
 not a complete Laravel application. Git status can inspect more files
 internally than the entry limit. Interactive discovery retains its worker
 deadline. The CLI runs synchronously.
+
+## History scopes
+
+Private build on 506e4323. All 22 `interactive/test_engine.py` cases
+passed on both library sets. In two shells with a temporary opt-in store,
+submit `echo needle-local` and `echo needle-remote`. In the first shell
+press Ctrl-R, type `needle` and use Ctrl-T to cycle scopes. Session omits
+the remote record. Add a third match in the second shell and press Ctrl-Y
+in the first. Enter inserts the original selection. A separate concurrent
+writer test checks both sessions remain usable. A deliberately locked
+database warns about a skipped save and recovers after release.
+
+After adding bundled Git, clean median startup measured 4.28 ms and key
+echo p99 0.496 ms, with 0.659 ms p99 on 2k misses. The 100k history
+benchmark initially measured 11.36 ms p95. Separating project queries
+from the global scan produced 8.86, 11.02 and 9.27 ms p95 in three
+30-query runs. The 10 ms budget remains inconsistent.

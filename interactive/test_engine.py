@@ -238,6 +238,46 @@ command = "echo 'hi {}!'"
             self.assertIn(b'Matches', result)
             self.assertNotIn(b'paths+=', result)
 
+    def test_scopes_and_refresh(self):
+        self.init()
+        self.base.joinpath('package.json').write_text('{}')
+        self.root.joinpath('.git').mkdir()
+        with session(**self.opts) as a, session(**self.opts) as b:
+            for t in (a, b):
+                t.submit(b'cd ' + os.fsencode(self.base))
+            a.submit(b'echo needle-local')
+            b.submit(b'echo needle-remote')
+            a.send(b'echo parked\x12needle')
+            for title in [b'Session', b'Directory', b'Package', b'Repository', b'History']:
+                out = a.send(b'\x14')
+                self.assertIn(title, out)
+                self.assertIn(b'/needle', out)
+                if title == b'Session':
+                    self.assertNotIn(b'needle-remote', out)
+                else:
+                    self.assertIn(b'needle-remote', out)
+            b.submit(b'echo needle-new')
+            self.assertIn(b'needle-new', a.send(b'\x19'))
+            self.assertNotIn(PROMPT, a.send(b'\r'))
+            self.assertIn(b'needle-local\r\n', a.submit())
+
+    def test_concurrent_writers(self):
+        self.init()
+        with session(**self.opts) as a, session(**self.opts) as b:
+            for i in range(8):
+                cmd = str(i).encode()
+                os.write(a.fd, b'echo left-' + cmd + b'\r')
+                os.write(b.fd, b'echo right-' + cmd + b'\r')
+                a.send(until=PROMPT)
+                b.send(until=PROMPT)
+            a.submit(b'echo done-left')
+            b.submit(b'echo done-right')
+            rows = self.rows()
+            self.assertEqual(len(set(r[5] for r in rows)), 2)
+            self.assertLessEqual(len(rows), 18)
+            self.assertIn('echo done-left', [r[0] for r in rows])
+            self.assertIn('echo done-right', [r[0] for r in rows])
+
     def test_draft_stack(self):
         self.init()
         with session(**self.opts) as t:

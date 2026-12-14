@@ -193,14 +193,41 @@ impl Engine {
     }
     fn choices(&self, kind: i32) -> Choices {
         match kind {
-            1 | 7 => {
+            1 | 7 | 11..=14 => {
+                let cwd = Path::new(&self.cwd);
+                let scope = match kind {
+                    12 => Some(context::roots(cwd).package),
+                    13 => Some(context::roots(cwd).root),
+                    7 => Some(cwd),
+                    _ => None,
+                };
+                let limit = self.cfg.retention.min(2048);
+                let fresh = if self.cfg.history && !matches!(kind, 1 | 11) {
+                    let result = match scope {
+                        Some(root) => history::project(root, limit, false),
+                        None => history::query("", limit),
+                    };
+                    match result {
+                        Ok(rows) => Some(rows),
+                        Err(_) => return vec![],
+                    }
+                } else {
+                    None
+                };
                 let mut seen = HashSet::new();
-                self.recent
-                    .iter()
-                    .filter(|r| kind == 1 || r.cwd == self.cwd)
-                    .filter(|r| seen.insert(&r.command))
-                    .map(|r| (r.command.clone(), r.label()))
-                    .collect()
+                let rows: Box<dyn Iterator<Item = &Entry>> = if let Some(ref rows) = fresh {
+                    Box::new(rows.iter())
+                } else {
+                    Box::new(self.recent.iter())
+                };
+                rows.filter(|r| match kind {
+                    7 => r.cwd == self.cwd,
+                    11 => r.session == self.session,
+                    _ => scope.is_none_or(|root| Path::new(&r.cwd).starts_with(root)),
+                })
+                .filter(|r| allowed(&self.cfg, &r.command) && seen.insert(&r.command))
+                .map(|r| (r.command.clone(), r.label()))
+                .collect()
             }
             2 | 8 | 10 => {
                 let cwd = Path::new(&self.cwd);
@@ -273,6 +300,7 @@ impl Engine {
     }
 }
 const KEYS: &str = "Ctrl-R       Search recent history
+Ctrl-T/Y     In history, switch scope or refresh
 Ctrl-X [     Park current draft
 Ctrl-X ]     Restore draft on an empty line
 Ctrl-X p     Project commands
@@ -401,7 +429,7 @@ pub unsafe extern "C" fn engine_flag(line: *const c_char, point: i32, cb: Emit) 
 #[no_mangle]
 pub extern "C" fn engine_choices(kind: i32, input: i32, cb: Emit) -> i32 {
     run(|e| {
-        let options = if matches!(kind, 2 | 3 | 8 | 10) {
+        let options = if matches!(kind, 2 | 3 | 7 | 8 | 10 | 12..=14) {
             match worker::request(300, input, || e.choices(kind)) {
                 Ok(items) => items,
                 Err(worker::Failure::Input) => return -1,

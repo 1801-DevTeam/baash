@@ -117,12 +117,13 @@ append_choice (const char *s, const char *label)
 static int
 picker (int kind, int count, int key)
 {
-  static const char *titles[] = { "Keys", "History", "Project", "Snippets", "Pipeline", "Events", "Next", "Directory", "Timeline", "Flag" };
+  static const char *titles[] = { "Keys", "History", "Project", "Snippets", "Pipeline", "Events", "Next", "Directory", "Timeline", "Flag", 0, "Session", "Package", "Repository", "History" };
   int i, ok, result = 0;
+  int history_scope = kind == 1 || kind == 7 || kind >= 11;
   if (!rl_baash_menu_enabled || rl_get_keymap () != emacs_standard_keymap ||
       rl_display_prompt != rl_prompt || rl_mark_active_p () || rl_explicit_arg)
     goto fallback;
-  if ((kind == 6 || kind == 7 || kind == 8) && !record_allowed ())
+  if ((kind == 6 || kind == 7 || kind == 8 || kind >= 11) && !record_allowed ())
     return rl_ding ();
   if (kind == 1 && (!remember_on_history || baash_private))
     goto fallback;
@@ -148,7 +149,7 @@ picker (int kind, int count, int key)
       return 0;
     }
 #if defined (HISTORY)
-  if (kind == 1)
+  if (kind == 1 || kind == 14)
     {
       HIST_ENTRY **hist = history_list ();
       for (i = history_length - 1; hist && i >= 0 && count_items < CHOICES &&
@@ -160,16 +161,31 @@ picker (int kind, int count, int key)
   ok = kind == 0 || kind == 4 || kind == 5 || kind == 8 || kind == 9;
   if (!count_items)
     {
-      append_choice (result == -2 ? "Lookup unavailable. Try again." : (kind == 1 || kind == 7 || kind == 8) ? "No recent history" : kind == 6 ? "No previous sequence" : "No project commands found", "");
+      append_choice (result == -2 ? "Lookup unavailable. Try again." : (history_scope || kind == 8) ? "No recent history" : kind == 6 ? "No previous sequence" : "No project commands found", "");
       ok = 1;
     }
   items[count_items+1] = labels[count_items+1] = 0;
-  if (rl_baash_pick (titles[kind], items, labels, count_items, ok))
+  if (rl_baash_pick (titles[kind], items, labels, count_items, ok,
+                     history_scope && record_allowed () ? kind : 0))
     return 0;
   strvec_dispose (items);
   strvec_dispose (labels);
 fallback:
   return kind == 1 ? rl_reverse_search_history (count, key) : rl_ding ();
+}
+
+static int
+history_picker (int scope)
+{
+  switch (scope)
+    {
+    case -1: case -14: scope = 11; break;
+    case -11: scope = 7; break;
+    case -7: scope = 12; break;
+    case -12: scope = 13; break;
+    case -13: case 1: scope = 14; break;
+    }
+  return picker (scope, 1, 0);
 }
 
 #define PICK(name, n) static int name (int c, int k) { return picker (n, c, k); }
@@ -240,6 +256,7 @@ static void
 bind_tools (Keymap map)
 {
   int type;
+  rl_baash_history = history_picker;
   if (rl_function_of_keyseq ("\022", map, &type) == rl_reverse_search_history && type == ISFUNC)
     rl_bind_keyseq_in_map ("\022", recall, map);
 #define BIND(key, fn) rl_bind_key_if_unbound_in_map (key, fn, emacs_ctlx_keymap)

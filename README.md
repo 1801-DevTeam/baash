@@ -182,6 +182,14 @@ and completion keys. Use a terminal at least 32 columns wide and five rows high.
 
 ## History and privacy
 
+While Ctrl-R is open, Ctrl-T cycles through session, exact directory,
+nearest package, repository and global history. Ctrl-Y refreshes the
+current scope. Both preserve the filter and keep the selected command if
+it is still present. Scope changes use recent structured records, with
+Bash history also available in the global view. Other shells' records
+require saved history. Esc or Ctrl-G returns to your draft.
+
+
 Ordinary Bash history continues to use its original file and rules.
 Directory, duration, status and command sequence metadata work in memory
 for eligible new commands. SQLite persistence starts **only if you opt in**.
