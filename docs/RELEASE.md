@@ -460,3 +460,33 @@ disabled integration. The tour and a one-command theme preview left
 the temporary home without configuration or history writes.
 The separate 523cd2d7 paired comparison completed 86 groups per build.
 The entire diff was paths, build, banner and usage.
+
+### History search and privacy
+
+Private build 2579e165 plus H05 and H07, Ubuntu WSL and Arch libraries.
+Run test_engine.py with -k history_queries, -k private_artifacts,
+-k retention_across_views and -k slow_export_consumer. All four groups passed. The [history
+example](../README.md#find-a-saved-result) combines a specific pipeline
+stage, flag, duration and outcome. Tests cover exclusive date boundaries,
+an invalid date, a flag after --, quoted text and stale removal keys.
+One targeted deletion leaves the native history fixture unchanged.
+
+A private session left every existing BAASH data file unchanged, with
+no command content appearing in events, snippets or export. With two
+records retained, excluded and expired commands were absent from the
+structured views and suggestions after restart. A separate Bash history
+file can still supply earlier commands through native recall. Static
+user-provided snippets and third-party logs remain independent.
+
+
+A slow 500-row JSONL export released its read lock before writing
+to stdout. Another SQLite connection could update a row during that
+pause. All 500 keys remained distinct. The incremental build dependency
+rule now includes Rust modules one directory below engine/src. The
+previous rule missed edits to history/search.rs. After regenerating
+Makefile, Cargo rebuilt the engine and all four targeted groups passed.
+
+Revision 2579e165 passed 114 automated tests and both tmux checks with
+each library set. The offline archive build, report CI commands and staged
+install lifecycle passed. The paired 86-group comparison differed only
+in build paths, version, banner and usage.

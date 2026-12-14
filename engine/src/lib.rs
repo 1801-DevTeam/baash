@@ -537,13 +537,18 @@ fn cli(flag: &str, arg: Option<&str>) -> i32 {
             | "--project0"
             | "--init"
             | "--search"
+            | "--find-history"
+            | "--remove-history"
+            | "--export-history"
             | "--fetch"
             | "--art"
     ) {
         return -1;
     }
-    if !matches!(flag, "--search" | "--art")
-        && !(flag == "--fetch" && arg == Some("system"))
+    if !matches!(
+        flag,
+        "--search" | "--art" | "--find-history" | "--remove-history" | "--export-history"
+    ) && !(flag == "--fetch" && arg == Some("system"))
         && arg.is_some()
     {
         eprintln!("baash: unexpected argument");
@@ -758,6 +763,25 @@ Use --tour to try a change in a disposable session.",
                         println!("{reason:16} {cmd}")
                     }
                 }
+            }
+        }
+        "--find-history" | "--remove-history" | "--export-history" => {
+            if !cfg.history || !cfg.warnings.is_empty() {
+                eprintln!("History unavailable. Requires an enabled, valid local configuration.");
+                return 1;
+            }
+            let Some(query) = arg else {
+                eprintln!("Supply one quoted history query or a record key.");
+                return 2;
+            };
+            let result = if flag == "--remove-history" {
+                history::search::remove(&cfg, query)
+            } else {
+                history::search::find(&cfg, query, flag == "--export-history")
+            };
+            if let Err(e) = result {
+                eprintln!("History error: {:?}", e.to_string());
+                return 1;
             }
         }
         "--search" => {

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+pub mod search;
 use crate::settings::{data, Settings};
 use rusqlite::{params, Connection, OpenFlags};
 use std::{

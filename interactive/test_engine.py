@@ -2,6 +2,7 @@
 """Exercise the native shell and engine across real, isolated PTYs."""
 # SPDX-License-Identifier: GPL-3.0-or-later
 import os
+import json
 from pathlib import Path
 import sqlite3
 import subprocess
@@ -93,6 +94,108 @@ actions=[{label="Inspect", command="echo inspect-target"}]
             self.cfg.write_text(f'suggest_from="{source}"\n')
             with session(**self.opts) as t:
                 self.assertEqual(HINT in t.send(b"echo f"),expected,source)
+
+    def test_history_queries(self):
+        self.init()
+        with session(**self.opts) as t:
+            t.submit(b"echo initial")
+        fixture = self.root / ".bash_history"
+        fixture.write_text("echo keep native\n")
+        stamp = 1735689600
+        with sqlite3.connect(self.db) as db:
+            db.executemany("INSERT INTO commands(command,cwd,branch,status,elapsed_ms,started,session,pipeline) VALUES (?,'/tmp','main',?,?,?,'demo','0')", [
+                ("printf x | grep --color=auto y",1,120,stamp),
+                ("grep --color=auto z",0,12,stamp),
+                ("grep -- --color",1,120,stamp),
+                ("grep '--color'",1,120,stamp),
+                ("grep --color=value token=excluded",1,120,stamp),
+                ("grep --color=y my-private-command",1,120,stamp),
+                ("grep --color=auto y",1,120,stamp-1)])
+        query="cmd=grep flag=--color min_ms=100 since=2025-01-01 before=2025-01-02 status=failed"
+        result = self.cli("--find-history",query)
+        self.assertIn(query.encode(),result)
+        self.assertEqual(len(result.splitlines()),2)
+        record=json.loads(self.cli("--export-history",query))
+        self.assertEqual(record["command"],"printf x | grep --color=auto y")
+        self.assertNotIn("session",record)
+        self.assertIn(record["key"].encode(),result)
+        self.assertEqual(len(self.cli("--export-history","flag=--color status=1").splitlines()),2)
+        for q in ["", "since=2025-02-29", "typo=bad", "min_ms=-1", "status=999"]:
+            self.cli("--export-history",q,ok=False)
+        self.cli("--remove-history",record["key"]+"a",ok=False)
+        self.assertIn(b"Bash history",self.cli("--remove-history",record["key"]))
+        self.assertEqual(self.cli("--export-history",query),b"")
+        self.cli("--remove-history",record["key"],ok=False)
+        self.assertEqual(fixture.read_text(),"echo keep native\n")
+        self.assertIn(b"auto z", self.cli("--export-history","status=ok"))
+
+    def test_private_artifacts(self):
+        self.init()
+        with session(**self.opts) as t:
+            t.submit(b"echo saved-public")
+        before={p.name:p.read_bytes() for p in self.base.iterdir() if p.is_file()}
+        with session("--private",history=b"echo prior\n", **self.opts) as t:
+            t.submit(b"echo isolated-private")
+            self.assertNotIn(HINT,t.send(b"echo iso"))
+            events=t.send(b"\x15"+X+b"v")
+            self.assertNotIn(b"isolated-private",events)
+            t.send(CANCEL)
+            self.assertNotIn(b"isolated-private", t.send(X+b"n"))
+            t.send(CANCEL)
+            self.assertNotIn(b"saved-public", t.send(b"\x12"))
+        self.assertEqual(before,{p.name:p.read_bytes() for p in self.base.iterdir() if p.is_file()})
+        self.assertNotIn(b"isolated-private",self.cli("--export-history","cmd=echo"))
+
+    def test_retention_across_views(self):
+        self.init()
+        self.cfg.write_text('history=true\nretention=2\nsuggest_from="baash"\nexclude=["omit-me"]\n')
+        with session(history=b"", **self.opts) as t:
+            for cmd in (b"echo expired-value", b"echo keep-one", b"echo omit-me", b"echo keep-two"):
+                t.submit(cmd)
+            self.assertNotIn(HINT, t.send(b"echo expir"))
+            self.assertNotIn(HINT, t.send(b"\x15echo omit-"))
+            self.assertIn(HINT, t.send(b"\x15echo keep-"))
+            for key in (b"v",b"n"):
+                view=t.send(b"\x15"+X+key)
+                self.assertNotIn(b"expired-value",view)
+                self.assertNotIn(b"omit-me",view)
+                t.send(CANCEL)
+        for option in ("--export-history","--find-history","--search"):
+            text=self.cli(option,"echo")
+            self.assertNotIn(b"expired-value",text)
+            self.assertNotIn(b"omit-me",text)
+            self.assertIn(b"keep-one",text)
+        with session(history=b"",**self.opts) as fresh:
+            self.assertNotIn(HINT,fresh.send(b"echo expir"))
+            self.assertNotIn(HINT,fresh.send(b"\x15echo omit-"))
+            self.assertIn(HINT,fresh.send(b"\x15echo keep-"))
+            view=fresh.send(b"\x15\x12")
+            self.assertIn(b"keep-two",view)
+            self.assertNotIn(b"expired-value",view)
+            self.assertNotIn(b"omit-me",view)
+
+    def test_slow_export_consumer(self):
+        self.init()
+        with session(**self.opts) as t:
+            t.submit(b"echo initial")
+        with sqlite3.connect(self.db) as db:
+            db.executemany("INSERT INTO commands(command,cwd,branch,status,elapsed_ms,started,session,pipeline) VALUES (?,'/tmp','main',0,1,1,'demo','0')",
+                           [(f"echo batch-{i} " + "x"*1000,) for i in range(500)])
+        with subprocess.Popen([SHELL, "--export-history", "batch-"], cwd=self.root,
+                              env=dict(HOME=str(self.root),**self.opts), stdout=subprocess.PIPE) as export:
+            first = export.stdout.readline()
+            self.assertIn(b"batch-499", first)
+            try:
+                with sqlite3.connect(self.db, timeout=1) as db:
+                    db.execute("BEGIN EXCLUSIVE")
+                    db.execute("UPDATE commands SET elapsed_ms=2 WHERE id=1")
+            finally:
+                rest = export.stdout.read()
+                export.wait(timeout=4)
+            self.assertEqual(export.returncode,0)
+            rows = [json.loads(line) for line in (first+rest).splitlines()]
+            self.assertEqual(len(set(row["key"] for row in rows)),500)
+            self.assertIn("batch-0 ",rows[-1]["command"])
 
     def test_setup(self):
         self.assertIn(b'SQLite history  off', self.cli('--doctor'))

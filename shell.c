@@ -2101,6 +2101,7 @@ show_shell_usage (FILE *fp, int extra)
              "  --init opts in to SQLite history. --search TEXT finds saved commands.\n"
              "  --fetch prints BAASH info. --fetch system uses optional Fastfetch.\n"
              "  --art [hook|mini|custom|off] prints art. --plain keeps standard Bash editing.\n"
+             "  --find-history QUERY, --export-history QUERY or --remove-history KEY.\n"
              "  --timeline shows saved project outcomes. --project-json exposes adapter API 1.\n"
              "  --private skips startup files and automatic history for this session.\n"
              "  --vanilla skips BAASH enhancements and keeps normal Bash startup files.\n\n", fp);

@@ -293,6 +293,36 @@ top level before any section header to opt in. There is no automatic import of p
   with persistence enabled. Ordinary Bash prefix matches are a fallback.
   Discovery runs on request. Typing requires no database or network calls.
 
+### Find a saved result
+
+Use one quoted argument. All terms must match. These commands read
+a history database you have already enabled.
+
+```sh
+baash --find-history 'cmd=grep flag=--color status=failed min_ms=100'
+baash --export-history 'since=2026-01-01 before=2026-02-01 status=ok'
+```
+
+Search prints up to 100 newest results with selection keys. Export
+streams all eligible matches as JSON Lines on stdout, omitting session
+identifiers. The reader releases its database lock between pages. An
+export during concurrent changes is a live view. Treat output as private.
+
+Plain words or `text=VALUE` match substrings. Use status=ok, failed or
+a numeric exit code. Duration is inclusive in milliseconds. Date filters
+use UTC midnight, inclusive since and exclusive before. Command and flag
+matching handles simple literal pipelines. It skips ambiguous quoting,
+expansions, shell lists and redirections. Flags after a literal -- are
+ignored. Use a text search for more complex input.
+
+After checking the displayed row, `baash --remove-history KEY` deletes
+that one matching SQLite record. It rejects stale keys. This action does
+not erase the Bash history file, terminal scrollback, open sessions,
+backups, earlier exports or third-party logs. Close other sessions to
+discard their in-memory copies. Search arguments themselves can enter
+Bash history. Use non-sensitive terms. Configured snippets are explicit
+local text independent of learned suggestions.
+
 ## Configuration and extensions
 
 `baash --project` prints local choices. `baash --plugins` lists declarative
