@@ -152,7 +152,7 @@ The following batches give every remaining item a place. A checkpoint above can 
 - [x] **Q04b** Repeat on each candidate. Include real Laravel and JS projects.
 - [x] **Q05** Test a clean install, upgrade, rollback and uninstall on supported distributions. State architecture and library requirements. Confirm existing profiles, history and system Bash survive. Validate source and binary archives include current documentation and licenses.
 - [ ] **Q06** Give a developer, an operator and a newcomer the jobs at the top without coaching. Record completion, wrong-target attempts, time to recover and unexpected side effects against their existing shell. Revise any flow that makes errors harder to detect.
-- [ ] **Q07** Compare equivalent startup and editing workflows with Bash, Bash plus ble.sh, Zsh, Fish and Nushell. Include configuration, fixtures and raw results. Avoid speed claims across unequal workloads.
+- [x] **Q07** [Compare equivalent](RELEASE.md#six-shell-editing-comparison) startup and editing workflows with Bash, Bash plus ble.sh, Zsh, Fish and Nushell. Include configuration, fixtures and raw results. Avoid speed claims across unequal workloads.
 - [x] **Q08** Prepare complete open-source distribution, attribution, contribution guide, supported versions and upstream patch policy. Keep the repository private until explicitly cleared for publication.
 
 | Proposed performance budget | Measurement |

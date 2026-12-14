@@ -577,3 +577,46 @@ diagnostic after a multibyte character at byte column 14. The example
 command inside the buffer did not run. See [migration](SCRIPT.md#versions-and-migration)
 and [Vim setup](SCRIPT.md#vim-integration). This completes the F demo
 together with the bounded batch and locked bundle tests above.
+
+### Six shell editing comparison
+
+Private d95408bd on x86-64 Ubuntu WSL. Run from the checkout with paths
+to the built binaries and the ble.sh entry script. Use --zsh-modules and
+--fish-library for dependencies unpacked outside system paths.
+
+```sh
+python3 -B interactive/bench_shells.py --runs 20 \
+  --baash "$bin" --bash "$stock" --ble "$ble" \
+  --zsh "$zsh" --fish "$fish" --nu "$nu"
+```
+
+[Raw nanoseconds](measurements/shells-d95408bd.json) in measurement
+order per shell. The [fixture](../interactive/bench_shells.py) shuffles
+each round with seed 42, discards two rounds, and uses an empty temporary
+home per launch. PTY is 100 by 24, xterm-256color, C.UTF-8. Startup
+includes fork and PTY setup through detection of the common prompt.
+Editing measures sending Q through seeing Q in terminal output after
+moving one position left in the argument bx9. The submitted printf
+command must produce OK:bxQ9. All 120 measured commands did.
+
+| Configuration | Prompt median / p95 ms | Insert median / p95 ms |
+|---|---:|---:|
+| Bash 5.3.20 without profiles | 4.266 / 5.942 | 0.313 / 0.414 |
+| BAASH d95408bd without profiles | 4.443 / 6.081 | 0.299 / 0.457 |
+| Bash 5.3.20 with ble.sh 8060b7a | 178.223 / 225.720 | 23.554 / 55.956 |
+| Zsh 5.9 with system rc files disabled | 4.749 / 6.454 | 0.314 / 0.630 |
+| Fish 4.2.1 without configuration | 11.968 / 16.068 | 0.538 / 0.833 |
+| Nushell 0.111.0 without configuration | 14.598 / 20.979 | 0.794 / 1.115 |
+
+This exercise covers first-use homes with no personalized caches.
+ble.sh is explicitly attached before the prompt. Fish and Nushell
+install a test prompt through startup commands. Shells do different
+work on startup and support different terminal queries. PTY observation
+includes scheduler noise and excludes terminal rendering. The sample
+size and workload cannot establish a general speed ranking.
+
+The same BAASH revision passed 133 automated cases plus the original
+two tmux checks with each WSL library set. This includes the four app
+fixtures. Both archives verified, vendored source rebuilt offline, and
+the isolated install, upgrade, rollback and uninstall passed. The paired
+86-group Bash logs differed only in paths, build, banner and usage.
