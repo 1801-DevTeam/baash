@@ -12,6 +12,8 @@ and bundled Readline. The Rust engine runs locally. No daemon or telemetry.
 
 ## Start here
 
+See [macOS builds and optional Glacial presets](docs/MACOS.md) for Apple Silicon and Intel verification status.
+
 For the [standalone Windows x64 build](docs/WINDOWS.md), extract the complete ZIP and run `baash.exe`. The app-local runtime provides Bash, Script and Glacial without WSL. The Linux instructions below still apply to the separate Linux executable.
 
 In Ubuntu or WSL run `baash`. To check the version use `baash --version`.

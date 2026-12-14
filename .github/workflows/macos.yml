@@ -17,12 +17,12 @@ jobs:
           - {runner: macos-15, arch: arm64}
           - {runner: macos-15-intel, arch: x86_64}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 12
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
-          fetch-depth: 110
+          fetch-depth: 120
       - name: Native shell and matched upstream
         run: |
           uname -a
@@ -31,7 +31,13 @@ jobs:
           test "$(uname -m)" = "${{ matrix.arch }}"
           sh macos/build.sh "$RUNNER_TEMP/build"
           sh macos/stock.sh "$RUNNER_TEMP/stock"
+      - name: Verify the private archive
+        run: |
+          sh macos/package.sh "$RUNNER_TEMP/build/baash" "$(uname -m)" results
+          sh macos/lifecycle.sh results/*.tar.gz
+          sh macos/terminal-smoke.sh "$RUNNER_TEMP/build/baash"
       - name: Conformance and terminal checks
+        if: ${{ !cancelled() }}
         run: |
           bin="$RUNNER_TEMP/build/baash"
           stock="$RUNNER_TEMP/stock/build/bash"
@@ -47,13 +53,44 @@ jobs:
           python3 -B interactive/test_resize.py "$bin" || status=1
           exit "$status"
       - name: Benchmark native PTYs
-        if: always()
+        if: ${{ !cancelled() }}
         run: |
           bin="$RUNNER_TEMP/build/baash"
           stock="$RUNNER_TEMP/stock/build/bash"
           test -x "$bin" && test -x "$stock" || exit 1
-          mkdir results
+          mkdir -p results
           python3 -B interactive/bench.py --baash "$bin" --bash "$stock" | tee results/prompt.json
           python3 -B interactive/bench_menu.py "$bin" | tee results/menu.json
           python3 -B interactive/bench_history.py "$bin" | tee results/history.json
         shell: bash
+      - name: Sample ten idle terminals for one minute
+        if: ${{ !cancelled() && hashFiles('results/prompt.json') != '' }}
+        run: python3 -B macos/idle.py "$RUNNER_TEMP/build/baash" "$RUNNER_TEMP/stock/build/bash" | tee results/idle.json
+        shell: bash
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: ${{ !cancelled() }}
+        with:
+          name: ${{ matrix.arch }}
+          path: results/
+          retention-days: 1
+          if-no-files-found: error
+  universal:
+    needs: native
+    if: ${{ !cancelled() && github.repository == 'Fibonoir/baash' && github.event.repository.private }}
+    runs-on: macos-15
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+        with:
+          path: slices
+      - run: sh macos/universal.sh slices final
+      - run: sh macos/test-brew.sh final
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: universal
+          path: final/
+          retention-days: 1
+          if-no-files-found: error

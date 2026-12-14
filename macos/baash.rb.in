@@ -1,0 +1,23 @@
+# Private local tap. Point BAASH_ARCHIVE at the verified absolute archive path.
+require "uri"
+
+class Baash < Formula
+  desc "GNU Bash fork with interactive Glacial menus and BAASH Script"
+  homepage "https://github.com/Fibonoir/baash"
+  url "file://#{URI::DEFAULT_PARSER.escape(ENV.fetch("BAASH_ARCHIVE", File.expand_path("~/Downloads/@ARCHIVE@")))}"
+  version "1.0.0-rc.2.@REV@"
+  sha256 "@SHA@"
+  license "GPL-3.0-or-later"
+  depends_on :macos
+
+  def install
+    bin.install "baash"
+    pkgshare.install "presets", "examples", "editors", "licenses", "REVISION"
+    doc.install "docs", "COPYING"
+  end
+
+  test do
+    assert_equal "42", shell_output("#{bin}/baash --private -c 'echo $((6 * 7))'").strip
+    system bin/"baash", "--script", "test", pkgshare/"examples/script/report.baax"
+  end
+end

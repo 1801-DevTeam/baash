@@ -13,6 +13,7 @@ export PKG_CONFIG=/usr/bin/false
 export CC=/usr/bin/clang
 export CFLAGS="-O2 -mmacosx-version-min=$MACOSX_DEPLOYMENT_TARGET"
 "$src/configure" --without-bash-malloc --disable-nls --with-curses >configure.log 2>&1 || { tail -60 configure.log; exit 1; }
+echo "Compiling BAASH"
 make -j"$(sysctl -n hw.ncpu)" baash >build.log 2>&1 || { tail -100 build.log; exit 1; }
 strip -x baash
 codesign --force --sign - baash
