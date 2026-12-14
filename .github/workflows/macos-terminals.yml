@@ -1,0 +1,39 @@
+name: Private desktop probes
+on:
+  push:
+    branches: ['macos/verify-terminals']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  applications:
+    if: github.repository == 'Fibonoir/baash' && github.event.repository.private
+    runs-on: macos-15
+    timeout-minutes: 12
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      HOMEBREW_NO_ANALYTICS: '1'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          fetch-depth: 100
+          persist-credentials: false
+      - name: Fetch the latest private ARM slice with matching code
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?branch=macos%2Fverify-both" --jq '.workflow_runs[0].id')
+          gh run download "$run" --name arm64 --dir slice
+          cd slice
+          shasum -a 256 -c *.tar.gz.sha256
+          tar -xzf *.tar.gz
+          rev=$(cat baash-*/REVISION)
+          git merge-base --is-ancestor "$rev" HEAD
+          git diff --exit-code "$rev" HEAD -- ../engine ../lib ../*.c ../*.h ../Makefile.in ../macos/presets.py
+          codesign --verify --strict baash-*/baash
+      - name: Exercise native windows on the ephemeral runner
+        run: |
+          for app in iterm2 ghostty kitty wezterm; do
+            brew install --cask "$app" || echo "::warning::Could not install $app"
+          done
+          python3 -B macos/windows.py slice/baash-*/baash
