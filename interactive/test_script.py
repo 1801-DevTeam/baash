@@ -428,6 +428,118 @@ fn main() { print(status_name(true)) }"""
         self.assertIn(b"B2301", self.script('let big = read_stdin()\n[1,2,3] | map(big) | sort_by(big) | table()',
                                            data=b"x" * (12 * 1024 * 1024), status=1))
 
+    def package_fixture(self):
+        for parent, name, dep in [
+            ("", "demo", "labels"),
+            ("labels", "labels", "prefix"),
+            ("labels/prefix", "prefix", None),
+        ]:
+            path = self.root / parent
+            path.mkdir(exist_ok=True)
+            data = f'[package]\nname="{name}"\nversion="1.2.3"\nedition=1\n'
+            if dep:
+                data += f'[dependencies]\n{dep}={{path="./{dep}"}}\n'
+            (path / "baash.toml").write_text(data)
+        (self.root / "labels/prefix/lib.baax").write_text(
+            'export let title = "offline "'
+        )
+        (self.root / "labels/lib.baax").write_text(
+            'use "prefix" {title}\nexport fn label(name: String) -> String { return title+name }'
+        )
+        self.job.write_text('use "labels" {label}\nprint(label("ok"))')
+        return self.root / "baash.lock", self.root / ".baash-cache.json"
+
+    def test_package_bundle(self):
+        import hashlib
+
+        lock, cache = self.package_fixture()
+        sync = ["--script", "pkg", "sync", "--locked", "--offline"]
+        self.assertIn(b"B1301", self.invoke("--script", "run", self.job, status=2))
+        self.invoke(*sync, status=2)
+        self.assertFalse(cache.exists())
+        self.invoke("--script", "pkg", "lock")
+        original = lock.read_bytes()
+        record = json.loads(original)["packages"]["labels/prefix"]
+        self.assertEqual(record["version"], "1.2.3")
+        self.assertEqual(
+            record["source_sha256"],
+            hashlib.sha256(
+                (self.root / "labels/prefix/lib.baax").read_bytes()
+            ).hexdigest(),
+        )
+        self.invoke("--script", "pkg", "lock")
+        self.assertEqual(original, lock.read_bytes())
+        self.invoke("--script", "check", self.job, status=2)
+        self.assertFalse(cache.exists())
+        self.invoke(*sync)
+        self.assertEqual(self.invoke("--script", "run", self.job), b"offline ok\n")
+        fresh = self.root / "clean project"
+        fresh.mkdir()
+        for src in [lock, self.job, self.root / "baash.toml"]:
+            (fresh / src.name).write_bytes(src.read_bytes())
+        restored = fresh / self.job.name
+        self.invoke("--script", "run", restored, status=2)
+        self.root = fresh
+        self.invoke(*sync, "--bundle", cache)
+        self.assertEqual(cache.read_bytes(), (fresh / cache.name).read_bytes())
+        self.assertEqual(self.invoke("--script", "run", restored), b"offline ok\n")
+        self.assertFalse((fresh / "labels").exists())
+
+    def test_package_integrity(self):
+        lock, cache = self.package_fixture()
+        sync = ["--script", "pkg", "sync", "--locked", "--offline"]
+        self.invoke("--script", "pkg", "lock")
+        self.invoke(*sync)
+        original = cache.read_bytes()
+        src = self.root / "labels/prefix/lib.baax"
+        src.write_text('export let title = "changed"')
+        self.assertIn(b"integrity", self.invoke(*sync, status=2))
+        self.assertEqual(cache.read_bytes(), original)
+        self.assertEqual(self.invoke("--script", "run", self.job), b"offline ok\n")
+        altered = self.root / "altered"
+        altered.write_bytes(original.replace(b"offline", b"modified"))
+        self.invoke(*sync, "--bundle", altered, status=2)
+        self.assertEqual(cache.read_bytes(), original)
+        cache.write_bytes(altered.read_bytes())
+        self.job.write_text(
+            'run("touch","marker")\nuse "labels" {label}\nprint(label("ok"))'
+        )
+        self.assertIn(b"integrity", self.invoke("--script", "run", self.job, status=2))
+        self.assertFalse((self.root / "marker").exists())
+        cache.write_bytes(original)
+        self.assertIn(
+            b"Undeclared", self.script('use "prefix" {title}', mode="check", status=2)
+        )
+        lock.write_text("{}")
+        self.invoke("--script", "check", self.job, status=2)
+
+    def test_package_resolution(self):
+        lock, cache = self.package_fixture()
+        manifest = self.root / "baash.toml"
+        src = manifest.read_text()
+        for bad in [
+            "../labels",
+            "https://invalid.invalid/labels",
+            "./labels/..",
+            "./missing",
+            "/labels",
+            "./symlink",
+        ]:
+            if bad == "./symlink":
+                (self.root / "symlink").symlink_to(self.root / "labels")
+            manifest.write_text(src.replace("./labels", bad))
+            self.invoke("--script", "pkg", "lock", status=2)
+            self.assertFalse(lock.exists())
+        manifest.write_text(src.replace("1.2.3", "1.*"))
+        self.invoke("--script", "pkg", "lock", status=2)
+        manifest.write_text(src)
+        (self.root / "labels/lib.baax").write_text('use "../other.baax" {label}')
+        self.invoke("--script", "pkg", "lock")
+        self.invoke("--script", "pkg", "sync", "--locked")
+        self.assertIn(
+            b"declared packages", self.invoke("--script", "check", self.job, status=2)
+        )
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

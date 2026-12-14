@@ -525,3 +525,20 @@ returned 130. In both tests all started defers ran and all recorded child
 PIDs had disappeared by return. A separate batch collected an I/O failure
 between two successes. Zero, excessive and repeated limits, nested batches,
 shared stdin and a named pipe produced diagnostics.
+
+### Locked package verification
+
+Private 3d645083 plus L14. Run
+`python3 -B interactive/test_script.py "$bin" -k package` on Ubuntu
+and Arch libraries under WSL. All three groups passed. The root, labels
+and prefix fixture resolved two levels and produced the same lock twice.
+An independent Python SHA-256 matched the leaf source. A clean project
+without the dependency directories reproduced the original cache and
+output from the [approved bundle](SCRIPT.md#locked-local-packages).
+
+Changing a transitive source or bundle caused sync to fail without
+replacing the last verified snapshot. Changing the cache or lock blocked
+execution before a marker command. Missing files, links, version ranges,
+remote paths, undeclared imports and attempts to import relative files
+from locked libraries were rejected. A separate 86-group comparison
+of bbd33360 against stock differed only in paths, build, banner and usage.

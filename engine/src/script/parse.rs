@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 use super::*;
 
+#[derive(Clone, Default)]
+struct Packages {
+    graph: std::rc::Rc<std::cell::OnceCell<package::Graph>>,
+    current: Option<String>,
+}
+
 struct Parser<'s> {
     src: &'s str,
     origin: Origin,
@@ -10,6 +16,7 @@ struct Parser<'s> {
     types: HashMap<String, Ty>,
     exports: HashMap<String, Export>,
     chain: Vec<PathBuf>,
+    packages: Packages,
     remaining: std::rc::Rc<std::cell::Cell<usize>>,
 }
 #[derive(Clone)]
@@ -36,6 +43,7 @@ pub fn program(src: &str, file: &str) -> Result<Block> {
     parse(
         src,
         chain,
+        Packages::default(),
         std::rc::Rc::new(std::cell::Cell::new(4 * 1024 * 1024)),
     )
     .map(|(b, _)| b)
@@ -43,6 +51,7 @@ pub fn program(src: &str, file: &str) -> Result<Block> {
 fn parse(
     src: &str,
     chain: Vec<PathBuf>,
+    packages: Packages,
     remaining: std::rc::Rc<std::cell::Cell<usize>>,
 ) -> Result<(Block, Exports)> {
     remaining.set(
@@ -60,6 +69,7 @@ fn parse(
         src,
         tokens,
         chain,
+        packages,
         remaining,
         exports: HashMap::new(),
         i: 0,
@@ -308,42 +318,57 @@ impl<'s> Parser<'s> {
         let Text(rel) = string(p, path)? else {
             return Err(syntax(p, "Import paths must be literal"));
         };
-        if !rel.starts_with("./") && !rel.starts_with("../") {
-            return Err(wrong(
-                p,
-                "Use a relative module path starting with ./ or ../",
-            ));
-        }
         let Some(file) = self.chain.last() else {
             return Err(wrong(p, "Relative imports need a source file"));
         };
-        let path = std::fs::canonicalize(
-            file.parent()
-                .unwrap_or(std::path::Path::new("."))
-                .join(&rel),
-        )
-        .map_err(|_| wrong(p, format!("Cannot resolve import {rel:?}")))?;
+        if self.chain.len() >= 24 {
+            return Err(wrong(p, "Import chain too deep"));
+        }
+        let mut packages = self.packages.clone();
+        let (path, source) = if rel.starts_with("./") || rel.starts_with("../") {
+            if packages.current.is_some() {
+                return Err(wrong(p, "Locked modules may import only declared packages"));
+            }
+            let path = std::fs::canonicalize(file.parent().unwrap().join(&rel))
+                .map_err(|_| wrong(p, format!("Cannot resolve import {rel:?}")))?;
+            if !path.is_file() {
+                return Err(wrong(p, "Expected a regular module file"));
+            }
+            let source = read(
+                std::fs::File::open(&path).map_err(|_| wrong(p, "Cannot open imported file"))?,
+                1024 * 1024,
+                p,
+            )?;
+            (path, source)
+        } else {
+            let base = self.chain[0].parent().unwrap();
+            let at_import = |mut e: Error| {
+                e.at = p;
+                e
+            };
+            if packages.graph.get().is_none() {
+                let graph = package::Graph::open(base).map_err(at_import)?;
+                let _ = packages.graph.set(graph);
+            }
+            let (key, source) = packages
+                .graph
+                .get()
+                .unwrap()
+                .resolve(packages.current.as_deref().unwrap_or("."), &rel)
+                .map_err(at_import)?;
+            let path = base.join(&key).join("lib.baax");
+            packages.current = Some(key);
+            (path, source)
+        };
         if self.chain.contains(&path) {
             return Err(wrong(
                 p,
                 format!("Import cycle {:?} includes {path:?}", self.chain),
             ));
         }
-        if self.chain.len() >= 24 {
-            return Err(wrong(p, "Import chain too deep"));
-        }
-        if !path.is_file() {
-            return Err(wrong(p, "Expected a regular module file"));
-        }
         let mut chain = self.chain.clone();
         chain.push(path);
-        let source = read(
-            std::fs::File::open(chain.last().unwrap())
-                .map_err(|_| wrong(p, "Cannot open imported file"))?,
-            1024 * 1024,
-            p,
-        )?;
-        let exports = parse(&source, chain, self.remaining.clone())
+        let exports = parse(&source, chain, packages, self.remaining.clone())
             .and_then(|(block, exports)| {
                 check::program(&block)?;
                 Ok(exports)

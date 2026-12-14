@@ -562,7 +562,10 @@ fn main() {
 - **Versioning.** A standalone file with no directive targets the first stable language edition. A leading `# edition 1` after an optional shebang pins it explicitly. Unsupported editions fail before any action. Shell versions do not change grammar implicitly.
 - **Dependencies.** A project may declare direct dependencies in `baash.toml`. `baash.lock` records exact versions, sources and checksums for the full graph. Explicit package commands resolve or update. Execution, help, formatting and checking never install dependencies. A missing or mismatched entry explains how to prepare it separately.
 
-A local package could use this manifest.
+### Locked local packages
+
+Put baash.toml beside the entry script. This example imports the local
+formats package with `use "formats" {render}`.
 
 ```toml
 [package]
@@ -573,7 +576,37 @@ edition = 1
 formats = { path = "./formats" }
 ```
 
-Use `use "formats" {render}` for a declared package. Path dependencies resolve relative to the manifest. Locked CI verifies their content too. A registry, signing model and public package distribution remain undecided.
+In formats/baash.toml use a package table with name "formats", edition 1
+and an optional exact version such as "1.2.3". Without a version the
+identity is local plus its digest. Supply formats/lib.baax with an
+export such as `export fn render(n: Int) -> Int { return n + 1 }`.
+Run these commands from the entry script directory.
+
+```sh
+baash --script pkg lock
+# Review and commit baash.lock along with baash.toml.
+baash --script pkg sync --locked --offline
+baash --script check report.baax
+```
+
+Only lock regenerates the canonical JSON lockfile. Sync checks every
+manifest and library against its SHA-256 digest and prepares a local
+snapshot in .baash-cache.json. A source change requires a fresh lock,
+review and sync. Execution reads the verified snapshot even if a working
+copy changes. Run sync in CI to detect drift in the source directories.
+To populate a clean directory containing the reviewed lock, manifest
+and script, pass an approved copy of that snapshot as a bundle.
+
+```sh
+baash --script pkg sync --locked --offline --bundle /media/reviewed/formats.json
+```
+
+A bundle contains source text. Keep it private. Integrity depends on a
+trusted lockfile. No command contacts a registry. Each dependency is a
+real subdirectory of its declaring package. A library is one lib.baax
+and may import declared packages by name. Use relative imports for
+unpackaged code. The loader accepts at most 128 manifest entries,
+24 levels and 4 MiB of manifest and module text combined.
 
 ## Syntax reference
 

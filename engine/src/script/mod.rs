@@ -4,6 +4,7 @@ mod check;
 mod cli;
 mod eval;
 mod json;
+mod package;
 mod parse;
 mod plan;
 mod process;
@@ -85,6 +86,7 @@ fn ioerr(at: usize, e: io::Error) -> Error {
 }
 const GUIDE:&[(&str,&str)]=&[
  ("B1001","Check statement boundaries, delimiters and quotes. Example: print(\"hello\")."),
+ ("B1301","Review baash.toml and baash.lock, then run baash --script pkg sync --locked --offline from the project directory."),
  ("B1101","Check the spelling, type and scope. Compare like units, for example .size > 100MB."),
  ("B2101","Supply valid UTF-8 JSON with unique keys, for example [{\"size\":120000000}]."),
  ("B2104","Use the declared field type. Replace a string such as \"large\" with an integer byte count such as 120000000 for Size."),
@@ -279,9 +281,10 @@ fn read(mut r: impl Read, cap: usize, p: usize) -> Result<String> {
 fn run(args: &[&str], src: &mut String) -> Result<i32> {
     match args {
         ["--help"] | ["help"] | [] => {
-            println!("BAASH Script (experimental)\n  baash --script [--json] run FILE [ARGS]\n  baash --script [--json] check FILE\n  baash --script test FILE\n  baash --script fmt FILE [--check | --write]\n  baash --script complete FILE\n  baash --script explain CODE\nUse - for source on stdin.");
+            println!("BAASH Script (experimental)\n  baash --script [--json] run FILE [ARGS]\n  baash --script [--json] check FILE\n  baash --script test FILE\n  baash --script fmt FILE [--check | --write]\n  baash --script complete FILE\n  baash --script pkg lock\n  baash --script pkg sync --locked [--offline [--bundle FILE]]\n  baash --script explain CODE\nUse - for source on stdin.");
             return Ok(0);
         }
+        ["pkg", rest @ ..] => package::command(rest),
         ["explain", code] => {
             println!(
                 "{}  {}",
