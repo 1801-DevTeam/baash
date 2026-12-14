@@ -16,6 +16,7 @@ extern void engine_forget (void);
 extern void engine_begin (const char *, int, const char *, int);
 extern void engine_finish (int, const char *, int);
 extern void engine_hint (const char *, baash_emit);
+extern void engine_describe (const char *, baash_emit);
 extern void engine_flag (const char *, int, baash_emit);
 extern int engine_stage (const char *, int, int);
 extern int engine_choices (int, int, const char *, baash_emit);

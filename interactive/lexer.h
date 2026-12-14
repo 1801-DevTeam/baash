@@ -52,6 +52,9 @@ baash_lex (const char *s, int n, char *faces)
               word = 0;
               if (redirect)
                 redirect = 0;
+              else if (rl_baash_glacial && !command && c == '-' && i + 1 < n &&
+                       (s[i + 1] == '-' || name_start (s[i + 1])))
+                word = RL_BAASH_OPTION;
               else if (command)
                 {
                   j = i;

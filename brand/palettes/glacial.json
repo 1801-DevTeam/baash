@@ -1,0 +1,23 @@
+{
+  "name": "BAASH Glacial",
+  "background": "#111B2B",
+  "foreground": "#E3ECFF",
+  "cursorColor": "#87E1CD",
+  "selectionBackground": "#334F6A",
+  "black": "#27354A",
+  "red": "#FF9EAE",
+  "green": "#87E1CD",
+  "yellow": "#F3CE94",
+  "blue": "#91AFFF",
+  "purple": "#C5AFFF",
+  "cyan": "#82D9FF",
+  "white": "#D2DFF3",
+  "brightBlack": "#9BB1D1",
+  "brightRed": "#FFB9C1",
+  "brightGreen": "#B2F2DC",
+  "brightYellow": "#FFE0AF",
+  "brightBlue": "#B4C9FF",
+  "brightPurple": "#DBCAFF",
+  "brightCyan": "#B6EBFF",
+  "brightWhite": "#F1F7FF"
+}

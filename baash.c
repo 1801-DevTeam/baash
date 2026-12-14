@@ -151,7 +151,7 @@ start_line (const char *prompt)
   int flags;
 
   shown_prefix = 0;
-  enabled = rl_baash_menu_enabled = 0;
+  enabled = rl_baash_menu_enabled = rl_baash_glacial = 0;
   if (current_command_line_count > 0 && current_prompt_string != ps1_prompt)
     pending[0] = 0;
   if (!interactive || posixly_correct || prompt != current_readline_prompt ||
@@ -165,6 +165,9 @@ start_line (const char *prompt)
   flags = engine_prompt (get_string_value ("PWD"), baash_private);
   primary = capturing = 1;
   rl_baash_menu_enabled = (flags & 4) && !is_off ("BAASH_MENU");
+  rl_baash_glacial = flags & 64;
+  rl_baash_opaque = flags & 128;
+  rl_baash_preview_enabled = flags & 256;
   highlight = (flags & 1) && !is_off ("BAASH_HIGHLIGHT");
   suggest = !baash_private && (flags & 2) && !is_off ("BAASH_SUGGESTIONS");
   bash_only = flags & 8;
@@ -185,6 +188,25 @@ editing (void)
     !RL_ISSTATE (RL_STATE_ISEARCH | RL_STATE_NSEARCH | RL_STATE_SEARCH |
                  RL_STATE_COMPLETING | RL_STATE_READSTR | RL_STATE_MACROINPUT |
                  RL_STATE_MACRODEF | RL_STATE_DONE | RL_STATE_SIGHANDLER);
+}
+
+static char description[MAX_LINE + 1];
+
+static void
+copy_description (const char *s, const char *unused)
+{
+  if (strlen (s) <= MAX_LINE && rl_baash_width (s, strlen (s)) > 0)
+    strcpy (description, s);
+}
+
+static const char *
+preview_styles (const char *line, char *faces)
+{
+  description[0] = 0;
+  if (highlight)
+    baash_lex (line, strlen (line), faces);
+  engine_describe (line, copy_description);
+  return description;
 }
 
 static const char *
@@ -314,6 +336,7 @@ baash_initialize (void)
   bind_tools (map);
   rl_baash_start = start_line;
   rl_baash_styles = line_styles;
+  rl_baash_preview = preview_styles;
   rl_baash_hint = history_hint;
   rl_add_defun ("baash-accept-or-forward", accept_or_forward, -1);
   rl_add_defun ("baash-accept-or-word", accept_or_word, -1);

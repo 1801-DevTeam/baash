@@ -348,6 +348,7 @@ impl Engine {
 }
 const KEYS: &str = "Ctrl-R       Search recent history
 Ctrl-T/Y     In history, switch scope or refresh
+Ctrl-O       Toggle preview in wide Glacial menus
 Ctrl-X o     Edit draft in Vim and return
 Ctrl-X [     Park current draft
 Ctrl-X ]     Restore draft on an empty line
@@ -424,6 +425,9 @@ pub unsafe extern "C" fn engine_prompt(cwd: *const c_char, private: i32) -> i32 
                 | ((sources == Source::Bash) as i32) << 3
                 | ((sources == Source::Baash) as i32) << 4
                 | ((!e.cfg.widgets.is_empty()) as i32) << 5
+                | ((e.cfg.appearance.theme == "glacial") as i32) << 6
+                | ((e.cfg.appearance.menu_background == "opaque") as i32) << 7
+                | ((e.cfg.appearance.preview == "auto") as i32) << 8
         })
     })
     .unwrap_or_default()
@@ -534,6 +538,19 @@ pub unsafe extern "C" fn engine_stage(line: *const c_char, point: i32, next: i32
         }
     })
     .unwrap_or(-1)
+}
+#[no_mangle]
+pub unsafe extern "C" fn engine_describe(line: *const c_char, cb: Emit) {
+    run(|e| {
+        let line = string(line);
+        if let Some(msg) = e
+            .cfg
+            .help(line, line.len())
+            .or_else(|| explain::preview(line))
+        {
+            emit(cb, msg, "");
+        }
+    });
 }
 #[no_mangle]
 pub unsafe extern "C" fn engine_flag(line: *const c_char, point: i32, cb: Emit) {
@@ -685,6 +702,14 @@ These commands do not rewrite startup files."
             let enabled = a.theme != "plain"
                 && std::env::var_os("NO_COLOR").is_none_or(|s| s.is_empty())
                 && std::env::var("TERM").as_deref() != Ok("dumb");
+            let menu = if enabled && a.theme == "glacial" && cfg.menus && !off("BAASH_MENU") {
+                format!(
+                    "\nGlacial menus   {}    Preview   {}",
+                    a.menu_background, a.preview
+                )
+            } else {
+                String::new()
+            };
             let source = if enabled && cfg.suggestions && !off("BAASH_SUGGESTIONS") {
                 cfg.suggest_from
             } else {
@@ -701,7 +726,7 @@ Matched contexts   {names}
 Theme   {}    Prompt   {}
 Prompt integration   {enabled}
 Branch   {}    Exit status   {}
-Highlight   {}    Menus   {}
+Highlight   {}    Menus   {}{menu}
 Suggestions   {source:?}
 Context actions   {}
 SQLite history configured   {}

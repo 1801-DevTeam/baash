@@ -40,7 +40,9 @@ extern void _rl_baash_erase_menu (void);
 extern void _rl_baash_menu_clear (void);
 extern int _rl_baash_menu_key (int);
 extern int _rl_baash_menu_rows (int);
-extern const char *_rl_baash_menu_row (int, int, int *);
+extern const char *_rl_baash_menu_row (int, int, int *, const char **);
+extern const char *_rl_baash_style (int);
+extern int _rl_baash_prefix (const char *, int, int, int *);
 
 #define EMACS_MODE()		(rl_editing_mode == emacs_mode)
 #define VI_COMMAND_MODE()	(rl_editing_mode == vi_mode && _rl_keymap == vi_movement_keymap)

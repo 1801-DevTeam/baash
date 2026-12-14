@@ -139,5 +139,62 @@ with tempfile.TemporaryDirectory() as home:
         tm('send-keys','Enter')
         check_screen('猫e\u0301\nleft>' + ' ' * 66 + 'RIGHT',6)
         print('PASS: custom right prompt and combined cursor cells')
+        # Restart with the same terminal and history. Check rendered cells,
+        # since a PTY transcript alone cannot detect leftover pane fragments.
+        cmd.insert(cmd.index(binary), "BAASH_THEME=glacial")
+        cmd.insert(cmd.index(binary), "BAASH_MENU_BG=opaque")
+        tm("respawn-pane", "-k", shlex.join(cmd))
+        check_screen("baash$", 7)
+
+        def frame(match, width, split, cursor):
+            deadline = time.monotonic() + 4
+            while time.monotonic() < deadline:
+                screen = tm("capture-pane", "-p").rstrip()
+                lines = screen.splitlines()
+                pos = int(tm("display-message", "-p", "#{cursor_x}"))
+                if (match in screen and screen.endswith("╯") and screen.count("╭") == 1
+                        and ("┬" in screen) == split and pos == cursor
+                        and len(lines) > 2 and lines[1].startswith("╭")
+                        and all(len(line) == width-1 for line in lines[1:])):
+                    return screen
+                time.sleep(0.03)
+            raise AssertionError((match, screen, pos))
+
+        tm("send-keys", "echo draft", "C-x", "n")
+        frame("Disk usage", 80, True, 17)
+        tm("send-keys", "Down", "Down")
+        frame("Cursor at {}", 80, True, 17)
+        for width in (62, 32, 45, 98, 80):
+            tm("resize-window", "-x", str(width))
+            frame("3/5", width, width >= 80, 17)
+        tm("send-keys", "C-o")
+        frame("3/5", 80, False, 17)
+        tm("send-keys", "C-o")
+        frame("Cursor at {}", 80, True, 17)
+        tm("send-keys", "C-g", "Z")
+        check_screen("baash$ echo draftZ", 18)
+        tm("send-keys", "C-u", "complete -W '--stat --staged --summary' git", "Enter", "C-l")
+        check_screen("baash$", 7)
+        tm("send-keys", "git diff --s", "Tab")
+        frame("Compare the index with HEAD", 80, True, 19)
+        tm("send-keys", "Tab")
+        frame("Show a summary of changes by file", 80, True, 19)
+        tm("send-keys", "z")
+        empty = frame("No matches", 80, False, 19)
+        assert "0/0" in empty and "Backspace edit" in empty, empty
+        tm("send-keys", "BSpace")
+        frame("Compare the index with HEAD", 80, True, 19)
+        tm("send-keys", "Enter")
+        check_screen("baash$ git diff --staged", 25)
+        tm("send-keys", "C-u", "C-r")
+        time.sleep(0.2)
+        tm("send-keys", "caff")
+        check_screen("╯", 7)
+        screen = tm("capture-pane", "-p")
+        assert "猫 🚲" in screen and "�" not in screen, screen
+        tm("send-keys", "C-c")
+        check_screen("baash$", 7)
+        assert "╭" not in tm("capture-pane", "-p")
+        print("PASS: Glacial preview, resize, filtering, UTF-8 and draft recovery")
     finally:
         tm('kill-server')

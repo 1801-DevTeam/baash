@@ -299,7 +299,7 @@ READLINE_SOURCE	= $(RL_LIBSRC)/rldefs.h $(RL_LIBSRC)/rlconf.h \
 		  $(RL_LIBSRC)/keymaps.c $(RL_LIBSRC)/parens.c \
 		  $(RL_LIBSRC)/vi_mode.c $(RL_LIBSRC)/callback.c \
 		  $(RL_LIBSRC)/readline.c $(RL_LIBSRC)/tilde.c \
-		  $(RL_LIBSRC)/rltty.c $(RL_LIBSRC)/complete.c $(RL_LIBSRC)/baash-menu.h \
+		  $(RL_LIBSRC)/rltty.c $(RL_LIBSRC)/complete.c $(RL_LIBSRC)/baash-menu.h $(RL_LIBSRC)/baash-glacial.h \
 		  $(RL_LIBSRC)/bind.c $(RL_LIBSRC)/isearch.c \
 		  $(RL_LIBSRC)/display.c $(RL_LIBSRC)/signals.c \
 		  $(RL_LIBSRC)/util.c $(RL_LIBSRC)/kill.c $(RL_LIBSRC)/text.c \

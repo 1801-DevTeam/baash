@@ -813,7 +813,7 @@ static int hint_visible, hint_columns, menu_rows;
    replay control characters, partial UTF-8, directional overrides or
    invisible formatting. A combining mark must follow a base in this span. */
 int
-rl_baash_width (const char *s, int n)
+_rl_baash_prefix (const char *s, int n, int limit, int *bytes)
 {
   int i, cols;
 #if defined (HANDLE_MULTIBYTE)
@@ -830,6 +830,8 @@ rl_baash_width (const char *s, int n)
         return -1;
       if (c < 128)
         {
+          if (cols == limit)
+            break;
           i++;
           cols++;
           continue;
@@ -844,13 +846,23 @@ rl_baash_width (const char *s, int n)
       width = WCWIDTH (wc);
       if (width < 0 || (width == 0 && (!cols || !UNICODE_COMBINING_CHAR (wc))))
         return -1;
+      if (limit >= 0 && cols + width > limit)
+        break;
       cols += width;
       i += len;
 #else
       return -1;
 #endif
     }
+  *bytes = i;
   return cols;
+}
+
+int
+rl_baash_width (const char *s, int n)
+{
+  int bytes;
+  return _rl_baash_prefix (s, n, -1, &bytes);
 }
 
 /* Basic redisplay algorithm.  See comments inline. */
@@ -1315,8 +1327,8 @@ rl_redisplay (void)
   menu_rows = 0;
   if (_rl_baash_menu_active ())
     {
-      int row, rows, selected;
-      const char *label;
+      int row, rows, selected, i;
+      const char *label, *faces;
       menu_rows = rows = _rl_baash_menu_rows (newlines);
       if (rows == 0)
         _rl_baash_menu_clear ();
@@ -1327,12 +1339,16 @@ rl_redisplay (void)
         }
       for (row = 0; row < rows; row++)
         {
-          label = _rl_baash_menu_row (row, rows, &selected);
+          label = _rl_baash_menu_row (row, rows, &selected, &faces);
           invis_addc (&out, '\0', FACE_NORMAL);
           CHECK_INV_LBREAKS ();
           inv_lbreaks[++newlines] = out;
-          invis_adds (&out, label, strlen (label),
-                      selected ? FACE_STANDOUT : FACE_NORMAL);
+          if (faces)
+            for (i = 0; label[i]; i++)
+              invis_addc (&out, label[i], faces[i]);
+          else
+            invis_adds (&out, label, strlen (label),
+                        selected ? FACE_STANDOUT : FACE_NORMAL);
         }
     }
   invis_nul (&out);
@@ -1806,6 +1822,7 @@ static void
 putc_face (int c, int face, char *cur_face)
 {
   char cf;
+  const char *style;
   cf = *cur_face;
   if (cf != face)
     {
@@ -1813,7 +1830,9 @@ putc_face (int c, int face, char *cur_face)
         _rl_region_color_off ();
       else if (cf != FACE_NORMAL)
         fputs ("\033[0m", rl_outstream);
-      switch (face)
+      if (rl_baash_glacial && (style = _rl_baash_style (face)))
+        fputs (style, rl_outstream);
+      else switch (face)
         {
         case FACE_NORMAL: break;
         case FACE_STANDOUT: _rl_region_color_on (); break;

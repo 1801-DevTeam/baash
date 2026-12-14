@@ -11,7 +11,7 @@ static struct {
   char **matches;                 /* Owned list, including common prefix. */
   char **labels;
   const char *title;
-  int view, scope;
+  int view, scope, preview;
   char filter[BAASH_FILTER_SIZE];
   int order[BAASH_MATCH_LIMIT];
   int count, total, selected, widest, length;
@@ -114,6 +114,7 @@ open_menu (char **matches, int start, int end, int delimiter, char quote)
   menu.length = 0;
   menu.filter[0] = '\0';
   menu.matches = matches;
+  menu.preview = rl_baash_preview_enabled;
   filter_menu ();
   return 1;
 }
@@ -132,6 +133,7 @@ rl_baash_pick (const char *title, char **items, char **labels, int n, int view, 
   menu.matches = items;
   menu.labels = labels;
   menu.view = view;
+  menu.preview = rl_baash_preview_enabled;
   menu.scope = scope;
   menu.widest = menu.length = 0;
   menu.filter[0] = 0;
@@ -142,7 +144,9 @@ rl_baash_pick (const char *title, char **items, char **labels, int n, int view, 
   return 1;
 }
 
-/* Return up to five candidates plus one header. A size change must
+#include "baash-glacial.h"
+
+/* Return up to five candidates plus a heading and optional footer. A resize must
    never allow an invisible selection to be accepted. */
 int
 _rl_baash_menu_rows (int lines)
@@ -151,16 +155,26 @@ _rl_baash_menu_rows (int lines)
   if (!menu.matches || room < 2 || _rl_screenwidth < 32 ||
       menu.widest + 3 >= _rl_screenwidth || _rl_horizontal_scroll_mode)
     return 0;
+  if (glacial_layout (room))
+    {
+      int items = menu.count ? menu.count : 1;
+      if (panel.split && items < 3)
+        items = 3;
+      return 2 + MIN (MIN (room - 2, 5), items);
+    }
   return 1 + MIN (MIN (room - 1, 5), menu.count);
 }
 
 const char *
-_rl_baash_menu_row (int index, int rows, int *active)
+_rl_baash_menu_row (int index, int rows, int *active, const char **faces)
 {
   static char row[4100];
   const char *label, *help;
   int first, item, max_filter;
   *active = 0;
+  *faces = 0;
+  if (panel.width)
+    return glacial_row (index, rows, faces);
   if (index == 0)
     {
       label = menu.count ? (menu.title ? menu.title : "Matches") : "No matches";
@@ -303,7 +317,7 @@ static void
 refresh_history (int cycle)
 {
   char query[BAASH_FILTER_SIZE], choice[4097];
-  int i, scope = menu.scope;
+  int i, scope = menu.scope, preview = menu.preview;
 
   strcpy (query, menu.filter);
   choice[0] = 0;
@@ -313,6 +327,7 @@ refresh_history (int cycle)
   (*rl_baash_history) (cycle ? -scope : scope);
   if (!menu.matches)
     return;
+  menu.preview = preview;
   strcpy (menu.filter, query);
   menu.length = strlen (query);
   filter_menu ();
@@ -335,6 +350,13 @@ _rl_baash_menu_key (int key)
     return 0;
   if (menu.scope && rl_baash_history && (key == CTRL ('T') || key == CTRL ('Y')))
     refresh_history (key == CTRL ('T'));
+  else if (key == CTRL ('O') && rl_baash_glacial)
+    {
+      if (panel.can_split && menu.count)
+        menu.preview = !menu.preview;
+      else
+        rl_ding ();
+    }
   else if ((menu.title && key == CTRL ('R')) || key == TAB || key == CTRL ('N') || key == CTRL ('P'))
     {
       if (menu.count)

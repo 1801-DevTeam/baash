@@ -81,6 +81,52 @@ actions=[{label="Inspect", command="echo inspect-target"}]
         self.assertEqual(self.cfg.read_bytes(),before)
         self.assertFalse(self.db.exists())
 
+    def test_glacial_settings(self):
+        self.base.mkdir()
+        self.cfg.write_text('[appearance]\ntheme="glacial"\nmenu_background="opaque"\npreview="off"\n')
+        self.assertIn(b"Glacial menus   opaque    Preview   off", self.cli("--settings"))
+        self.opts.update(BAASH_MENU_BG="terminal", BAASH_PREVIEW="auto")
+        self.assertIn(b"Glacial menus   terminal    Preview   auto", self.cli("--settings"))
+        self.opts.update(BAASH_PREVIEW="never", BAASH_MENU_BG="blur")
+        settings = self.cli("--settings", ok=False)
+        self.assertIn(b"BAASH_PREVIEW must be", settings)
+        self.assertIn(b"BAASH_MENU_BG must be", settings)
+        self.assertFalse(self.db.exists())
+
+    def test_glacial_modes(self):
+        for opts in (dict(BAASH_MENU_BG="terminal"), dict(BAASH_MENU_BG="opaque"),
+                     dict(BAASH_PREVIEW="off"), dict(LC_ALL="C")):
+            with self.subTest(opts=opts), session(BAASH_THEME="glacial", **opts) as t:
+                screen = t.send(X+b"n")
+                self.assertEqual(b"48;2;25;34;53m" in screen, opts.get("BAASH_MENU_BG") == "opaque")
+                self.assertEqual(b"Preview" in screen, opts.get("BAASH_PREVIEW") != "off")
+                self.assertEqual("╭".encode() in screen, opts.get("LC_ALL") != "C")
+                self.assertIn(b"48;2;135;225;205m", screen)
+                if opts.get("BAASH_PREVIEW") == "off":
+                    self.assertIn(b"Preview", t.send(b"\x0f"))
+                t.send(CANCEL)
+                self.assertIn(b"38;2;130;217;255", t.send(b"echo"))
+                self.assertIn(b"38;2;168;186;255", t.send(b" --flag"))
+        for opts in (dict(NO_COLOR="1"), dict(TERM="dumb"), dict(BAASH_MENU="0")):
+            with self.subTest(opts=opts), session(BAASH_THEME="glacial", **opts) as t:
+                self.assertNotIn(b"Preview", t.send(X+b"n"))
+
+    def test_glacial_preview_is_inert(self):
+        self.base.mkdir()
+        marker = self.root / "ran"
+        self.cfg.write_text("[[snippets]]\nlabel='Selected item'\ncommand='echo $(touch "
+                            + str(marker) + ")'\n")
+        with session(BAASH_THEME="glacial", width=104, **self.opts) as t:
+            screen = t.send(b"echo draft"+X+b"n")
+            self.assertIn(b"Selected item", screen)
+            self.assertIn(b"touch", screen)
+            self.assertFalse(marker.exists())
+            t.send(b"\r")
+            self.assertFalse(marker.exists())
+            t.send(b"\x1f")
+            self.assertIn(b"draft\r\n", t.submit())
+            self.assertFalse(marker.exists())
+
     def test_settings_preview(self):
         self.assertIn(b"Theme   ember",self.cli("--settings"))
         self.opts.update(BAASH_THEME="fern")

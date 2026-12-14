@@ -51,6 +51,39 @@ pub fn flag(line: &str, point: usize) -> &'static str {
     }
 }
 
+// Describe only literal, recognized forms. Never run a candidate for output.
+pub fn preview(line: &str) -> Option<&'static str> {
+    Some(match line {
+        "git status -sb" | "git status -bs" => "Show branch and short status",
+        "git diff" => "Show unstaged changes",
+        "git diff --shortstat" => "Summarize files, insertions and deletions",
+        "git diff --summary" => "Show creations, renames and mode changes",
+        "git diff --submodule" => "Include submodule changes",
+        "git diff --src-prefix" => "Set the source prefix with =PREFIX",
+        "php artisan test" => "Run the Laravel test suite",
+        "php artisan route:list" => "List registered application routes",
+        "php artisan about" => "Show application and environment details",
+        "cargo test" => "Run the Rust test suite",
+        "git diff --staged" | "git diff --cached" => "Compare the index with HEAD",
+        "git branch --show-current" => "Print the current branch name",
+        "git log -10 --oneline" | "git log -10 --oneline --decorate" => {
+            "Show the ten latest commits"
+        }
+        "du -sh ./* | sort -h" => "Sort disk usage from smallest to largest",
+        "find . -type f -name '{}'" => "Find files by name under this directory",
+        "grep -rnF -- '{}' ." => "Find literal text and print line numbers",
+        r#"printf '%s\n' "$PATH" | tr ':' '\n'"# => "Show one search directory per line",
+        _ => {
+            let option = line.split_whitespace().next_back()?;
+            if !option.starts_with('-') {
+                return None;
+            }
+            let msg = flag(line, line.len());
+            msg.split_once("   ")?.1
+        }
+    })
+}
+
 // These are labels from the outer syntax tree, not parsed history text.
 pub fn stages(names: &str, codes: &str, pipefail: bool) -> Vec<String> {
     if !codes.contains('|') {

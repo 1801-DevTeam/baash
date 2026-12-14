@@ -14,6 +14,8 @@ use std::{
 #[serde(default, deny_unknown_fields)]
 pub struct Appearance {
     pub theme: String,
+    pub menu_background: String,
+    pub preview: String,
     pub prompt: String,
     pub art: String,
     pub greeting: bool,
@@ -24,6 +26,8 @@ impl Default for Appearance {
     fn default() -> Self {
         Self {
             theme: "ember".into(),
+            menu_background: "terminal".into(),
+            preview: "auto".into(),
             prompt: "auto".into(),
             art: "auto".into(),
             greeting: false,
@@ -56,8 +60,14 @@ impl Appearance {
             (
                 "BAASH_THEME",
                 &mut self.theme,
-                "ember cobalt fern mallow plain",
+                "ember cobalt fern glacial mallow plain",
             ),
+            (
+                "BAASH_MENU_BG",
+                &mut self.menu_background,
+                "terminal opaque",
+            ),
+            ("BAASH_PREVIEW", &mut self.preview, "auto off"),
             (
                 "BAASH_PROMPT",
                 &mut self.prompt,
@@ -79,6 +89,10 @@ impl Appearance {
     }
     fn colors(&self) -> Palette {
         match self.theme.as_str() {
+            "glacial" => [
+                "82d9ff", "b6ebff", "e1f4ff", "91afff", "e3ecff", "b8cae8", "96aaca", "87e1cd",
+                "ff9eae", "192235",
+            ],
             "fern" => [
                 "bffa78", "dcff9e", "edffc6", "84c96a", "eefade", "c5e3ba", "adcebc", "72ddc1",
                 "ffbba3", "092d27",
