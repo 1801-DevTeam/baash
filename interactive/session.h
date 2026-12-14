@@ -319,6 +319,52 @@ draft (int count, int key)
   return 0;
 }
 
+static void
+apply_edit (int start, int end, int pos, const char *text)
+{
+  if (start < 0 && pos < 0)
+    {
+      rl_crlf ();
+      fputs (text, rl_outstream);
+      rl_crlf ();
+      rl_on_new_line ();
+      rl_forced_update_display ();
+      return;
+    }
+  if (end > rl_end)
+    return;
+  rl_deactivate_mark ();
+  if (pos < 0)
+    {
+      rl_point = end;
+      rl_mark = start;
+      rl_activate_mark ();
+      rl_keep_mark_active ();
+      return;
+    }
+  if (text)
+    {
+      rl_begin_undo_group ();
+      if (end > start)
+        rl_delete_text (start, end);
+      rl_point = start;
+      rl_insert_text (text);
+      rl_end_undo_group ();
+    }
+  rl_point = pos;
+}
+
+static int
+edit_argument (int count, int key)
+{
+  if (!rl_baash_menu_enabled || rl_explicit_arg ||
+      rl_get_keymap () != emacs_standard_keymap || rl_display_prompt != rl_prompt ||
+      RL_ISSTATE (RL_STATE_MACROINPUT | RL_STATE_MACRODEF))
+    return rl_ding ();
+  engine_edit (rl_line_buffer, rl_point, key, apply_edit);
+  return 0;
+}
+
 static int
 move_stage (int count, int key)
 {
@@ -342,6 +388,13 @@ bind_tools (Keymap map)
     rl_bind_keyseq_in_map ("\022", recall, map);
 #define BIND(key, fn) rl_bind_key_if_unbound_in_map (key, fn, emacs_ctlx_keymap)
   BIND ('?', show_keys);
+  BIND ('m', edit_argument);
+  BIND ('u', edit_argument);
+  BIND ('q', edit_argument);
+  BIND ('<', edit_argument);
+  BIND ('>', edit_argument);
+  BIND ('{', edit_argument);
+  BIND ('}', edit_argument);
   BIND ('[', draft);
   BIND (']', draft);
   BIND ('p', project);

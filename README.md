@@ -408,3 +408,17 @@ Forked on 2026-12-14 from [GNU Bash on Savannah](https://git.savannah.gnu.org/cg
 at `9c465866b7d849378369ef700cbe2965aa9691e3`. The original
 [GNU Bash README](README), notices, manuals and tests remain in the tree.
 BAASH is distributed under [GPL-3.0-or-later](COPYING).
+
+### Edit one argument
+
+Type `echo first 'two words'`. Press Ctrl-X then `<` to move the quoted
+argument left or `>` to move it back. Use Ctrl-X then `m` to select,
+`u` to duplicate, or `q` to cycle single, double and backslash quoting
+on simple literals. Empty arguments keep their quotes. Ctrl-_ undoes one
+edit. Ctrl-X then `{` or `}` moves between starts of simple draft stages.
+
+These enhanced Emacs keys leave nested command substitutions as typed.
+Duplicating a substitution will run it twice **if you submit the result**.
+Redirections, compound commands, complex parameter expansions and
+incomplete quotes can make boundaries unclear. Check the message and
+edit those lines by hand.

@@ -17,4 +17,5 @@ extern void engine_hint (const char *, baash_emit);
 extern void engine_flag (const char *, int, baash_emit);
 extern int engine_stage (const char *, int, int);
 extern int engine_choices (int, int, baash_emit);
+extern void engine_edit (const char *, int, int, void (*) (int, int, int, const char *));
 #endif

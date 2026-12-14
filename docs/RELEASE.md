@@ -764,3 +764,14 @@ an explicit production label alongside the plugin section. With
 the child stopped the loader returned a timeout and zero plugins.
 The original help key worked again after disabling plugins.
 Together with the adapter conformance checks this demonstrates E.
+
+### Argument editing
+
+Development build after 4861a7e3 on Ubuntu WSL with the Ubuntu and Arch
+library sets. All 36 engine PTY tests passed in both environments. Run
+`python3 -B interactive/test_engine.py ./baash -k test_argument` to try
+nested command substitutions, quoted empty values, stage jumps, a marked
+region, a custom shortcut and one-step undo. The redirection and unfinished
+quote cases kept the original draft and showed a reason. No substitution ran
+during a refused quote change. The new scanner runs only on explicit edits,
+accepts UTF-8 lines up to 64 KiB and bounds substitution depth at 24.

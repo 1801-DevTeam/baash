@@ -549,6 +549,43 @@ text="Duplicate label"
             self.assertIn(b"exit 130", out)
             self.assertIn(b"interrupted", out)
 
+    def test_argument_edit(self):
+        with session(width=150, BAASH_HIGHLIGHT='0') as t:
+            nested = b'"$(printf %s "$(echo inside)")"'
+            prefix = b"printf '<%s>\\n' ''  "
+            line = prefix + nested
+            self.assertIn(prefix+nested+b" "+nested,t.send(line+X+b"u\x0c"))
+            self.assertIn(line,t.send(b"\x1f\x0c"))
+            self.assertIn(b"printf '<%s>\\n' "+nested+b"  ''",t.send(X+b"<\x0c"))
+            self.assertIn(line,t.send(X+b">\x0c"))
+            self.assertIn(b"<>\r\n<inside>\r\n", t.submit())
+            self.assertIn(b"echo 'two words'",t.send(b"echo two\\ words"+X+b"q\x0c"))
+            self.assertIn(b'echo "two words"',t.send(X+b"q\x0c"))
+            self.assertIn(b"echo two\\ words",t.send(X+b"q\x0c"))
+            self.assertIn(b"two words\r\n",t.submit())
+            self.assertIn(b'echo ""',t.send(b"echo ''"+X+b"q\x0c"))
+            self.assertIn(b"echo ''",t.send(X+b"q\x0c"))
+            t.submit()
+            self.assertIn(b'Zwc',t.send(b"echo 'a|b' | wc -l"+X+b"{Z\x0c"))
+            self.assertIn(b'QZwc',t.send(b"\x01"+X+b"}Q\x0c"))
+
+    def test_argument_reject_and_mark(self):
+        with session(width=130, BAASH_HIGHLIGHT='0') as t:
+            for cmd, key, why in [(b"echo > file",b"u",b"Ambiguous"),
+                                  (b"echo $(touch sentinel)",b"q",b"literal argument"),
+                                  (b"echo 'unfinished",b"u",b"Finish"),
+                                  (b"echo *.txt",b"q",b"literal argument"),
+                                  (b"echo only",b"<",b"No adjacent")]:
+                out=t.send(cmd+X+key+b"\x0c")
+                self.assertIn(why,out)
+                self.assertIn(cmd,out)
+                t.send(b"\x01\x0b")
+            self.assertIn(b"untouched\r\n",t.submit(b"test ! -e sentinel && echo untouched"))
+            # Exchange point and mark, then kill the selected suffix.
+            self.assertIn(b"echo keep end", t.send(b"echo keep 'two words'"+X+b"m\x18\x18\x0bend\x0c"))
+        with session(inputrc=b'"\\C-xq": "echo custom"\n') as t:
+            self.assertIn(b"custom\r\n",t.submit(X+b"q"))
+
     def test_move_stage(self):
         with session(width=110) as t:
             cmd = "echo '猫|a' | grep x | cat".encode()

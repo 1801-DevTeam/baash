@@ -2,6 +2,7 @@
 pub mod api;
 mod appearance;
 mod context;
+mod edit;
 mod explain;
 mod history;
 mod project;
@@ -348,6 +349,10 @@ Ctrl-X ?     Keyboard help
 Ctrl-X r     Bash reverse search
 Ctrl-X b/f   Previous or next argument
 Ctrl-X t     Transpose arguments
+Ctrl-X m/u   Select or duplicate argument
+Ctrl-X </>   Move argument left or right
+Ctrl-X q     Cycle literal quoting
+Ctrl-X { / } Move in draft pipeline
 Right        Accept suggestion
 Alt-F        Accept next word
 Tab          Complete or move
@@ -889,4 +894,37 @@ pub unsafe extern "C" fn engine_complete(line: *const c_char, cb: Emit) {
             }
         }
     })
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn engine_edit(
+    line: *const c_char,
+    point: i32,
+    key: i32,
+    apply: extern "C" fn(i32, i32, i32, *const c_char),
+) {
+    use edit::Edit;
+    run(
+        |_| match edit::edit(string(line), point as usize, key as u8) {
+            Ok(Edit::Select(span)) => {
+                apply(span.start as i32, span.end as i32, -1, std::ptr::null())
+            }
+            Ok(Edit::Move(pos)) => apply(-1, -1, pos as i32, std::ptr::null()),
+            Ok(Edit::Replace(span, text, pos)) => {
+                if let Ok(text) = CString::new(text) {
+                    apply(
+                        span.start as i32,
+                        span.end as i32,
+                        pos as i32,
+                        text.as_ptr(),
+                    )
+                }
+            }
+            Err(message) => {
+                if let Ok(text) = CString::new(message) {
+                    apply(-1, -1, -1, text.as_ptr())
+                }
+            }
+        },
+    )
 }
