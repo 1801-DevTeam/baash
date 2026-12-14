@@ -1,0 +1,19 @@
+{
+  "api": 1,
+  "delivery": "ordered",
+  "reentrant": false,
+  "events": [
+    {"name": "shell.start", "fields": [], "available": true},
+    {"name": "prompt.render", "fields": [], "available": true},
+    {"name": "buffer.change", "fields": ["revision"], "available": false},
+    {"name": "cursor.move", "fields": ["revision"], "available": false},
+    {"name": "completion.request", "fields": ["revision"], "available": false},
+    {"name": "submit", "fields": ["revision"], "available": false},
+    {"name": "command.start", "fields": [], "available": true},
+    {"name": "command.finish", "fields": ["status"], "available": true},
+    {"name": "pipeline.finish", "fields": ["statuses"], "available": true},
+    {"name": "directory.change", "fields": [], "available": true},
+    {"name": "job.finish", "fields": ["status"], "available": false},
+    {"name": "shell.exit", "fields": [], "available": false}
+  ]
+}

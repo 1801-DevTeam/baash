@@ -69,7 +69,10 @@ pub(super) fn add(out: &mut Choices, command: &str, label: &str) {
 }
 fn custom(out: &mut Choices, items: &[Item], root: &Path, events: &[&str]) {
     for item in items {
-        if item.on.as_deref().is_some_and(|ev| !events.contains(&ev)) {
+        if item.on.as_deref().is_some_and(|ev| {
+            let trigger = if ev == "prompt.render" { "prompt" } else { ev };
+            !events.contains(&trigger)
+        }) {
             continue;
         }
         if item.marker.as_ref().is_none_or(|m| file(root, m)) {

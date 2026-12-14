@@ -735,3 +735,15 @@ parent command without execution. A stub backend returning partial,
 empty and wrong-version fields left the input untouched. The initial
 Zsh prototype invalidated the display too early, switching terminal
 mode before Ctrl-G. Invalidating on widget exit fixed this.
+
+### Subscription discovery
+
+Private 331e2fa4 plus X02. Run `baash --events-json` and
+test_engine.py -k subscription. Both WSL library sets passed.
+The [contract](EXTENSIONS.md#subscription-contract-v1) names all 12
+lifecycle points and the fields allowed at each. Only six are currently
+available as conditions. Prompt render matched both before and after a
+command. Shell start disappeared after the first command, command finish
+appeared and the unavailable job finish condition never fired. Session
+events omitted the fixture argument. This is specification and discovery
+coverage. It does not claim delivery for future event sources.

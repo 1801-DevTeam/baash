@@ -111,7 +111,7 @@ The following batches give every remaining item a place. A checkpoint above can 
 ## Extensions and team workflows
 
 - [x] **X01** Local TOML commands and snippets support markers, one editable placeholder and lifecycle conditions. Ctrl-X v displays recent events. API 1 currently supplies choices only.
-- [ ] **X02** Specify versioned subscriptions for shell start and exit, buffer change, cursor movement, submit, command start and finish, directory change, pipeline and job finish, prompt render and completion request. Define ordering, cancellation, redaction and reentrancy.
+- [x] **X02** Specify [versioned subscriptions](RELEASE.md#subscription-discovery) for shell start and exit, buffer change, cursor movement, submit, command start and finish, directory change, pipeline and job finish, prompt render and completion request. Define ordering, cancellation, redaction and reentrancy.
 - [ ] **X03** Allow local widgets for shortcuts, documentation, highlighting, completion, project discovery, suggestions and prompt sections. Test conflict resolution, timeouts and disabling a faulty extension without losing the session.
 - [ ] **X04** Support package inspection, local install, pinning, update review, removal and offline restore. Start with Git and Laravel samples. Exercise Docker, Nuxt and PostgreSQL integrations without launching services during discovery.
 - [ ] **X05** Share typed, parameterized runbooks with explicit working directories, environment requirements and per-step outcomes. Show the planned arguments, stop on a failed prerequisite and expose a deliberate retry.

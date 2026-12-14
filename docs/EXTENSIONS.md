@@ -37,3 +37,47 @@ This declarative API exposes choices. It never loads executable callbacks.
 Configuration is read once per session, including up to 32 regular plugin
 files of at most 256 KiB each. Parse errors are reported without echoing
 configuration contents. Check the inserted command before executing it.
+
+## Subscription contract v1
+
+The [machine-readable catalog](events-v1.json) distinguishes supported
+prompt conditions from proposed event sources. Discover it with
+`baash --events-json`. API 1 subscriptions are read-only. For declarative
+items, use `on = "command.finish"` or another available name.
+The original prompt spelling remains an alias for prompt.render.
+An unavailable hook cannot match. A CLI lookup has only shell.start
+and prompt.render. No event starts a program or rewrites a command.
+
+The logical envelope contains api, name, sequence and fields. Sequence
+increases within one session. Delivery order is registration order
+within an extension and filename order across extensions. Consumers
+must ignore extra fields, refuse a different API version and treat a
+missing required field as an unavailable event. Event fields are
+restricted to nonnegative edit revision numbers, shell exit statuses
+from 0 to 255 and ordered vectors of stage statuses. No buffer text,
+environment, path, arguments, terminal output or history may appear.
+Private sessions never supply record contents to an extension.
+
+| Phase | Delivery order |
+|---|---|
+| Start | shell.start once, then prompt.render before the first editable line |
+| Editing | buffer.change increments revision, then cursor.move if needed. Pure movement retains revision. A Tab request follows any pending movement. |
+| Completion | completion.request records the requesting revision. Apply only a result for the same revision, cursor and directory. Applying an edit starts another buffer.change. |
+| Submission | submit after a deliberate acceptance, then command.start only for parsed input that executes |
+| Foreground return | command.finish, pipeline.finish for a completed multi-stage pipeline, directory.change if needed, then prompt.render |
+| Background return | job.finish at the next safe dispatch point after reaping, before the next prompt.render, in observed completion order |
+| Exit | shell.exit once after normal shutdown begins. Abnormal process death can omit it. No delivery after exit. |
+
+A partial edit, dismissal or cancelled request never emits submit.
+Cancellation invalidates pending results. A listener cannot veto Bash
+execution or consume a keystroke. Dispatch never recurses. Events caused
+by an applied change queue behind the current dispatch. On overflow
+drop obsolete movement and edit notifications first, invalidate pending
+completions and resume at the next prompt. Unsubscribing cancels future
+delivery and discards pending responses. No listener can call back into
+the editor from a signal handler. A failed listener must leave the draft
+and the rest of the session usable.
+
+The API specifies the order of future hooks too. Version 1 of the local
+TOML loader exposes conditions at the next prompt. It does not expose a
+stream of callback payloads or install hooks marked unavailable.

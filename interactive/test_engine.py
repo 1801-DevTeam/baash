@@ -330,6 +330,31 @@ command = "echo 'hi {}!'"
         with session(**self.opts) as t:
             self.assertIn(b'works\r\n', t.submit(b'echo works'))
 
+    def test_subscription_contract(self):
+        catalog=json.loads(self.cli("--events-json"))
+        self.assertEqual(catalog["api"],1)
+        self.assertFalse(catalog["reentrant"])
+        events={e["name"]:e for e in catalog["events"]}
+        self.assertEqual(len(events),12)
+        for event in events.values():
+            self.assertLessEqual(set(event["fields"]), {"revision","status","statuses"})
+        directory=self.base/"plugins"
+        directory.mkdir(parents=True)
+        (directory/"trial.toml").write_text('api=1\n'+"".join(
+            f'[[snippets]]\nlabel="sample"\ncommand="echo {name}"\non="{name}"\n'
+            for name in ("shell.start","prompt.render","job.finish","command.finish")))
+        with session(**self.opts) as t:
+            first=t.send(X+b"n")
+            self.assertIn(b"echo shell.start",first)
+            self.assertIn(b"echo prompt.render",first)
+            self.assertNotIn(b"echo job.finish",first)
+            t.submit(CANCEL+b"echo private-argument")
+            next_menu=t.send(X+b"n")
+            self.assertIn(b"echo command.finish",next_menu)
+            self.assertNotIn(b"echo shell.start",next_menu)
+            events=t.send(CANCEL+X+b"v")
+            self.assertNotIn(b"private-argument",events)
+
     def test_plugins(self):
         (self.base/'plugins').mkdir(parents=True)
         example = Path(__file__).resolve().parents[1]/'docs/example-plugin.toml'

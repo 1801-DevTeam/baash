@@ -631,7 +631,7 @@ LOADABLES_DIR = ${top_builddir}/examples/loadables
 	@echo "$(Program) last made for a $(Machine) running $(OS)" >.made
 
 ENGINE = rust/release/libbaash_engine.a
-$(ENGINE): $(srcdir)/engine/Cargo.toml $(srcdir)/engine/Cargo.lock $(wildcard $(srcdir)/engine/src/*.rs) $(wildcard $(srcdir)/engine/src/*/*.rs) $(srcdir)/docs/config.toml $(wildcard $(srcdir)/brand/*.jsonc)
+$(ENGINE): $(srcdir)/engine/Cargo.toml $(srcdir)/engine/Cargo.lock $(wildcard $(srcdir)/engine/src/*.rs) $(wildcard $(srcdir)/engine/src/*/*.rs) $(srcdir)/docs/config.toml $(srcdir)/docs/events-v1.json $(wildcard $(srcdir)/brand/*.jsonc)
 	cargo build --locked --release --manifest-path "$(srcdir)/engine/Cargo.toml" --target-dir "$(BUILD_DIR)/rust"
 
 $(Program): $(ENGINE) $(OBJECTS) $(BUILTINS_DEP) $(LIBDEP) .build

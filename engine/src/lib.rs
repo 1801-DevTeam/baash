@@ -524,6 +524,13 @@ pub unsafe extern "C" fn engine_cli(flag: *const c_char, arg: *const c_char) -> 
     catch_unwind(|| cli(string(flag), (!arg.is_null()).then(|| string(arg)))).unwrap_or(1)
 }
 fn cli(flag: &str, arg: Option<&str>) -> i32 {
+    if flag == "--events-json" {
+        if arg.is_some() {
+            return 2;
+        }
+        print!("{}", include_str!("../../docs/events-v1.json"));
+        return 0;
+    }
     if matches!(flag, "--widget" | "--widget-private") {
         return api::widget(arg, flag == "--widget-private");
     }
