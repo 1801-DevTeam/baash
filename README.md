@@ -82,14 +82,19 @@ working directory, branch if known, elapsed time and exit status. STALE
 marks missing or renamed paths in simple Artisan test commands. The view
 is read-only. Without persistence the interactive view uses this session.
 
-Discovery reads at most 1,024 entries down to five subdirectory levels in
-`tests/`. It uses modification times within the last day, so a fresh
-checkout can appear recent. It skips symlinked targets and paths outside
-a restricted set of filename characters. Each menu open refreshes discovery.
-Ranking uses up to 2,048 recent project outcomes, grouped by working directory
-and command after unwrapping BAASH's relative directory changes. Git roots
-take priority, with the closest recognized project or current directory
-as fallback. The query matches the directory tree, including nested projects.
+In Git, BAASH checks the package's tests directory through bundled libgit2.
+It lists up to five staged, unstaged, renamed or untracked Laravel tests
+from the first 1,024 status entries. A clean checkout gets no timestamp
+boost. Outside a readable repository, the fallback checks up to 1,024
+directory entries and five subdirectory levels for edits in the last day.
+Targets must be regular files with simple path components. Symlinks and
+ambiguous names are skipped. Discovery runs no project scripts.
+
+Each menu open refreshes discovery. Ranking uses up to 2,048 recent
+outcomes under the nearest package. The project timeline still includes
+siblings. Run `baash --reset-ranking` to ignore prior saved outcomes for the
+current package without deleting any commands. This requires opt-in SQLite
+history. Session-only rankings disappear when the session ends.
 
 Ctrl-X then **i** keeps the actual pipeline codes and duration. Simple
 eligible pipelines also get stage names and hints, for example
@@ -99,7 +104,7 @@ typed command words and cannot resolve aliases or functions.
 
 ### Other shells
 
-`baash --project-json` exposes API 1 with a root, branch and ordered items
+`baash --project-json` exposes API 1 with root, repository, package, branch and ordered items
 containing a command and reason. `baash --project0` emits alternating
 NUL-terminated commands and reasons. Both share the native ranking logic.
 Treat results as suggestions. Never automatically execute them.

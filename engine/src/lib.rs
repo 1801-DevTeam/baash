@@ -204,9 +204,10 @@ impl Engine {
             }
             2 | 8 | 10 => {
                 let cwd = Path::new(&self.cwd);
-                let root = context::root(cwd);
+                let roots = context::roots(cwd);
+                let root = if kind == 8 { roots.root } else { roots.package };
                 let fresh = if self.cfg.history && kind != 10 {
-                    history::project(root, self.cfg.retention.min(2048)).ok()
+                    history::project(root, self.cfg.retention.min(2048), kind != 8).ok()
                 } else {
                     None
                 };
@@ -427,6 +428,7 @@ fn cli(flag: &str, arg: Option<&str>) -> i32 {
             | "--plugins"
             | "--project"
             | "--timeline"
+            | "--reset-ranking"
             | "--project-json"
             | "--project0"
             | "--init"
@@ -496,13 +498,33 @@ fn cli(flag: &str, arg: Option<&str>) -> i32 {
                 )
             }
         }
+        "--reset-ranking" => {
+            if !cfg.history {
+                eprintln!("Saved history is off. No stored ranking to reset.");
+                return 1;
+            }
+            let Ok(cwd) = std::env::current_dir() else {
+                return 1;
+            };
+            let package = context::roots(&cwd).package;
+            if let Err(e) = history::reset_ranking(package) {
+                eprintln!("Could not reset ranking: {:?}", e.to_string());
+                return 1;
+            }
+            println!("Reset ranking for {package:?}. History is unchanged.");
+        }
         "--project" | "--project-json" | "--project0" | "--timeline" => {
             let Ok(cwd) = std::env::current_dir() else {
                 return 1;
             };
-            let root = context::root(&cwd);
+            let roots = context::roots(&cwd);
+            let root = if flag == "--timeline" {
+                roots.root
+            } else {
+                roots.package
+            };
             let records = if cfg.history {
-                match history::project(root, cfg.retention.min(2048)) {
+                match history::project(root, cfg.retention.min(2048), flag != "--timeline") {
                     Ok(rows) => rows,
                     Err(e) => {
                         eprintln!("baash: project history unavailable: {:?}", e.to_string());
@@ -546,7 +568,7 @@ fn cli(flag: &str, arg: Option<&str>) -> i32 {
                     let items=commands.iter().map(|(command,reason)|serde_json::json!({"command":command,"reason":reason})).collect::<Vec<_>>();
                     println!(
                         "{}",
-                        serde_json::json!({"api":1,"root":root,"branch":branch,"items":items})
+                        serde_json::json!({"api":1,"root":roots.root,"repository":roots.repository,"package":roots.package,"branch":branch,"items":items})
                     )
                 }
                 "--project0" => {
@@ -559,6 +581,10 @@ fn cli(flag: &str, arg: Option<&str>) -> i32 {
                     }
                 }
                 _ => {
+                    if let Some(repo) = roots.repository {
+                        println!("Repository  {repo:?}")
+                    }
+                    println!("Package  {:?}", roots.package);
                     if clean(&branch) {
                         println!("Branch  {branch}")
                     }

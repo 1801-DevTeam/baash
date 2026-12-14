@@ -1,0 +1,107 @@
+#!/usr/bin/env python3
+"""Real, local Git fixtures with a linked checkout and sibling packages."""
+# SPDX-License-Identifier: GPL-3.0-or-later
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+from test import SHELL, session
+
+
+class Projects(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.home = Path(tmp.name)
+        self.opts = dict(XDG_CONFIG_HOME=tmp.name, XDG_DATA_HOME=tmp.name)
+        self.env = dict(self.opts, HOME=tmp.name, PATH="/usr/bin:/bin", GIT_CONFIG_NOSYSTEM="1")
+        self.repo = self.home / "repo"
+        self.repo.mkdir()
+        self.git("init", "-q", "-b", "main")
+        for pkg in ("api", "other"):
+            root = self.repo / "packages" / pkg
+            (root / "tests").mkdir(parents=True)
+            (root / "artisan").write_text("<?php exit(1);")
+            (root / "package.json").write_text('{"scripts":{"test":"touch BAD"}}')
+            (root / "tests/OldTest.php").write_text("first fixture\n")
+            (root / "tests/SecondTest.php").write_text("second fixture\n")
+        self.git("add", "packages")
+        self.git("-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid",
+                 "commit", "-qm", "base")
+        self.link = self.home / "linked checkout"
+        self.git("worktree", "add", "-qb", "feature/check", str(self.link))
+        self.pkg = self.link / "packages/api"
+        self.sub = self.pkg / "src"
+        self.sub.mkdir()
+        self.old = self.pkg / "tests/OldTest.php"
+
+    def git(self, *args, cwd=None):
+        subprocess.run(["git", *args], cwd=cwd or self.repo, env=self.env, check=True, timeout=5)
+
+    def cli(self, flag, cwd=None):
+        return subprocess.check_output([SHELL, flag], cwd=cwd or self.sub, env=self.env, timeout=5)
+
+    def info(self, cwd=None):
+        return json.loads(self.cli("--project-json", cwd))
+
+    def test_roots_and_metadata(self):
+        data = self.info()
+        self.assertEqual((data["root"], data["repository"], data["package"], data["branch"]),
+                         (str(self.link), str(self.link), str(self.pkg), "feature/check"))
+        self.assertNotIn("Test.php", str(data))
+        self.assertIn("npm run test", str(data))
+        self.assertFalse((self.pkg / "BAD").exists())
+        (self.pkg / "package.json").write_text('{"scripts":{"lint":"exit 1"}}')
+        (self.pkg / "pnpm-lock.yaml").touch()
+        data = self.info()
+        self.assertIn("pnpm run lint", str(data))
+        self.assertNotIn("npm run test", str(data))
+        self.assertIsNone(self.info(self.home)["repository"])
+
+    def test_git_changes(self):
+        self.old.write_text("changed fixture\n")
+        self.assertEqual(self.info()["items"][0]["reason"], "Unstaged test")
+        self.git("add", "tests/OldTest.php", cwd=self.pkg)
+        self.assertEqual(self.info()["items"][0]["reason"], "Staged test")
+        self.git("mv", "tests/SecondTest.php", "tests/RenamedTest.php", cwd=self.pkg)
+        (self.pkg / "tests/NewTest.php").touch()
+        (self.pkg / "tests/LinkTest.php").symlink_to(self.old)
+        (self.pkg / "tests/unsafe;echoXTest.php").touch()
+        data = self.info()
+        self.assertIn("Renamed test", str(data))
+        self.assertIn("Untracked test", str(data))
+        for bad in ("SecondTest", "LinkTest", "unsafe;"):
+            self.assertNotIn(bad, str(data))
+        self.old.unlink()
+        self.assertNotIn("OldTest", str(self.info()))
+
+    def test_outcome_scope_and_reset(self):
+        self.cli("--init")
+        self.old.write_text("changed fixture\n")
+        cmd = "php artisan test tests/OldTest.php"
+        other = self.link / "packages/other"
+        (other / "tests/OldTest.php").write_text("changed fixture\n")
+        with session(**self.opts) as first, session(**self.opts) as second:
+            first.submit(b"cd '" + os.fsencode(self.pkg) + b"'")
+            second.submit(b"cd '" + os.fsencode(self.sub) + b"'")
+            first.submit(b"php() { return 1; }")
+            first.submit(cmd.encode())
+            self.assertIn("1 failed", str(self.info()))
+            self.assertNotIn("failed", str(self.info(other)))
+            self.assertIn(b"OldTest.php", second.send(b"\x18j"))
+            second.send(b"\x07")
+            self.cli("--reset-ranking")
+            self.assertNotIn("failed", str(self.info()))
+            self.assertIn(cmd.encode(), self.cli("--timeline"))
+            first.submit(b"php() { return 0; }")
+            first.submit(cmd.encode())
+            self.assertIn("1 ok", str(self.info()))
+            self.old.rename(self.pkg / "tests/ChangedTest.php")
+            self.assertIn(b"STALE", second.send(b"\x18j"))
+            self.assertNotIn("OldTest.php", str(self.info()))
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

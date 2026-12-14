@@ -129,29 +129,57 @@ pub fn store(row: &Entry, limit: usize) -> Result<()> {
     Ok(())
 }
 pub fn query(filter: &str, limit: usize) -> Result<Vec<Entry>> {
-    select(filter, limit, "")
+    select(filter, limit, "", false)
 }
-pub fn project(root: &std::path::Path, limit: usize) -> Result<Vec<Entry>> {
+// A ranking reset is a watermark, not a deletion. Timeline and recall
+// still see old entries. Newer successes immediately count again.
+pub fn reset_ranking(package: &std::path::Path) -> Result<()> {
+    if !data().join("history.sqlite3").try_exists()? {
+        return Ok(());
+    }
+    let path = package
+        .to_str()
+        .ok_or_else(|| io::Error::other("non-UTF-8 path"))?;
+    let mut db = open(true)?;
+    let tx = db.transaction()?;
+    tx.execute_batch("CREATE TABLE IF NOT EXISTS rank_resets(package TEXT PRIMARY KEY, through_id INTEGER NOT NULL);")?;
+    tx.execute(
+        "INSERT OR REPLACE INTO rank_resets SELECT ?1,coalesce(max(id),0) FROM commands",
+        [path],
+    )?;
+    tx.commit()?;
+    Ok(())
+}
+pub fn project(root: &std::path::Path, limit: usize, ranking: bool) -> Result<Vec<Entry>> {
     let path = root
         .to_str()
         .ok_or_else(|| io::Error::other("non-UTF-8 path"))?;
     if !root.is_absolute() {
         return Ok(vec![]);
     }
-    select("", limit, path)
+    select("", limit, path, ranking)
 }
-fn select(filter: &str, limit: usize, root: &str) -> Result<Vec<Entry>> {
+fn select(filter: &str, limit: usize, root: &str, ranking: bool) -> Result<Vec<Entry>> {
     if !data().join("history.sqlite3").try_exists()? {
         return Ok(vec![]);
     }
     let db = open(false)?;
+    let after: i64 = if ranking && db.table_exists(None, "rank_resets")? {
+        db.query_row(
+            "SELECT coalesce(max(through_id),0) FROM rank_resets WHERE package=?1",
+            [root],
+            |r| r.get(0),
+        )?
+    } else {
+        0
+    };
     let mut stmt = db.prepare(
         "SELECT command,cwd,branch,status,elapsed_ms,started,session,pipeline FROM commands
-        WHERE (?1='' OR instr(command,?1)>0)
+        WHERE id>?4 AND (?1='' OR instr(command,?1)>0)
           AND (?3='' OR cwd=?3 OR instr(cwd, rtrim(?3,'/') || '/')=1)
         ORDER BY id DESC LIMIT ?2",
     )?;
-    let rows = stmt.query_map(params![filter, limit, root], |r| {
+    let rows = stmt.query_map(params![filter, limit, root, after], |r| {
         Ok(Entry {
             command: r.get(0)?,
             cwd: r.get(1)?,

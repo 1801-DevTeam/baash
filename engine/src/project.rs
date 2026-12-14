@@ -18,21 +18,46 @@ fn safe_name(s: &str) -> bool {
         && s.bytes()
             .all(|c| c.is_ascii_alphanumeric() || b"_:.+-".contains(&c))
 }
+// A linked checkout has a .git text file. Only accept the reciprocal
+// worktree link, never a repository-provided pointer to an arbitrary HEAD.
+pub fn git_dir(root: &Path) -> Option<std::path::PathBuf> {
+    let marker = root.join(".git");
+    let kind = marker.symlink_metadata().ok()?;
+    if kind.is_dir() {
+        return Some(marker);
+    }
+    if !kind.is_file() {
+        return None;
+    }
+    let link = read(&marker).ok()?;
+    let admin = root
+        .join(link.trim_end().strip_prefix("gitdir: ")?)
+        .canonicalize()
+        .ok()?;
+    if admin.parent()?.file_name()? != "worktrees" {
+        return None;
+    }
+    let back = read(&admin.join("gitdir")).ok()?;
+    if admin.join(back.trim_end()).canonicalize().ok()? != marker.canonicalize().ok()? {
+        return None;
+    }
+    Some(admin)
+}
 pub fn branch(cwd: &Path) -> String {
-    for dir in cwd.ancestors().take(16) {
-        let git = dir.join(".git");
-        if git.symlink_metadata().is_ok_and(|m| m.is_dir()) {
-            if let Ok(head) = read(&git.join("HEAD")) {
-                let h = head.trim();
-                if let Some(b) = h.strip_prefix("ref: refs/heads/") {
-                    return b.chars().take(100).collect();
-                }
-                if h.len() >= 7 && h.bytes().all(|b| b.is_ascii_hexdigit()) {
-                    return h[..7].to_string();
-                }
-            }
-            break;
+    let Some(root) = cwd.ancestors().take(16).find(|dir| file(dir, ".git")) else {
+        return String::new();
+    };
+    let Some(head) = git_dir(root).and_then(|git| read(&git.join("HEAD")).ok()) else {
+        return String::new();
+    };
+    let h = head.trim();
+    if let Some(b) = h.strip_prefix("ref: refs/heads/") {
+        if crate::history::clean(b) {
+            return b.chars().take(100).collect();
         }
+    }
+    if h.len() >= 7 && h.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return h[..7].to_string();
     }
     String::new()
 }

@@ -175,3 +175,24 @@ both histories and a fresh session. The completion fixture forces a
 it and checks the next input. Separate providers fail and are interrupted.
 The limit applies to BAASH's extra menu work. A custom Bash function
 itself can still block until interrupted.
+
+## Worktree discovery
+
+Build e23da8d0 with the worktree changes and updated Cargo.lock. Bundled
+git2 0.20.4 and libgit2 1.9.7 with default features off add no runtime Git
+executable or shared library dependency. Stripped size 7,893,000 bytes.
+Run `python3 -B interactive/test_projects.py "$bin"` with Git installed.
+All 83 tests and the tmux screen test passed on Ubuntu and with Arch
+libraries. The three new tests use a real linked worktree with a space in
+its path, two sibling packages, fresh and modified manifests and two PTYs.
+
+From the nested source directory `--project-json` reports both roots.
+An unchanged test gets no change label. Editing, staging, moving or adding
+a test updates the reason. Deleting a target removes the choice. A failed
+command in one package leaves its sibling unaffected. Resetting that
+package ignores prior outcomes while preserving its timeline. A later
+success counts again. Renaming the target marks the prior result stale
+in the second shell. The fixture uses a shell function to control outcomes,
+not a complete Laravel application. Git status can inspect more files
+internally than the entry limit. Interactive discovery retains its worker
+deadline. The CLI runs synchronously.

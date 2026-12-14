@@ -62,10 +62,10 @@ The following batches give every remaining item a place. A checkpoint above can 
 ## Projects and prediction
 
 - [x] **P01** Ctrl-X p discovers Git, Composer, Laravel, Pint, Sail, JS package scripts, Nuxt, Spring, Make, Cargo and Compose choices. Parent commands show their directory change.
-- [x] **P02** Rank by recent outcomes and suggest recent Laravel tests using timestamps. Ctrl-X a shows successful follow-ups to the previous command. Current scans are bounded and can mistake a fresh checkout for recent edits.
-- [ ] **P03** Resolve worktrees and the closest package in a monorepo. Show both repository and package roots. Keep sibling outcomes separate and fall back cleanly outside Git.
-- [ ] **P04** Recognize staged, unstaged, renamed and untracked tests. Discover available runners and scripts from metadata. Invalidate choices when configuration changes. Never source project files to discover actions.
-- [ ] **P05** Show one plain-language ranking reason per suggestion. Compare a clean checkout, a recent edit and a failing command. Suppress stale choices and offer a reset for learned rankings.
+- [x] **P02** Rank by recent outcomes and suggest recent Laravel tests using timestamps. Ctrl-X a shows successful follow-ups to the previous command. The non-Git fallback can mistake fresh copies for recent edits.
+- [x] **P03** [Resolve worktrees](RELEASE.md#worktree-discovery) and the closest package in a monorepo. Show both repository and package roots. Keep sibling outcomes separate and fall back cleanly outside Git.
+- [x] **P04** Recognize staged, unstaged, renamed and untracked Laravel tests with safe literal paths. Discover available runners and scripts from metadata. Invalidate choices when configuration changes. Never source project files to discover actions.
+- [x] **P05** Show one plain-language ranking reason per suggestion. Compare a clean checkout, a recent edit and a failing command. Suppress stale choices and offer a reset for learned rankings.
 - [ ] **P06** Rank short sequences and argument suggestions by project, directory, branch, recency, frequency and outcome. Compare top-three results with simple recency on fixed histories. Exclude private and rejected inputs.
 - [ ] **P07** Repeat targeted test discovery for JS, Rust and JVM projects using real fixtures. Permit team overrides after explicit review. Fall back to the full test suite when target mapping is uncertain.
 - [ ] **P08** Offer directory back and forward, a searchable directory stack and project bookmarks. Skip missing paths visibly and preserve the current directory when navigation fails.
