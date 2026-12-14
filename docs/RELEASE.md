@@ -845,3 +845,11 @@ a correction, Ctrl-_ restored the original. Dynamic words, wildcard
 arguments and paths outside the current directory remained unjudged.
 A missing executable produced a PATH hint. The existing exclusion filter
 warned about a synthetic token without copying it into the menu.
+
+### Grouped command completions
+
+Development build after 8b4c5fea. Both library sets passed all 46
+engine tests and seven focused Bash completion tests. The grouped
+fixture covers flags, subcommands, values, a command override, dynamic
+input and a filename with an apostrophe and space. Native Tab continues
+to call providers with their own ordering, quoting and suffix handling.

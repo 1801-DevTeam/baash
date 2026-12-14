@@ -535,3 +535,23 @@ literal filenames for cat, less, head, tail, wc and ls. It stops after
 512 directory entries or 100 ms. Ambiguous forms get no correction.
 A warning about possibly sensitive input uses the history exclusions.
 It cannot catch every value or prevent Bash from saving a submitted line.
+
+### Browse grouped completions
+
+Type `git `, `grep --color=` or `ls ` and use Ctrl-X then `l` at line end.
+The offline catalog groups subcommands, flags, values and local paths.
+Shorter matches come first within a group, with alphabetical ties.
+Ctrl-X then `?` lists the bindings. Tab keeps Bash provider behavior.
+
+For an exact command prefix, replace defaults in your user config.
+Each item supplies a single literal argument. This example replaces
+the choices following `git ` after you open a new shell.
+
+```toml
+[completions]
+git = [{group="subcommand", text="help", help="Local Git help"}]
+```
+
+Groups are `subcommand`, `flag`, `value` and `path`. The catalog shows
+up to 128 matches and examines at most 512 local directory entries.
+Use Tab for quoted or dynamic input and deeper paths.

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 pub mod api;
 mod appearance;
+mod catalog;
 mod context;
 mod edit;
 mod explain;
@@ -333,6 +334,7 @@ impl Engine {
                 .map(|s| (s, String::new()))
                 .collect(),
             6 => self.predict(prefix),
+            20 => catalog::choices(&self.cfg, prefix),
             16..=18 => self.directories(kind),
             _ => KEYS
                 .lines()
@@ -348,6 +350,7 @@ Ctrl-X ]     Restore draft on an empty line
 Ctrl-X p     Project commands
 Ctrl-X j     Project timeline
 Ctrl-X h     Explain flag at cursor
+Ctrl-X l     Grouped completions at line end
 Ctrl-X w     Review draft before submission
 Ctrl-X ;     Local completion widgets
 Ctrl-X x     Disable plugins for this session
@@ -549,7 +552,7 @@ pub unsafe extern "C" fn engine_choices(
 ) -> i32 {
     let prefix = string(prefix);
     run(|e| {
-        let options = if matches!(kind, 2 | 3 | 6 | 7 | 8 | 10 | 12..=14 | 16..=18) {
+        let options = if matches!(kind, 2 | 3 | 6 | 7 | 8 | 10 | 12..=14 | 16..=18 | 20) {
             match worker::request(300, input, || e.choices(kind, prefix)) {
                 Ok(items) => items,
                 Err(worker::Failure::Input) => return -1,

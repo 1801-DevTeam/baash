@@ -650,6 +650,31 @@ text="Duplicate label"
                 self.assertNotIn(b"Missing",view)
                 t.send(CANCEL+b"\x01\x0b")
 
+    def test_grouped_completions(self):
+        with session(width=128,**self.opts) as t:
+            view=t.send(b"git "+X+b"l")
+            self.assertLess(view.index(b"git log"),view.index(b"git diff"))
+            self.assertLess(view.index(b"Subcommand"),view.index(b"Flag"))
+            t.send(CANCEL+b'\x01\x0b')
+            self.assertIn(b"--color=auto",t.send(b'grep --color=a'+X+b'l'))
+            t.send(CANCEL+b'\x01\x0b')
+            t.submit(b"printf test > \"team's notes\"")
+            path=t.send(b'cat te'+X+b'l')
+            self.assertIn(b'Path',path)
+            self.assertIn(b"team'\\''s notes",path)
+            t.send(b'\r')
+            self.assertIn(b'test\x1b',t.submit())
+        self.base.mkdir()
+        self.cfg.write_text('''[completions]
+git = [{group="subcommand",text="help",help="Local help"}]
+''')
+        with session(**self.opts) as t:
+            menu=t.send(b'git '+X+b'l')
+            self.assertIn(b'Local help',menu)
+            self.assertNotIn(b'git log',menu)
+            t.send(CANCEL+b'\x01\x0b')
+            self.assertIn(b'No catalog entries',t.send(b'cat $DATA'+X+b'l'))
+
     def test_bookmarks(self):
         self.base.mkdir()
         target=self.root/"team's files $HOME"

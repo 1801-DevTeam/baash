@@ -167,13 +167,15 @@ append_choice (const char *s, const char *label)
 static int
 picker (int kind, int count, int key)
 {
-  static const char *titles[] = { "Keys", "History", "Project", "Snippets", "Pipeline", "Events", "Next", "Directory", "Timeline", "Flag", 0, "Session", "Package", "Repository", "History", "Local completions", "Directories", "Back", "Forward", "Review" };
+  static const char *titles[] = { "Keys", "History", "Project", "Snippets", "Pipeline", "Events", "Next", "Directory", "Timeline", "Flag", 0, "Session", "Package", "Repository", "History", "Local completions", "Directories", "Back", "Forward", "Review", "Choices" };
   int i, ok, result = 0, start = 0, end = 0;
   int history_scope = kind == 1 || kind == 7 || (kind >= 11 && kind <= 14);
   if (!rl_baash_menu_enabled || rl_get_keymap () != emacs_standard_keymap ||
       rl_display_prompt != rl_prompt || rl_mark_active_p () || rl_explicit_arg)
     goto fallback;
   if ((kind == 6 || kind == 7 || kind == 8 || (kind >= 11 && kind <= 14)) && !record_allowed ())
+    return rl_ding ();
+  if (kind == 20 && rl_point != rl_end)
     return rl_ding ();
   if (kind >= 16 && kind <= 18 && baash_private)
     return rl_ding ();
@@ -193,7 +195,7 @@ picker (int kind, int count, int key)
     engine_flag (rl_line_buffer, rl_point, append_choice);
   else if (kind != 1 || record_allowed ())
     result = engine_choices (kind == 2 && !record_allowed () ? 10 : kind,
-                             fileno (rl_instream), (kind == 3 || kind == 6) ? rl_line_buffer : "", append_choice);
+                             fileno (rl_instream), (kind == 3 || kind == 6 || kind == 20) ? rl_line_buffer : "", append_choice);
   if (result == -1)
     {
       /* Leave the pending key for Readline. Enter during a lookup must
@@ -217,7 +219,22 @@ picker (int kind, int count, int key)
   ok = (kind == 19 && result != 1) || kind == 0 || kind == 4 || kind == 5 || kind == 8 || kind == 9;
   if (!count_items)
     {
-      append_choice (result == -2 ? "Lookup unavailable. Try again." : (history_scope || kind == 8) ? "No recent history" : kind >= 16 ? "No available directories. Missing paths are skipped." : kind == 15 ? "No matching widgets" : kind == 6 ? (rl_end ? "No matching arguments" : "No previous sequence") : "No project commands found", "");
+      const char *why;
+      if (result == -2)
+        why = "Lookup unavailable. Try again.";
+      else if (history_scope || kind == 8)
+        why = "No recent history";
+      else if (kind == 20)
+        why = "No catalog entries. Try Bash Tab.";
+      else if (kind >= 16 && kind <= 18)
+        why = "No available directories. Missing paths are skipped.";
+      else if (kind == 15)
+        why = "No matching widgets";
+      else if (kind == 6)
+        why = rl_end ? "No matching arguments" : "No previous sequence";
+      else
+        why = "No project commands found";
+      append_choice (why, "");
       ok = 1;
     }
   items[count_items+1] = labels[count_items+1] = 0;
@@ -264,6 +281,7 @@ PICK (directories, 16)
 PICK (go_back, 17)
 PICK (go_forward, 18)
 PICK (review_draft, 19)
+PICK (catalog, 20)
 
 static int
 disable_plugins (int count, int key)
@@ -423,6 +441,7 @@ bind_tools (Keymap map)
   BIND ('j', timeline);
   BIND ('h', flag_help);
   BIND ('w', review_draft);
+  BIND ('l', catalog);
   BIND (';', widget_complete);
   BIND ('x', disable_plugins);
   BIND ('r', rl_reverse_search_history);
