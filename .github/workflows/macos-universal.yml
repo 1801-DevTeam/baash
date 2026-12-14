@@ -1,13 +1,13 @@
 name: Private universal recheck
 on:
   push:
-    branches: ['macos/verify-universal']
+    branches: ['macos/verify-universal', 'macos/verify-installed']
 permissions:
   contents: read
   actions: read
 jobs:
   combine:
-    if: github.repository == 'Fibonoir/baash' && github.event.repository.private
+    if: github.repository == 'Fibonoir/baash' && github.event.repository.private && github.ref_name == 'macos/verify-universal'
     runs-on: macos-15
     timeout-minutes: 7
     env:
@@ -51,3 +51,39 @@ jobs:
           path: final/
           retention-days: 1
           if-no-files-found: error
+  intel:
+    if: github.repository == 'Fibonoir/baash' && github.event.repository.private && github.ref_name == 'macos/verify-installed'
+    runs-on: macos-15-intel
+    timeout-minutes: 7
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      HOMEBREW_NO_ANALYTICS: '1'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          fetch-depth: 100
+          persist-credentials: false
+      - name: Fetch the signed dual-architecture archive from a successful private assembly
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?branch=macos%2Fverify-universal&status=success" --jq '.workflow_runs[0].id')
+          gh run download "$run" -n universal --dir final
+      - name: Exercise the Intel slice of the final universal archive
+        run: |
+          test "$(uname -m)" = x86_64
+          (cd final && shasum -a 256 -c *.tar.gz.sha256 && tar -xzf *.tar.gz)
+          rev=$(cat final/baash-*/REVISION)
+          git merge-base --is-ancestor "$rev" HEAD
+          git diff --exit-code "$rev" HEAD -- engine lib *.c *.h Makefile.in macos/presets.py
+          bin=$(echo "$PWD"/final/baash-*/baash)
+          lipo "$bin" -verify_arch x86_64 arm64
+          codesign --verify --all-architectures --strict "$bin"
+          sh macos/lifecycle.sh final/*.tar.gz
+          sh macos/terminal-smoke.sh "$bin"
+          python3 -B macos/compare.py "$bin" /bin/bash
+          python3 -B interactive/test_script.py "$bin"
+          python3 -B interactive/test_process.py "$bin"
+      - name: Verify the universal local formula on Intel
+        if: ${{ !cancelled() && hashFiles('final/*.tar.gz') != '' }}
+        run: sh macos/test-brew.sh final
