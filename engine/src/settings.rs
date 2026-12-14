@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::{
     env,
     fs::{self, OpenOptions},
@@ -61,7 +61,7 @@ pub fn init() -> io::Result<()> {
     );
     Ok(())
 }
-#[derive(Deserialize, Debug)]
+#[derive(Deserialize, Serialize, Debug)]
 #[serde(deny_unknown_fields)]
 pub struct Item {
     pub label: String,
@@ -69,9 +69,11 @@ pub struct Item {
     pub marker: Option<String>,
     pub on: Option<String>,
 }
-#[derive(Deserialize, Debug, Default)]
+#[derive(Deserialize, Serialize, Debug, Default)]
 #[serde(deny_unknown_fields)]
 pub struct Plugin {
+    #[serde(default)]
+    pub widgets: Vec<crate::widgets::Widget>,
     pub api: u32,
     #[serde(default)]
     pub commands: Vec<Item>,
@@ -123,6 +125,8 @@ pub struct Settings {
     #[serde(skip)]
     pub plugins: Vec<(String, Plugin)>,
     #[serde(skip)]
+    pub widgets: Vec<crate::widgets::Widget>,
+    #[serde(skip)]
     pub warnings: Vec<String>,
 }
 impl Default for Settings {
@@ -142,6 +146,7 @@ impl Default for Settings {
             matched: vec![],
             actions: vec![],
             plugins: vec![],
+            widgets: vec![],
             warnings: vec![],
         }
     }
@@ -205,27 +210,53 @@ impl Settings {
         if env::var("BAASH_HISTORY").as_deref() == Ok("0") {
             cfg.history = false
         }
-        if let Ok(files) = fs::read_dir(dir.join("plugins")) {
-            let mut paths: Vec<_> = files
-                .flatten()
-                .map(|f| f.path())
-                .filter(|p| p.extension().is_some_and(|s| s == "toml"))
-                .take(32)
-                .collect();
-            paths.sort();
-            for p in paths {
-                let name = p
-                    .file_stem()
-                    .unwrap_or_default()
-                    .to_string_lossy()
-                    .to_string();
-                match parse::<Plugin>(&p) {
-                    Ok(v) if v.api == 1 => cfg.plugins.push((name, v)),
-                    Ok(_) => cfg.warnings.push(format!("{name}: expected api = 1")),
-                    Err(e) => cfg.warnings.push(format!("{name}: {e}")),
+        let plugins = dir.join("plugins");
+        if env::var("BAASH_PLUGINS").as_deref() != Ok("0") && plugins.is_dir() {
+            match crate::worker::request(40, -1, || load_plugins(&plugins)) {
+                Ok((loaded, warnings)) => {
+                    cfg.plugins = loaded;
+                    cfg.warnings.extend(warnings);
+                    crate::widgets::resolve(&mut cfg);
                 }
+                Err(_) => cfg.warnings.push(
+                    "Plugin lookup timed out or unavailable. Continuing without plugins".into(),
+                ),
             }
         }
         cfg
     }
+}
+
+fn load_plugins(dir: &Path) -> (Vec<(String, Plugin)>, Vec<String>) {
+    let mut loaded = vec![];
+    let mut warnings = vec![];
+    if let Ok(files) = fs::read_dir(dir) {
+        let mut paths: Vec<_> = files
+            .flatten()
+            .map(|f| f.path())
+            .filter(|p| p.extension().is_some_and(|s| s == "toml"))
+            .take(33)
+            .collect();
+        if paths.len() > 32 {
+            return (
+                loaded,
+                vec!["More than 32 plugin files. No plugins loaded".into()],
+            );
+        }
+        paths.sort();
+        for p in paths {
+            let name = p
+                .file_stem()
+                .unwrap_or_default()
+                .to_string_lossy()
+                .to_string();
+            match parse::<Plugin>(&p) {
+                Ok(v) if v.api != 1 => warnings.push(format!("{name}: expected api = 1")),
+                Ok(v) if crate::widgets::validate(&v) => loaded.push((name, v)),
+                Ok(_) => warnings.push(format!("{name}: invalid widget. Plugin disabled")),
+                Err(e) => warnings.push(format!("{name}: {e}")),
+            }
+        }
+    }
+    (loaded, warnings)
 }

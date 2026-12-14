@@ -330,30 +330,137 @@ command = "echo 'hi {}!'"
         with session(**self.opts) as t:
             self.assertIn(b'works\r\n', t.submit(b'echo works'))
 
-    def test_subscription_contract(self):
-        catalog=json.loads(self.cli("--events-json"))
-        self.assertEqual(catalog["api"],1)
-        self.assertFalse(catalog["reentrant"])
-        events={e["name"]:e for e in catalog["events"]}
-        self.assertEqual(len(events),12)
-        for event in events.values():
-            self.assertLessEqual(set(event["fields"]), {"revision","status","statuses"})
-        directory=self.base/"plugins"
+    def test_widget_session(self):
+        directory = self.base / "plugins"
         directory.mkdir(parents=True)
-        (directory/"trial.toml").write_text('api=1\n'+"".join(
-            f'[[snippets]]\nlabel="sample"\ncommand="echo {name}"\non="{name}"\n'
-            for name in ("shell.start","prompt.render","job.finish","command.finish")))
+        (directory / "one.toml").write_text("""api=1
+[[widgets]]
+kind="help"
+key="demo --plan"
+text="Preview only"
+[[widgets]]
+kind="highlight"
+key="demo"
+[[widgets]]
+kind="complete"
+key="demo "
+text="demo --plan"
+[[widgets]]
+kind="suggest"
+key="demo a"
+text="demo action"
+[[widgets]]
+kind="prompt"
+text="ops"
+""")
+        (directory / "two.toml").write_text("""api=1
+[[widgets]]
+kind="help"
+key="demo --plan"
+text="Duplicate label"
+""")
+        self.assertIn(b"duplicate widget", self.cli("--plugins", ok=False))
         with session(**self.opts) as t:
-            first=t.send(X+b"n")
-            self.assertIn(b"echo shell.start",first)
-            self.assertIn(b"echo prompt.render",first)
-            self.assertNotIn(b"echo job.finish",first)
-            t.submit(CANCEL+b"echo private-argument")
-            next_menu=t.send(X+b"n")
-            self.assertIn(b"echo command.finish",next_menu)
-            self.assertNotIn(b"echo shell.start",next_menu)
-            events=t.send(CANCEL+X+b"v")
-            self.assertNotIn(b"private-argument",events)
+            self.assertIn(b"\x1b[1;35mdemo", t.send(b"demo"))
+            self.assertIn(HINT + b"ction", t.send(b" a"))
+            menu = t.send(b"\x15demo " + X + b";")
+            self.assertIn(b"demo --plan", menu)
+            self.assertNotIn(PROMPT, t.send(b"\r"))
+            help = t.send(X + b"h")
+            self.assertIn(b"Preview only", help)
+            self.assertNotIn(b"Duplicate label", help)
+            t.send(CANCEL)
+            self.assertIn(b"Plugins disabled", t.send(X + b"x"))
+            self.assertIn(b"No offline help", t.send(X + b"h"))
+            self.assertIn(b"still-here\r\n", t.submit(CANCEL + b"\x15echo still-here"))
+        with session(BAASH_PLUGINS="0", **self.opts) as t:
+            self.assertNotIn(HINT + b"ction", t.send(b"demo a"))
+
+    def test_widget_timeout(self):
+        import signal
+        import time
+
+        directory = self.base / "plugins"
+        directory.mkdir(parents=True)
+        for i in range(24):
+            (directory / f"test{i}.toml").write_text("api=1\n#" + "a" * 220000)
+        with subprocess.Popen(
+            [SHELL, "--plugins"],
+            cwd=self.root,
+            env=dict(self.opts, HOME=str(self.root)),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        ) as proc:
+            children = Path(f"/proc/{proc.pid}/task/{proc.pid}/children")
+            deadline = time.monotonic() + 1
+            while time.monotonic() < deadline and proc.poll() is None:
+                ids = children.read_text().split()
+                if ids:
+                    os.kill(int(ids[0]), signal.SIGSTOP)
+                    break
+            else:
+                self.fail("could not observe plugin worker")
+            out, err = proc.communicate(timeout=2)
+            self.assertIn(b"timed out", err)
+            self.assertIn(b"Plugins  0", out)
+
+    def test_widget_bad_and_slow(self):
+        import fcntl, signal
+
+        directory = self.base / "plugins"
+        directory.mkdir(parents=True)
+        path = directory / "bad.toml"
+        path.write_text('api=1\n[[widgets]]\nkind="prompt"\ntext="$(bad)"\n')
+        self.assertIn(b"invalid widget", self.cli("--plugins", ok=False))
+        path.write_text('api=1\n[[widgets]]\nkind="prompt"\ntext="ops"\n')
+        old = signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGIO})
+        try:
+            with path.open("r+") as handle:
+                fcntl.fcntl(handle, fcntl.F_SETLEASE, fcntl.F_WRLCK)
+                with session(**self.opts) as t:
+                    self.assertIsNotNone(signal.sigtimedwait({signal.SIGIO}, 1))
+                    self.assertIn(b"ok\r\n", t.submit(b"echo ok"))
+                self.assertIn(b"unavailable", self.cli("--plugins", ok=False))
+                fcntl.fcntl(handle, fcntl.F_SETLEASE, fcntl.F_UNLCK)
+        finally:
+            signal.sigtimedwait({signal.SIGIO}, 0)
+            signal.pthread_sigmask(signal.SIG_SETMASK, old)
+
+    def test_subscription_contract(self):
+        catalog = json.loads(self.cli("--events-json"))
+        self.assertEqual(catalog["api"], 1)
+        self.assertFalse(catalog["reentrant"])
+        events = {e["name"]: e for e in catalog["events"]}
+        self.assertEqual(len(events), 12)
+        for event in events.values():
+            self.assertLessEqual(
+                set(event["fields"]), {"revision", "status", "statuses"}
+            )
+        directory = self.base / "plugins"
+        directory.mkdir(parents=True)
+        (directory / "trial.toml").write_text(
+            "api=1\n"
+            + "".join(
+                f'[[snippets]]\nlabel="sample"\ncommand="echo {name}"\non="{name}"\n'
+                for name in (
+                    "shell.start",
+                    "prompt.render",
+                    "job.finish",
+                    "command.finish",
+                )
+            )
+        )
+        with session(**self.opts) as t:
+            first = t.send(X + b"n")
+            self.assertIn(b"echo shell.start", first)
+            self.assertIn(b"echo prompt.render", first)
+            self.assertNotIn(b"echo job.finish", first)
+            t.submit(CANCEL + b"echo private-argument")
+            next_menu = t.send(X + b"n")
+            self.assertIn(b"echo command.finish", next_menu)
+            self.assertNotIn(b"echo shell.start", next_menu)
+            events = t.send(CANCEL + X + b"v")
+            self.assertNotIn(b"private-argument", events)
 
     def test_plugins(self):
         (self.base/'plugins').mkdir(parents=True)

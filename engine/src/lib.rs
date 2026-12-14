@@ -8,6 +8,7 @@ mod project;
 mod script;
 mod settings;
 mod target;
+mod widgets;
 mod worker;
 use history::{allowed, clean, Entry};
 use project::Choices;
@@ -335,6 +336,8 @@ Ctrl-X ]     Restore draft on an empty line
 Ctrl-X p     Project commands
 Ctrl-X j     Project timeline
 Ctrl-X h     Explain flag at cursor
+Ctrl-X ;     Local completion widgets
+Ctrl-X x     Disable plugins for this session
 Ctrl-X d     History in this directory
 Ctrl-X n     Snippets
 Ctrl-X a     Likely next commands
@@ -394,6 +397,7 @@ pub unsafe extern "C" fn engine_prompt(cwd: *const c_char, private: i32) -> i32 
                 | (e.cfg.menus as i32) << 2
                 | ((sources == Source::Bash) as i32) << 3
                 | ((sources == Source::Baash) as i32) << 4
+                | ((!e.cfg.widgets.is_empty()) as i32) << 5
         })
     })
     .unwrap_or_default()
@@ -418,6 +422,10 @@ pub unsafe extern "C" fn engine_display(stock: i32, status: i32, target: *const 
             .appearance
             .prompt_line(&e.cwd, &e.branch, stock != 0, status)
         {
+            let line = match e.cfg.section() {
+                Some(label) if !e.private => format!("[{label}] {line}"),
+                _ => line,
+            };
             let label = target::label(string(target));
             let line = if label == "unknown" {
                 line
@@ -464,7 +472,7 @@ pub unsafe extern "C" fn engine_hint(prefix: *const c_char, cb: Emit) {
     run(|e| {
         let p = string(prefix);
         if !p.is_empty() {
-            if let Some(s) = e.best(p) {
+            if let Some(s) = e.cfg.suggestion(p).or_else(|| e.best(p)) {
                 emit(cb, s, "")
             }
         }
@@ -499,7 +507,15 @@ pub unsafe extern "C" fn engine_stage(line: *const c_char, point: i32, next: i32
 }
 #[no_mangle]
 pub unsafe extern "C" fn engine_flag(line: *const c_char, point: i32, cb: Emit) {
-    let _ = catch_unwind(|| emit(cb, explain::flag(string(line), point as usize), ""));
+    run(|e| {
+        let line = string(line);
+        let point = point as usize;
+        let msg = e
+            .cfg
+            .help(line, point)
+            .unwrap_or_else(|| explain::flag(line, point));
+        emit(cb, msg, "");
+    });
 }
 #[no_mangle]
 pub extern "C" fn engine_choices(kind: i32, input: i32, cb: Emit) -> i32 {
@@ -833,4 +849,44 @@ Use --tour to try a change in a disposable session.",
     } else {
         1
     }
+}
+
+#[no_mangle]
+pub extern "C" fn engine_disable_plugins() {
+    run(|e| {
+        e.cfg.widgets.clear();
+        e.cfg.plugins.clear();
+        e.event("plugins.disabled".into());
+    })
+}
+#[no_mangle]
+pub unsafe extern "C" fn engine_highlight(line: *const c_char) -> i32 {
+    run(|e| {
+        let name = string(line)
+            .split(|c: char| c.is_ascii_whitespace())
+            .next()
+            .unwrap_or("");
+        if e.cfg
+            .widgets
+            .iter()
+            .any(|w| matches!(w,widgets::Widget::Highlight{key} if key==name))
+        {
+            name.len() as i32
+        } else {
+            0
+        }
+    })
+}
+#[no_mangle]
+pub unsafe extern "C" fn engine_complete(line: *const c_char, cb: Emit) {
+    run(|e| {
+        let prefix = string(line);
+        for w in &e.cfg.widgets {
+            if let widgets::Widget::Complete { key, text } = w {
+                if prefix.starts_with(key) && text.starts_with(prefix) {
+                    emit(cb, text, "Local widget");
+                }
+            }
+        }
+    })
 }

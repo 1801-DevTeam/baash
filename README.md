@@ -247,6 +247,8 @@ command = "make team-test"
 | Ctrl-X ] | Restore the newest draft on an empty line |
 | Ctrl-X r | Original Bash reverse search |
 | Ctrl-X j | Project timeline and stale test paths |
+| Ctrl-X ; | Review local completion widgets |
+| Ctrl-X x | Disable plugins for this session |
 | Ctrl-X h | Explain the flag at the cursor |
 | Ctrl-X d | Recent structured commands in this directory |
 | Ctrl-X a | Commands that previously succeeded after the last command |

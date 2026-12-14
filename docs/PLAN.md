@@ -21,7 +21,7 @@ A checked box describes a capability in the baseline or a verified development b
 
 ## Delivery order
 
-**Current work** · B and [D](RELEASE.md#native-tests-and-formatting) have working report demonstrations. [F](RELEASE.md#script-edition-and-editor) has bounded jobs, locked offline packages and compatibility fixtures. A demonstrated cancellation during a blocked lookup. The warm history target remains inconsistent. The mounted-directory regression is fixed. Ubuntu and Arch kernels passed the resize and paste trials directly and over SSH in isolated guests. C has worktree selection, scoped recall, timeline statistics and stage navigation. The timeline compares file metadata and flags possible stale container targets from saved outcomes. See the quality section for distribution gates.
+**Current work** · B and [D](RELEASE.md#native-tests-and-formatting) have working report demonstrations. [F](RELEASE.md#script-edition-and-editor) has bounded jobs, locked offline packages and compatibility fixtures. A demonstrated cancellation during a blocked lookup. The warm history target remains inconsistent. The mounted-directory regression is fixed. Ubuntu and Arch kernels passed the resize and paste trials directly and over SSH in isolated guests. C has worktree selection, scoped recall, timeline statistics and stage navigation. The timeline compares file metadata and flags possible stale container targets from saved outcomes. [E](RELEASE.md#declarative-widgets) has a standalone Rust library, Bash and Zsh conformance tests and declarative widgets. G still requires uncoached trials.
 
 | Checkpoint | Prerequisite | Demonstration and minimum scope |
 |---|---|---|
@@ -112,7 +112,7 @@ The following batches give every remaining item a place. A checkpoint above can 
 
 - [x] **X01** Local TOML commands and snippets support markers, one editable placeholder and lifecycle conditions. Ctrl-X v displays recent events. API 1 currently supplies choices only.
 - [x] **X02** Specify [versioned subscriptions](RELEASE.md#subscription-discovery) for shell start and exit, buffer change, cursor movement, submit, command start and finish, directory change, pipeline and job finish, prompt render and completion request. Define ordering, cancellation, redaction and reentrancy.
-- [ ] **X03** Allow local widgets for shortcuts, documentation, highlighting, completion, project discovery, suggestions and prompt sections. Test conflict resolution, timeouts and disabling a faulty extension without losing the session.
+- [x] **X03** Allow [local widgets](RELEASE.md#declarative-widgets) for shortcuts, documentation, highlighting, completion, project discovery, suggestions and prompt sections. Test conflict resolution, timeouts and disabling a faulty extension without losing the session.
 - [ ] **X04** Support package inspection, local install, pinning, update review, removal and offline restore. Start with Git and Laravel samples. Exercise Docker, Nuxt and PostgreSQL integrations without launching services during discovery.
 - [ ] **X05** Share typed, parameterized runbooks with explicit working directories, environment requirements and per-step outcomes. Show the planned arguments, stop on a failed prerequisite and expose a deliberate retry.
 - [ ] **X06** Evaluate capability-limited WebAssembly for third-party code and keep native extensions explicitly trusted. Document permissions, resource limits, failure isolation and what a shell callback can access.

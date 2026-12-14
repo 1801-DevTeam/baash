@@ -93,6 +93,10 @@ class Release(unittest.TestCase):
         # Send an inert line through a PTY to check the stock prompt path.
         import pty, termios, fcntl, struct, contextlib, signal
 
+        (self.cfg / "plugins").mkdir()
+        (self.cfg / "plugins" / "label.toml").write_text(
+            'api=1\n[[widgets]]\nkind="prompt"\ntext="ops"\n'
+        )
         for width, theme in [(100, "ember"), (54, "fern"), (40, "cobalt")]:
             pid, fd = pty.fork()
             if pid == 0:
@@ -120,7 +124,7 @@ class Release(unittest.TestCase):
                 if width == 54:
                     self.assertIn(b"48;2;191;250;120", raw)
                 self.assertEqual(start.count(b"Bourne Again"), 1)
-                self.assertIn(b"[PRODUCTION]", start)
+                self.assertIn(b"[PRODUCTION] [ops]", start)
                 self.assertEqual(b"(checkout)" in start, width >= 72)
                 self.assertEqual(b"+ssso+:" in start, width >= 72)
                 self.assertEqual(b"+osso+:" in start, width == 54)

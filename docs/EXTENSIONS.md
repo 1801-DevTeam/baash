@@ -81,3 +81,62 @@ and the rest of the session usable.
 The API specifies the order of future hooks too. Version 1 of the local
 TOML loader exposes conditions at the next prompt. It does not expose a
 stream of callback payloads or install hooks marked unavailable.
+
+## Local widgets
+
+Use the same api = 1 plugin files for literal widgets. The example
+uses an imaginary command. Type demo followed by a space and press
+Ctrl-X then ; to review a completion. Enter inserts the line. Ctrl-X
+then h explains demo --plan. The shortcut and project picker above
+still accept snippets and commands with markers.
+
+```toml
+api = 1
+
+[[widgets]]
+kind = "highlight"
+key = "demo"
+
+[[widgets]]
+kind = "help"
+key = "demo --plan"
+text = "Show the planned changes"
+
+[[widgets]]
+kind = "complete"
+key = "demo "
+text = "demo --plan"
+
+[[widgets]]
+kind = "suggest"
+key = "demo a"
+text = "demo action"
+
+[[widgets]]
+kind = "prompt"
+text = "ops"
+```
+
+Highlight styles the first literal command using the operator color.
+Help matches a command prefix ending at the token under the cursor.
+Suggestions and completions require the typed prefix and must extend
+the key literally. They use the normal BAASH exclusion filter. Local
+suggestions precede saved outcomes when BAASH suggestions are enabled.
+The independent completion picker leaves Tab and Bash providers alone.
+A prompt label is limited to 24 ASCII letters, digits, spaces, dots,
+hyphens or underscores. It appears on an enhanced non-private prompt
+after any explicit target label. It cannot change a custom PS1.
+
+Files are sorted by name. First definition wins for duplicate keys
+of the same kind, duplicate completion text and prompt sections.
+The loader accepts up to 32 TOML files, 64 widgets per file and
+128 active widgets in total. Invalid files are skipped. More than
+32 files disables loading to avoid choosing a filesystem-dependent
+subset. Plugin parsing has a shared 40 ms deadline. No widget calls an
+external process or accesses files while typing.
+
+Use Ctrl-X then x to disable all plugin contributions for the rest
+of the current session. A prompt section disappears on the next prompt.
+The draft stays editable. To start without plugins for diagnosis use
+`BAASH_PLUGINS=0 baash`. A separate CLI process reads its own settings.
+To disable one file across launches, give it a suffix other than .toml.

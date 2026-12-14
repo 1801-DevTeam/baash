@@ -747,3 +747,20 @@ command. Shell start disappeared after the first command, command finish
 appeared and the unavailable job finish condition never fired. Session
 events omitted the fixture argument. This is specification and discovery
 coverage. It does not claim delivery for future event sources.
+
+### Declarative widgets
+
+Private bba28ebd plus X03. All 34 test_engine.py groups and the
+test_rc2.py startup fixture passed on both WSL library sets. Follow
+the [demo](EXTENSIONS.md#local-widgets) for command highlighting,
+help, literal completion, a suggestion and a prompt section.
+The demo key does not replace Bash Tab. Ctrl-X then x leaves the
+session usable and removes plugin contributions. Ctrl-X then !
+retains Bash command completion.
+
+Tests include duplicate help, invalid prompt text, a leased file,
+a worker stopped during startup, disabling widgets mid-draft and
+an explicit production label alongside the plugin section. With
+the child stopped the loader returned a timeout and zero plugins.
+The original help key worked again after disabling plugins.
+Together with the adapter conformance checks this demonstrates E.

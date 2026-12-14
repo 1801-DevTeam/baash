@@ -26,7 +26,7 @@ extern char *current_readline_prompt;
 
 static char styles[MAX_LINE], candidate[MAX_LINE + 1];
 static int shown_prefix;
-static int enabled, highlight, suggest, bash_only, baash_only;
+static int widgets, enabled, highlight, suggest, bash_only, baash_only;
 
 static int
 is_off (const char *name)
@@ -96,6 +96,7 @@ start_line (const char *prompt)
   suggest = !baash_private && (flags & 2) && !is_off ("BAASH_SUGGESTIONS");
   bash_only = flags & 8;
   baash_only = flags & 16;
+  widgets = flags & 32;
   enabled = highlight || suggest;
   decorated[0] = 0;
   engine_display (stock_prompt (),
@@ -119,6 +120,12 @@ line_styles (void)
   if (!highlight || !editing ())
     return 0;
   baash_lex (rl_line_buffer, rl_end, styles);
+  if (widgets)
+    {
+      int n = engine_highlight (rl_line_buffer);
+      if (n > 0 && n <= rl_end)
+        memset (styles, RL_BAASH_OP, n);
+    }
   return styles;
 }
 
