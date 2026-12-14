@@ -169,7 +169,7 @@ Start at private 3542c5555551. Windows x86-64 runs alongside the Linux build. Pr
 - [x] **W01** Build the fork with bundled Readline, the same Rust engine and an app-local MSYS2 runtime. Compare ordinary Bash commands with stock MSYS Bash, including a failed pipeline.
 - [x] **W02** Exercise Script reports, failures, subprocesses, cancellation, path conversion, a project fixture and saved history in a disposable Windows home.
 - [x] **W03** Verify Glacial previews, keyboard editing, interruption and recovery in a Windows terminal. Measure shell startup and interactive cost separately.
-- [ ] **W04** Rebuild and extract the private package in a new location with no development tools on PATH. Verify checksums, dependencies, examples, rollback and the Linux regression check.
+- [x] **W04** Rebuild and extract the private package in a new location with no development tools on PATH. Verify checksums, dependencies, examples, rollback and the Linux regression check.
 
 ## Ideas to evaluate separately
 
