@@ -91,12 +91,21 @@ def msys(root, command):
     subprocess.run([root/'usr/bin/bash.exe','--noprofile','--norc','-ec',command],
                    cwd=root,env=env,check=True)
 
+def copy_source():
+    def ignored(directory,names):
+        # Some vendored crates have source modules named target.
+        omit = {'.git','__pycache__'}
+        if Path(directory) == src/'engine':
+            omit.add('target')
+        return omit.intersection(names)
+    shutil.copytree(src,sdk/'src',ignore=ignored)
+
 def build():
     if not (src/'vendor').is_dir() or not (src/'.cargo/config.toml').exists():
         raise SystemExit("Use the vendored BAASH source archive")
     extract(sdk,'build')
     (sdk/'home/build').mkdir()
-    shutil.copytree(src,sdk/'src',ignore=shutil.ignore_patterns('.git','target','__pycache__'))
+    copy_source()
     msys(sdk,'''mkdir /build
 cd /build
 gcc -Os -fno-stack-protector -nostdlib -Wl,-e,start -s /src/windows/launch.c -lkernel32 -o launcher.exe

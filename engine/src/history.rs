@@ -122,8 +122,8 @@ fn open(write: bool) -> Result<Connection> {
     Ok(conn)
 }
 pub fn store(row: &Entry, limit: usize) -> Result<()> {
-    // Collect before the write transaction, in the existing bounded
-    // history worker. Never hold a SQLite write lock across PATH lookups.
+    // Collect before the write transaction. Never hold a SQLite
+    // write lock across PATH lookups.
     let snapshot = evidence::capture(row);
     let mut conn = open(true)?;
     let tx = conn.transaction()?;

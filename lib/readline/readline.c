@@ -700,6 +700,12 @@ readline_internal_charloop (void)
           if (c == CTRL ('G') || c == '\r' || c == '\n')
             c = -1;
         }
+#if defined (__CYGWIN__)
+      /* ConPTY can defer SIGWINCH until the next console input event.
+         Recheck geometry before interpreting a key in the old layout. */
+      if (c >= 0 && _rl_baash_menu_active ())
+        rl_resize_terminal ();
+#endif
       if (c == -1 || (_rl_baash_menu_active () && _rl_baash_menu_key (c)))
         {
           rl_last_func = 0;

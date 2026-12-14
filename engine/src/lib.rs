@@ -73,11 +73,15 @@ impl Engine {
         }
         let mut recent = VecDeque::new();
         if cfg.history {
-            match worker::request(20, -1, || {
-                history::query("", cfg.retention.min(2048)).map_err(|e| e.to_string())
-            })
-            .unwrap_or_else(|_| Err("reader unavailable".into()))
-            {
+            let read = || history::query("", cfg.retention.min(2048)).map_err(|e| e.to_string());
+            // MSYS console forks can fail before SQLite is even opened.
+            // Keep the opt-in local database on the shell thread on Windows.
+            #[cfg(target_os = "cygwin")]
+            let rows = read();
+            #[cfg(not(target_os = "cygwin"))]
+            let rows = worker::request(20, -1, read)
+                .unwrap_or_else(|_| Err("reader unavailable".into()));
+            match rows {
                 Ok(rows) => recent.extend(rows.into_iter().filter(|r| allowed(&cfg, &r.command))),
                 Err(e) => cfg.warnings.push(format!("history unavailable: {e}")),
             }
@@ -208,11 +212,13 @@ impl Engine {
         }
         self.last = r.command.clone();
         if self.cfg.history {
-            if let Err(e) = worker::request(25, -1, || {
-                history::store(&r, self.cfg.retention).map_err(|e| e.to_string())
-            })
-            .unwrap_or_else(|_| Err("writer unavailable".into()))
-            {
+            let write = || history::store(&r, self.cfg.retention).map_err(|e| e.to_string());
+            #[cfg(target_os = "cygwin")]
+            let stored = write();
+            #[cfg(not(target_os = "cygwin"))]
+            let stored = worker::request(25, -1, write)
+                .unwrap_or_else(|_| Err("writer unavailable".into()));
+            if let Err(e) = stored {
                 if !self.warned {
                     eprintln!("baash: history write skipped ({:?})", e.to_string());
                     self.warned = true

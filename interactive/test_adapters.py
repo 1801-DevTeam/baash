@@ -2,6 +2,7 @@
 """Conformance fixtures for consumers of BAASH Core."""
 
 # SPDX-License-Identifier: GPL-3.0-or-later
+from contextlib import closing
 import json
 import shutil
 import os
@@ -124,7 +125,7 @@ class Core(unittest.TestCase):
         ordinary = self.call("--widget", "bash").split(b"\0")
         db.parent.mkdir(exist_ok=True, mode=0o700, parents=True)
         db.touch(mode=0o600)
-        with sqlite3.connect(db) as conn:
+        with closing(sqlite3.connect(db)) as conn, conn:
             conn.execute(
                 "CREATE TABLE commands(id INTEGER PRIMARY KEY, command TEXT,cwd TEXT,branch TEXT,status INTEGER,elapsed_ms INTEGER,started INTEGER,session TEXT,pipeline TEXT)"
             )

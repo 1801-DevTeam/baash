@@ -3,6 +3,7 @@
 """ConPTY acceptance. Test dependencies only: pywinpty and pyte."""
 import os
 from pathlib import Path
+import re
 import select
 import sqlite3
 import statistics
@@ -58,7 +59,7 @@ with tempfile.TemporaryDirectory(prefix="baash terminal é ") as d:
 
     launch()
     try:
-        send("",prompt)
+        send("",prompt,timeout=20)
         echo=[]
         for i in range(24):
             key = chr(97+i)
@@ -71,12 +72,27 @@ with tempfile.TemporaryDirectory(prefix="baash terminal é ") as d:
         print("Snippet open ms",round(delay,2))
         send("\x0f",lambda raw:"Preview" not in cells() and "Disk usage" in cells())
         send("\x0f",lambda raw:"Preview" in cells())
-        time.sleep(.15)
-        resize(52)
-        send("",lambda raw:"Preview" not in cells() and "Snippets" in cells())
-        time.sleep(.15)
-        resize(111)
-        send("",lambda raw:"Preview" in cells())
+        # ConPTY may deliver WINCH on the next key. Check both the new
+        # border and selection to avoid accepting a clipped previous frame.
+        for i in range(4):
+            for cols in (52,111):
+                time.sleep(.15)
+                resize(cols)
+                # Answer the cursor position query before sending input.
+                # ConPTY can consume keys during this handshake.
+                until = clock()+.45
+                while clock()<until:
+                    if select.select([proc],[],[],.02)[0]:
+                        stream.feed(proc.read(65536))
+                def complete():
+                    return ("╮" in cells() and "Snippets" in cells()
+                            and ("Preview" in cells()) == (cols == 111))
+                if not complete():
+                    print("Deferred resize",cols,flush=True)
+                    send("\t",lambda raw: complete())
+                selected = int(re.search(r"([1-5])/5",cells()).group(1))
+                expected = str(selected % 5 + 1) + "/5"
+                send("\t",lambda raw: expected in cells() and complete())
         send("\x07",lambda raw:"Snippets" not in cells())
         send("\x18p",lambda raw:"npm run check" in cells())
         send("\x07",lambda raw:"npm run check" not in cells())
@@ -96,7 +112,7 @@ with tempfile.TemporaryDirectory(prefix="baash terminal é ") as d:
     subprocess.run([exe,"--init"],env=env,cwd=d,check=True,capture_output=True)
     launch()
     try:
-        send("",prompt)
+        send("",prompt,timeout=20)
         send("echo saved-314\r",prompt)
         print(cells(),flush=True)
         assert db.is_file()
