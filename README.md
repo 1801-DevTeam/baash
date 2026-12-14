@@ -2,6 +2,8 @@
 
 **Bourne Again Again SHell** · 1.0.0-rc.2 · GNU Bash 5.3.20
 
+Say **Bah-shell** and type `baash`. The planned [BAASH Script](docs/SCRIPT.md) language uses `.baax` files. This release runs Bash scripts only.
+
 BAASH adds project commands, contextual history, snippets and pipeline
 inspection to Bash. It uses Bash's parser, execution engine, startup files
 and bundled Readline. The Rust engine runs locally. No daemon or telemetry.

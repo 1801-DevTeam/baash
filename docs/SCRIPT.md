@@ -3,7 +3,9 @@
 **Language design draft 0.1 · 14 December 2026**
 [BAASH master plan](PLAN.md#baash-script) · [First example](#one-report-three-ways) · [Running tools](#running-programs) · [Errors](#errors-and-cleanup) · [Syntax](#syntax-reference) · [Design evidence](#why-these-choices)
 
-> **Proposal only.** RC2 runs Bash. The entry points, syntax, standard library and diagnostics below describe a proposed language. These examples cannot run in the current release. The master plan is the only implementation checklist.
+BAASH is pronounced **Bah-shell**. The chosen extension for BAASH Script is **`.baax`**.
+
+> **Runtime proposal.** RC2 runs Bash. The entry points, syntax, standard library and diagnostics below describe a proposed language. These examples cannot run in the current release. The master plan is the only implementation checklist.
 
 ## The promise
 
@@ -34,7 +36,7 @@ if name != "" {
 
 ### 1 · At the terminal
 
-Proposed contents of `large.baash` follow.
+Proposed contents of `large.baax` follow.
 
 ```text
 files(".")
@@ -96,7 +98,7 @@ fn main(root: Path = path("."), *, min: Size = 100MB, inventory: Path? = null, a
 With a local inventory file, the proposed invocation reads as follows.
 
 ```sh
-baash --script run large.baash --inventory inventory.json --min 100MB --as-json
+baash --script run large.baax --inventory inventory.json --min 100MB --as-json
 ```
 
 Input in `inventory.json` uses exact byte counts.
@@ -119,16 +121,16 @@ Expected stdout is one JSON array followed by a newline.
 
 ## Mode and command line
 
-The executable selects the parser using an explicit option before reading source. A `.baash` suffix helps humans and editors. It never silently switches languages. Existing Bash `let`, `source`, aliases, startup files, job control, byte pipes, `baash -c` and `baash file.sh` keep Bash behavior. Never retry a failed parse in the other language.
+The executable selects the parser using an explicit option before reading source. A `.baax` suffix helps humans and editors. It never silently switches languages. Existing Bash `let`, `source`, aliases, startup files, job control, byte pipes, `baash -c` and `baash file.sh` keep Bash behavior. Never retry a failed parse in the other language.
 
 | Proposed invocation | Contract |
 |---|---|
-| `baash --script run job.baash [arguments]` | Parse and check the whole module graph, then run top-level statements or `main`. Skip interactive startup files. |
+| `baash --script run job.baax [arguments]` | Parse and check the whole module graph, then run top-level statements or `main`. Skip interactive startup files. |
 | `baash --script run -` | Read source from stdin. Data on stdin is then unavailable. Require a real source path for relative imports. |
-| `baash --script check job.baash` | Resolve local and locked modules and validate types. No script execution, command completion, downloads or profile evaluation. |
-| `baash --script fmt job.baash` | Print canonical source. `--check` reports differences. `--write` explicitly replaces the file after successful parsing. |
-| `baash --script test job.baash` | Run named tests in declaration order. Skip top-level actions and `main`. |
-| `baash --script run job.baash --help` | Derive usage from declarations and `///` documentation without executing script code. |
+| `baash --script check job.baax` | Resolve local and locked modules and validate types. No script execution, command completion, downloads or profile evaluation. |
+| `baash --script fmt job.baax` | Print canonical source. `--check` reports differences. `--write` explicitly replaces the file after successful parsing. |
+| `baash --script test job.baax` | Run named tests in declaration order. Skip top-level actions and `main`. |
+| `baash --script run job.baax --help` | Derive usage from declarations and `///` documentation without executing script code. |
 | `baash --script explain B2104` | Show a short offline explanation, a failing example and a fix. |
 | `baash --script pkg sync --locked` | Explicit dependency preparation using a checked-in lockfile. `--offline` requires local artifacts. |
 
@@ -291,7 +293,7 @@ Suppose the second inventory record contains `"size":"large"`. The proposed plai
 ```text
 B2104  inventory.json  $[1].size
 Expected Size as a nonnegative integer byte count. Found String.
-  large.baash  in main
+  large.baax  in main
   stream(json.decode(read_text(inventory), as: List[Entry]))
                                                ^^^^^^^^^^^
 Use an integer byte count in the inventory, for example 120000000.
@@ -363,7 +365,7 @@ This example makes an explicit network request. The API requires a timeout and r
 
 ## Modules, tests and packages
 
-A single script needs no setup. Split shared code only when a second caller benefits. The module below could live at `lib/labels.baash`.
+A single script needs no setup. Split shared code only when a second caller benefits. The module below could live at `lib/labels.baax`.
 
 ```text
 export fn status_name(ok: Bool) -> String {
@@ -374,7 +376,7 @@ export fn status_name(ok: Bool) -> String {
 A sibling script imports the symbol relative to its own location.
 
 ```text
-use "./lib/labels.baash" {status_name}
+use "./lib/labels.baax" {status_name}
 
 test "failure is visible" {
     assert_eq(status_name(false), "needs attention")

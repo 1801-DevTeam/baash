@@ -3,6 +3,8 @@
 **One backlog for BAASH Shell, Core, Script, extensions and distribution.**
 Baseline · 14 December 2026 · Private Ubuntu WSL x86-64 candidate [1.0.0-rc.2](https://github.com/Fibonoir/baash/tree/467b427b) · [Verification](RELEASE.md) · [Script design](SCRIPT.md) · [Extension API](EXTENSIONS.md)
 
+**Naming decision** — Write **BAASH**, say **Bah-shell**, and type `baash`. BAASH Script files use `.baax`. RC2 still runs Bash only.
+
 > **Product test** — Can someone finish a real job with fewer steps, understand what will run and recover when it fails? If a feature makes an ordinary command harder to trust, keep it out of the default path.
 
 ## How to read this plan
@@ -24,7 +26,7 @@ These are proposed checkpoints, independent of dates and version numbers. The **
 | Checkpoint | Prerequisite | Demonstration and minimum scope |
 |---|---|---|
 | A · Trust the prompt | RC2 | E03, C02–03, Q02–03. Interrupt a slow search while resizing a terminal. The cursor, draft and next key survive on Ubuntu and Arch. |
-| B · First useful script | RC2 | L01–06. Run the [file report](SCRIPT.md#one-report-three-ways) on fixtures and JSON. Recover a readable field error. Run the Bash comparison unchanged. |
+| B · First useful script | RC2 | L01–06. Run the [file report](SCRIPT.md#one-report-three-ways) as a top-level `.baax` pipeline on files and decoded JSON. Check the output and a readable field error with external fixtures. The version with functions, CLI flags and native tests belongs to D. Run the Bash comparison unchanged. |
 | C · Daily project use | A | P03–05, H03–04, E04, O02. Change one test in a worktree, recall the result from a second shell, rename the file, catch the stale path and inspect a failure. |
 | D · Reliable automation | B | L07–12, O04. Pass filenames to real tools, detect a failed middle stage, preview a supported operation, test a module and run the same report in CI. |
 | E · Shared engine | C | C04–06, X02–03. Feed identical project fixtures through native BAASH, stock Bash and Zsh. Compare ranked choices and preserve the caller's draft. |
