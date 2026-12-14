@@ -171,6 +171,16 @@ Start at private 3542c5555551. Windows x86-64 runs alongside the Linux build. Pr
 - [x] **W03** Verify Glacial previews, keyboard editing, interruption and recovery in a Windows terminal. Measure shell startup and interactive cost separately.
 - [x] **W04** Rebuild and extract the private package in a new location with no development tools on PATH. Verify checksums, dependencies, examples, rollback and the Linux regression check.
 
+## Native macOS
+
+Branch macos/native from windows/msys2 ff0c1089610a. Keep the shared GNU Bash, bundled Readline and locked Rust engine. Run only on private standard runners after checking compute and storage. Check off native results only after both architectures pass. Desktop validation is separate.
+
+- [ ] **M01** Build and run arm64 and x86_64 Mach-O shells, verify architecture, deployment target and linked libraries. Exercise directory identity, private workers, cancellation, SIGCHLD isolation and unlinked Vim drafts.
+- [ ] **M02** Compare ordinary shell workflows with matching upstream Bash. Run Script fixtures, real Git and developer tasks, operator failure and recovery, Glacial PTYs and Linux and Windows regression checks.
+- [ ] **M03** Measure launch, key echo, preview changes, 100k history and idle resources on each native host. Record limits and outliers.
+- [ ] **M04** Package both slices and a universal build. Verify checksums, offline notices, install, upgrade, rollback, removal, Homebrew and ad hoc signatures without changing the login shell.
+- [ ] **M05** Supply optional solid and translucent Glacial presets. Exercise each in Terminal.app, iTerm2, Ghostty, Kitty and WezTerm with resize, Option, insert, preview, interrupt and colorless recovery.
+
 ## Ideas to evaluate separately
 
 - [ ] **R01** Compare an optional local natural-language command draft with plain search. Require explicit invocation, understandable edits and no automatic execution. Keep remote providers off unless separately configured. Reject the feature if ordinary offline use suffers.
