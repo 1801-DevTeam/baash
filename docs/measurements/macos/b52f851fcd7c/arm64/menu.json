@@ -1,0 +1,14 @@
+{
+  "terminal": {
+    "samples": 100,
+    "median_us": 130.02,
+    "p99_us": 512.0,
+    "p95_us": 462.83
+  },
+  "opaque": {
+    "samples": 100,
+    "median_us": 137.92,
+    "p99_us": 681.96,
+    "p95_us": 477.54
+  }
+}

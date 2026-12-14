@@ -21,7 +21,7 @@ A checked box describes a capability in the baseline or a verified development b
 
 ## Delivery order
 
-**Current work** · A through F have working demonstrations. The development build also covers the follow-up batches through X06. The [Glacial menu update](RELEASE.md#glacial-menus) extends U01. [Windows x64](#standalone-windows) uses the same fork with an app-local MSYS2 runtime. The owner accepted the [12.56 ms warm history p95](RELEASE.md#interactive-performance) for now and deferred further optimization. G still requires [uncoached trials](TRIAL.md). Use those observations to decide whether either separate research idea is warranted. Keep the candidate private.
+**Current work** · A through F have working demonstrations. The development build also covers the follow-up batches through X06. The [Glacial menu update](RELEASE.md#glacial-menus) extends U01. [Windows x64](#standalone-windows) uses the same fork with an app-local MSYS2 runtime. [macOS](#native-macos) uses the same fork on Apple Silicon and Intel. The owner accepted the [12.56 ms warm history p95](RELEASE.md#interactive-performance) for now and deferred further optimization. G still requires [uncoached trials](TRIAL.md). Use those observations to decide whether either separate research idea is warranted. Keep the candidate private.
 
 | Checkpoint | Prerequisite | Demonstration and minimum scope |
 |---|---|---|
@@ -173,13 +173,16 @@ Start at private 3542c5555551. Windows x86-64 runs alongside the Linux build. Pr
 
 ## Native macOS
 
-Branch macos/native from windows/msys2 ff0c1089610a. Keep the shared GNU Bash, bundled Readline and locked Rust engine. Run only on private standard runners after checking compute and storage. Check off native results only after both architectures pass. Desktop validation is separate.
+Branch `macos/native` from `windows/msys2` at `ff0c1089610a`. [Native evidence and limits](RELEASE.md#native-macos-private-development) for `c6aae7c3dd79`. Keep the shared GNU Bash, bundled Readline and locked Rust engine. Run only on private standard runners after checking compute and storage. Desktop validation is separate. The startup and history targets above remain goals.
 
-- [ ] **M01** Build and run arm64 and x86_64 Mach-O shells, verify architecture, deployment target and linked libraries. Exercise directory identity, private workers, cancellation, SIGCHLD isolation and unlinked Vim drafts.
-- [ ] **M02** Compare ordinary shell workflows with matching upstream Bash. Run Script fixtures, real Git and developer tasks, operator failure and recovery, Glacial PTYs and Linux and Windows regression checks.
-- [ ] **M03** Measure launch, key echo, preview changes, 100k history and idle resources on each native host. Record limits and outliers.
-- [ ] **M04** Package both slices and a universal build. Verify checksums, offline notices, install, upgrade, rollback, removal, Homebrew and ad hoc signatures without changing the login shell.
-- [ ] **M05** Supply optional solid and translucent Glacial presets. Exercise each in Terminal.app, iTerm2, Ghostty, Kitty and WezTerm with resize, Option, insert, preview, interrupt and colorless recovery.
+- [x] **M01** Build and run arm64 and x86_64 Mach-O shells, verify architecture, deployment target and linked libraries. Exercise directory identity, private workers, cancellation, SIGCHLD isolation and unlinked Vim drafts.
+- [x] **M02a** Compare ordinary shell workflows with matching upstream Bash. Run Script fixtures, real Git and developer tasks, operator failure and recovery, Glacial PTYs and Linux and Windows regression checks.
+- [x] **M02b** Reproduce the first SQLite write timeout on Intel. Verify 200 ordered writes in ten fresh sessions, capture, first database initialization, history queries and the full engine suite on both hosts.
+- [x] **M03** Measure launch, key echo, preview changes, 100k history and idle resources on each native host. Record limits and outliers.
+- [ ] **M03b** Repeat hosted timings on physical Macs to assess Intel startup and 2,000-entry echo outliers. Check the 100k history p95 against the existing goal and keep the optimization deferral in effect.
+- [x] **M04** Package both slices and a universal build. Verify checksums, offline notices, install, upgrade, rollback, removal, Homebrew and ad hoc signatures without changing the login shell.
+- [x] **M05a** Supply optional Solid and Glass Glacial presets for all five hosts. Verify native profile decoding, open Terminal.app, iTerm2 and Ghostty, and exercise insertion, preview, interruption, PTY resize and colorless recovery on both architectures.
+- [ ] **M05b** Open both styles in Kitty and WezTerm on a Mac with working OpenGL. Check physical Option shortcuts, actual window resizing, contrast over a busy desktop, reduced transparency and assistive feedback in all five applications. Hosted VMs verified the config parsers only for Kitty and WezTerm.
 
 ## Ideas to evaluate separately
 

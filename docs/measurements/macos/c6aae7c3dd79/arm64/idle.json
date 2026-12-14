@@ -1,0 +1,14 @@
+{
+  "baash": {
+    "sessions": 10,
+    "seconds": 60,
+    "median_rss_kib": 5080.0,
+    "total_cpu_delta_s": 0.0
+  },
+  "bash": {
+    "sessions": 10,
+    "seconds": 60,
+    "median_rss_kib": 2880.0,
+    "total_cpu_delta_s": 0.0
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "bash": {
+    "prompt": {
+      "samples": 30,
+      "median_us": 5942.6,
+      "p99_us": 16542.71,
+      "p95_us": 16238.79
+    },
+    "key_echo": {
+      "samples": 720,
+      "median_us": 65.06,
+      "p99_us": 336.71,
+      "p95_us": 157.12
+    }
+  },
+  "baash": {
+    "prompt": {
+      "samples": 30,
+      "median_us": 9004.46,
+      "p99_us": 20928.25,
+      "p95_us": 19808.96
+    },
+    "key_echo": {
+      "samples": 720,
+      "median_us": 75.67,
+      "p99_us": 221.71,
+      "p95_us": 157.54
+    }
+  },
+  "baash-2k-miss": {
+    "prompt": {
+      "samples": 30,
+      "median_us": 8414.54,
+      "p99_us": 19027.0,
+      "p95_us": 18374.12
+    },
+    "key_echo": {
+      "samples": 720,
+      "median_us": 86.27,
+      "p99_us": 288.04,
+      "p95_us": 206.71
+    }
+  }
+}
