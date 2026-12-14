@@ -7,6 +7,7 @@ type Rows = Box<dyn Iterator<Item = Result<V>>>;
 pub(super) enum V {
     Unit,
     Fault(Rc<Error>),
+    Closure(Rc<Routine>, Rc<HashMap<String, V>>),
     Plan(Rc<plan::Directory>),
     Bytes(Rc<Vec<u8>>),
     Process(Rc<Vec<process::Stage>>),
@@ -172,16 +173,47 @@ struct Env {
     row: Option<V>,
     source_stdin: bool,
     jump: Option<bool>,
+    returned: Option<V>,
+    depth: usize,
+    main_args: Option<Rc<Vec<Expr>>>,
+    status: i32,
 }
-pub fn program(b: &Block, source_stdin: bool) -> Result<()> {
-    Env {
+pub fn program(b: &Block, source_stdin: bool, main_args: Vec<Expr>) -> Result<i32> {
+    let mut env = Env {
         source_stdin,
+        main_args: Some(Rc::new(main_args)),
         ..Env::default()
-    }
-    .block(b)
-    .map(|_| ())
+    };
+    env.block(b)?;
+    Ok(env.status)
 }
 impl Env {
+    fn invoke(&self, f: &Routine, captured: &HashMap<String, V>, args: Vec<V>) -> Result<V> {
+        if self.depth >= 48 || f.params.len() != args.len() {
+            return Err(invalid(f.pos));
+        }
+        let mut env = Env {
+            vars: captured.clone(),
+            source_stdin: self.source_stdin,
+            depth: self.depth + 1,
+            ..Env::default()
+        };
+        for (param, value) in f.params.iter().zip(args) {
+            env.vars.insert(param.name.clone(), value);
+        }
+        env.block(&f.body)?;
+        Ok(env.returned.unwrap_or(V::Unit))
+    }
+    fn row_key(&mut self, x: &Expr) -> Result<V> {
+        match self.expr(x)? {
+            V::Closure(f, vars) => self.invoke(
+                &f,
+                &vars,
+                vec![self.row.clone().ok_or_else(|| invalid(x.0))?],
+            ),
+            v => Ok(v),
+        }
+    }
     fn block(&mut self, block: &Block) -> Result<V> {
         let mut names = vec![];
         let mut deferred = vec![];
@@ -199,6 +231,32 @@ impl Env {
                     }
                     Do(e) => value = self.expr(e)?,
                     Defer(e) => deferred.push(e),
+                    Main(f) => {
+                        let args = self.main_args.take().ok_or_else(|| invalid(f.pos))?;
+                        let mut defaults = Env::default();
+                        let args = args
+                            .iter()
+                            .map(|x| defaults.expr(x))
+                            .collect::<Result<Vec<_>>>()?;
+                        self.status = match self.invoke(f, &self.vars, args)? {
+                            V::Unit => 0,
+                            V::N(n) if (0..=125).contains(&n) => n as i32,
+                            _ => {
+                                return Err(error(
+                                    "B2401",
+                                    f.pos,
+                                    "main returned a status outside 0 to 125",
+                                ))
+                            }
+                        };
+                    }
+                    Return(_, value) => {
+                        self.returned = Some(if let Some(e) = value {
+                            self.expr(e)?
+                        } else {
+                            V::Unit
+                        });
+                    }
                     Throw(e) => {
                         let V::Fault(err) = self.expr(e)? else {
                             return Err(invalid(e.0));
@@ -222,7 +280,7 @@ impl Env {
                             let result = self.block(b);
                             self.vars.remove(n);
                             result?;
-                            if self.jump.take() == Some(true) {
+                            if self.returned.is_some() || self.jump.take() == Some(true) {
                                 break;
                             }
                         }
@@ -230,20 +288,21 @@ impl Env {
                     While(e, b) => {
                         while matches!(self.expr(e)?, V::B(true)) {
                             self.block(b)?;
-                            if self.jump.take() == Some(true) {
+                            if self.returned.is_some() || self.jump.take() == Some(true) {
                                 break;
                             }
                         }
                     }
                     Jump(_, br) => self.jump = Some(*br),
                 }
-                if self.jump.is_some() {
+                if self.jump.is_some() || self.returned.is_some() {
                     break;
                 }
             }
             Ok(value)
         })();
         let jump = self.jump.take();
+        let returned = self.returned.take();
         for call in deferred.into_iter().rev() {
             if let Err(err) = self.expr(call) {
                 if let Err(first) = &mut outcome {
@@ -254,6 +313,9 @@ impl Env {
                     outcome = Err(err);
                 }
             }
+        }
+        if outcome.is_ok() {
+            self.returned = returned;
         }
         self.jump = if outcome.is_ok() { jump } else { None };
         for k in names {
@@ -325,6 +387,7 @@ impl Env {
                     _ => combine(p, op, a, self.expr(y)?)?,
                 }
             }
+            Lambda(f) => V::Closure(f.clone(), Rc::new(self.vars.clone())),
             Match(subject, arms) => {
                 let v = self.expr(subject)?;
                 let mut selected = None;
@@ -455,6 +518,10 @@ impl Env {
         process::execute(&specs, name == "capture", p)
     }
     fn call(&mut self, p: usize, name: &str, a: &[Expr], ty: Option<&Ty>) -> Result<V> {
+        if let Some(V::Closure(f, vars)) = self.vars.get(name).cloned() {
+            let args = a.iter().map(|x| self.expr(x)).collect::<Result<Vec<_>>>()?;
+            return self.invoke(&f, &vars, args);
+        }
         if matches!(name, "run" | "cmd" | "capture") {
             return self.process(p, name, a);
         }
@@ -586,7 +653,7 @@ impl Env {
                         Ok(v) => v,
                         Err(e) => return Some(Err(e)),
                     });
-                    match env.expr(&key) {
+                    match env.row_key(&key) {
                         Ok(V::B(false)) if filter => None,
                         Ok(V::B(true)) if filter => env.row.take().map(Ok),
                         result => Some(result),
@@ -601,7 +668,7 @@ impl Env {
                     let v = item?;
                     let key = if name == "sort_by" {
                         env.row = Some(v.clone());
-                        env.expr(arg()?)?
+                        env.row_key(arg()?)?
                     } else {
                         V::Unit
                     };

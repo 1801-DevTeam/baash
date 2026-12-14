@@ -2,6 +2,7 @@
 use super::*;
 
 struct Parser<'s> {
+    src: &'s str,
     tokens: Vec<(usize, &'s str, bool)>,
     i: usize,
     depth: usize,
@@ -17,7 +18,7 @@ enum Export {
 }
 type Exports = HashMap<String, Export>;
 
-fn literal(e: &Expr) -> bool {
+pub(super) fn literal(e: &Expr) -> bool {
     match &e.1 {
         Nil | BoolLit(_) | Number(..) | Real(_) | Text(_) => true,
         Object(fields) => fields.iter().all(|(_, v)| literal(v)),
@@ -63,6 +64,10 @@ fn parse(
                 continue;
             }
             b' ' | b'\t' | b'\r' => continue,
+            b'/' if src[start..].starts_with("///") => {
+                i += src[i..].find('\n').unwrap_or(src.len() - i);
+                continue;
+            }
             b'#' => {
                 i += src[i..].find('\n').unwrap_or(src.len() - i);
                 continue;
@@ -131,6 +136,7 @@ fn parse(
     }
     tokens.push((i, "", true));
     let mut parser = Parser {
+        src,
         tokens,
         chain,
         remaining,
@@ -191,6 +197,8 @@ impl<'s> Parser<'s> {
                     | "type"
                     | "try"
                     | "match"
+                    | "fn"
+                    | "return"
                     | "catch"
                     | "defer"
                     | "throw"
@@ -229,11 +237,29 @@ impl<'s> Parser<'s> {
             "Json" => Json,
             "Path" => Path,
             "Bytes" => Bytes,
-            "List" => {
+            "Unit" => Unit,
+            "fn" => {
+                self.need("(")?;
+                let mut args = vec![];
+                while !self.eat(")") {
+                    args.push(self.ty()?);
+                    if self.end(")")? {
+                        break;
+                    }
+                }
+                self.need("->")?;
+                Function(args, Box::new(self.ty()?))
+            }
+            "Stream" | "List" => {
+                let stream = self.tokens[self.i - 1].1 == "Stream";
                 self.need("[")?;
                 let t = self.ty()?;
                 self.need("]")?;
-                List(Box::new(t))
+                if stream {
+                    Stream(Box::new(t))
+                } else {
+                    List(Box::new(t))
+                }
             }
             "{" => {
                 let mut fields = vec![];
@@ -342,6 +368,66 @@ impl<'s> Parser<'s> {
         }
         Ok(())
     }
+    fn routine(&mut self, pos: usize, main: bool) -> Result<std::rc::Rc<Routine>> {
+        let mut lines = self.src[..pos]
+            .lines()
+            .rev()
+            .skip_while(|s| s.trim().is_empty())
+            .map_while(|s| s.trim().strip_prefix("///").map(str::trim))
+            .collect::<Vec<_>>();
+        lines.reverse();
+        let doc = lines.join(" ");
+        self.need("(")?;
+        let mut params = vec![];
+        let mut flag = false;
+        while !self.eat(")") {
+            if main && !flag && self.eat("*") {
+                self.need(",")?;
+                flag = true;
+                continue;
+            }
+            let at = self.pos();
+            let name = self.name()?;
+            self.need(":")?;
+            let ty = self.ty()?;
+            let default = if main && self.eat("=") {
+                let x = self.expr(0)?;
+                if !literal(&x)
+                    && !matches!(&x.1,Call(n,args,None) if n=="path" && matches!(args.as_slice(),[Expr(_,Text(_))]))
+                {
+                    return Err(wrong(
+                        x.0,
+                        "CLI defaults must be literal values or path literals",
+                    ));
+                }
+                Some(x)
+            } else {
+                None
+            };
+            params.push(Param {
+                pos: at,
+                name,
+                ty,
+                flag,
+                default,
+            });
+            if params.len() > 64 {
+                return Err(limit(at));
+            }
+            if self.end(")")? {
+                break;
+            }
+        }
+        let result = if self.eat("->") { self.ty()? } else { Unit };
+        let body = self.block(true)?;
+        Ok(std::rc::Rc::new(Routine {
+            pos,
+            params,
+            result,
+            body,
+            doc,
+        }))
+    }
     fn block(&mut self, nested: bool) -> Result<Block> {
         self.enter()?;
         if nested {
@@ -406,6 +492,30 @@ impl<'s> Parser<'s> {
                     let n = self.name()?;
                     self.need("in")?;
                     out.push(For(p, n, self.expr(0)?, self.block(true)?))
+                }
+                "fn" => {
+                    self.pop()?;
+                    if !nested && self.eat("main") {
+                        out.push(Main(self.routine(p, true)?));
+                    } else {
+                        let name = self.name()?;
+                        out.push(Bind(
+                            p,
+                            name,
+                            false,
+                            None,
+                            Expr(p, Lambda(self.routine(p, false)?)),
+                        ));
+                    }
+                }
+                "return" => {
+                    self.pop()?;
+                    let value = if self.tokens[self.i].2 || self.peek() == "}" {
+                        None
+                    } else {
+                        Some(self.expr(0)?)
+                    };
+                    out.push(Return(p, value))
                 }
                 "try" => {
                     self.pop()?;
@@ -496,6 +606,7 @@ impl<'s> Parser<'s> {
                     }
                     Object(fields)
                 }
+                "fn" => Lambda(self.routine(p, false)?),
                 "match" => {
                     let subject = self.expr(0)?;
                     self.need("{")?;
@@ -740,7 +851,7 @@ fn string(p: usize, s: &str) -> Result<Kind> {
     }
     Ok(e.1)
 }
-fn number(p: usize, s: &str) -> Result<Kind> {
+pub(super) fn number(p: usize, s: &str) -> Result<Kind> {
     if s.contains('.') {
         return s
             .parse::<f64>()

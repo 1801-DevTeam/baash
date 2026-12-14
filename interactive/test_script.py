@@ -256,6 +256,73 @@ print(n)"""
 }""", machine=True, status=1))
         self.assertEqual((err["kind"], err["span"]["line"]), ("Io", 2))
 
+    def test_functions(self):
+        src = """fn plus(x: Int) -> fn(Int) -> Int {
+    return fn(y: Int) -> Int { return x+y }
+}
+fn transform(xs: List[Int], f: fn(Int) -> Int) -> List[Int] {
+    return xs | map(f) | collect()
+}
+let offset = 4
+fn one(n: Int) -> Int {
+    defer print("done")
+    for v in [1,2] {
+        if v == n { return v + offset }
+    }
+    return 0
+}
+let add = plus(5)
+json.write(transform([1,2],add))
+print(one(2))
+print(one(3))"""
+        self.assertEqual(self.script(src), b"[6,7]\ndone\n6\ndone\n0\n")
+        for bad in [
+            "fn f(n: Int) -> Int { if n == 0 { return 1 } }",
+            'fn f(n: Int) -> Int { return "no" }',
+            "var a = 1\nfn f() -> Int { return a }",
+            "return 1",
+            "fn f(n: Int) {}\nf(false)",
+            "fn f(n: Int) {}\nf()",
+            "fn f() { return 1 }",
+        ]:
+            with self.subTest(bad=bad):
+                self.script('run("touch", "marker")\n'+bad, status=2)
+                self.assertFalse((self.root / "marker").exists())
+
+    def test_report_cli(self):
+        report = FIXTURES / "report.baax"
+        inv = self.root / "inventory with spaces.json"
+        inv.write_bytes((FIXTURES / "inventory.json").read_bytes())
+        self.assertEqual(self.invoke("--script", "run", report, "--inventory", inv, "--as-json"), EXPECTED)
+        self.assertEqual(self.invoke("--script", "run", report, "--min=240MB", "--inventory", inv, "--as-json"), b"[]\n")
+        folder = self.root / "--dir"
+        folder.mkdir()
+        (folder / "test log").write_text("1")
+        self.assertEqual(self.invoke("--script","run",report,"--as-json","--min","0B","--","--dir"),
+                         b'[{"name":"test log","size":1}]\n')
+        self.assertEqual(self.invoke("--script", "complete", report),
+                         b"--help\n--min\n--inventory\n--as-json\n")
+
+    def test_cli_no_action(self):
+        self.job.write_text("""/// Publish a small report
+fn main(file: Path, *, size: Size, as_json: Bool=false) -> Int {
+    run("touch", "marker")
+    return 9
+}""")
+        run = ("--script","run",self.job)
+        self.assertIn(b"Publish a small report", self.invoke(*run, "--help"))
+        self.assertIn(b"--as-json", self.invoke("--script","complete",self.job))
+        self.invoke("--script","check",self.job)
+        for args in [[], ["x"], ["x","--size"], ["x","--size","1s"], ["x","--bad"],
+                     ["x","--size","2MB","--size","1B"], ["x","--size","2B","--as-json","--as-json"]]:
+            self.assertIn(b"Usage", self.invoke(*run, *args, status=2))
+        self.assertFalse((self.root / "marker").exists())
+        self.assertEqual(self.invoke(*run,"x","--size","2B",status=9), b"")
+        self.assertTrue((self.root / "marker").exists())
+        self.script('fn main() -> Int { return 126 }', status=1)
+        self.script('fn main() {}\nfn main() {}', status=2)
+        self.script('fn main(a: String=read_text("f")) {}', status=2)
+
     def test_terminal_error(self):
         import pty
         src = 'json.decode(read_stdin(), as: List[{size: Size}]) | json.write()'

@@ -394,3 +394,14 @@ The paired upstream comparison with the P07 changes ran all 86 groups
 on each side. The entire log diff contained only paths, version, build
 number, banner and usage. Shared baseline fixture differences remain.
 Repeat this comparison before promoting another candidate.
+
+### Functions and the report CLI
+
+Private build 3d0017a9 with L09, Ubuntu WSL and Arch libraries. All
+17 Script groups passed. Run [report.baax](SCRIPT.md#try-the-development-build)
+with --inventory and --as-json. The JSON fixture and directory mode
+both preserve embedded spaces. An invalid unit or duplicate switch
+produces usage and exit 2 before a marker can be created. Help, check
+and flag completion also leave it absent. Tests cover returned closures,
+callbacks, a missing return path, mutable capture rejection, cleanup
+during early return and main statuses 9 and 126 (the latter rejected).

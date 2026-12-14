@@ -35,8 +35,26 @@ continue, named records, lists, nullable fields, units and interpolation.
 Shadowing is rejected. Local `use "./schema.baax" {Entry, minimum}` can
 import `export type` and literal `export let` declarations. Imported files
 are checked in full. Relative imports require a source file. File data
-paths use the invocation directory. Functions and named CLI flags in the
-longer report below are still proposals.
+paths use the invocation directory. The development build now runs the
+[report with flags](../examples/script/report.baax). From examples/script
+try these commands.
+
+```sh
+"$bin" --script run report.baax --help
+"$bin" --script complete report.baax
+"$bin" --script run report.baax --inventory inventory.json --min 100MB --as-json
+```
+
+Declare functions before use. They take typed positional arguments.
+A closure such as `fn(y: Int) -> Int { return x + y }` can capture an
+earlier immutable x. Use this explicit form in place of arrow lambdas
+in the design below. Function values can be returned, bound and passed
+to row operators. Calls are limited to 48 nested invocations. Recursive
+definitions, function imports and general named arguments for user
+functions are outside this subset. A file with main allows declarations
+and literal constants at top level. Only main takes CLI defaults and
+flags. Its preceding /// comment supplies help. Completion prints flag
+names one per line. Neither option evaluates the body.
 
 Use `files`, `path`, `join`, `read_text`, `env.get`, `stream`, `where`,
 `map`, `take`, `select`, `count`, `sort_by`, `collect`, `table`, `print`,
@@ -354,7 +372,7 @@ print(match item {
 })
 ```
 
-The example with functions below describes the design.
+The same recovery can be written inside a function.
 
 Ordinary failures propagate automatically. Use `try` only where recovery is meaningful. This lets a short script stop on a bad command without making every line repeat a status check. Catching an error must not discard the original source location.
 

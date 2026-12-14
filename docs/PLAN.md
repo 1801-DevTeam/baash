@@ -129,7 +129,7 @@ The following batches give every remaining item a place. A checkpoint above can 
 - [x] **L06** Ship the minimal file, path, input and rendering functions for the first report. Test empty input, an inaccessible path, a malformed row and large data. Keep diagnostics off stdout.
 - [x] **L07** Pass argument vectors to external tools, stream bytes and capture bounded output. Preserve empty arguments, newlines and tool exit codes. Test a failed middle stage, stderr pressure, timeout and Ctrl-C.
 - [x] **L08** Implement native error propagation, typed recovery, explicit accepted statuses and scoped cleanup. Handle a missing program, no match and a real I/O error differently.
-- [ ] **L09** Implement first-class functions and closures, explicit parameters, return types and documentation. Generate CLI flags, usage and completion from a single entry signature with no code execution for help.
+- [x] **L09** Implement first-class functions and closures, explicit parameters, return types and documentation. Generate CLI flags, usage and completion from a single entry signature with no code execution for help.
 - [x] **L10** Add exhaustive pattern matching with record destructuring and guards. Diagnose uncovered cases and support a fallback for open-ended external values.
 - [x] **L11** Resolve modules relative to the importing file. Support explicit exports, cycle diagnostics and pure imports. Test identical behavior from another working directory.
 - [ ] **L12** Provide a native test runner, assertions, temporary fixtures, a formatter and check mode. Run without external services and verify failure locations, CI statuses and formatting idempotence.

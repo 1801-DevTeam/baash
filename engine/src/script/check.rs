@@ -6,8 +6,28 @@ struct Env {
     vars: HashMap<String, (Ty, bool)>,
     row: Option<Ty>,
     loops: usize,
+    returns: Option<Ty>,
 }
 pub fn program(block: &Block) -> Result<()> {
+    if let Some(main) = cli::entry(block) {
+        for stmt in block {
+            match stmt {
+                Main(f) if std::rc::Rc::ptr_eq(f, main) => (),
+                Bind(_, _, false, _, expr)
+                    if matches!(expr.1, Lambda(_)) || parse::literal(expr) =>
+                {
+                    ()
+                }
+                _ => {
+                    return Err(wrong(
+                        main.pos,
+                        "A main entry allows only declarations and literal constants at top level",
+                    ))
+                }
+            }
+        }
+        cli::validate(main)?;
+    }
     Env::default().block(block, false).map(|_| ())
 }
 fn expect(p: usize, want: &Ty, got: &Ty) -> Result<()> {
@@ -37,6 +57,14 @@ fn decodable(t: &Ty) -> bool {
         _ => matches!(t, Json | Str | Int | Bool | Size),
     }
 }
+fn finishes(block: &Block) -> bool {
+    block.iter().any(|stmt| match stmt {
+        Return(..) | Throw(_) => true,
+        Do(Expr(_, If(_, yes, no))) => finishes(yes) && finishes(no),
+        Try(_, body, _, handler) => finishes(body) && finishes(handler),
+        _ => false,
+    })
+}
 impl Env {
     fn bind(&mut self, p: usize, name: &str, t: Ty, mutable: bool) -> Result<()> {
         if self.vars.contains_key(name) {
@@ -48,6 +76,30 @@ impl Env {
         t.validate(p)?;
         self.vars.insert(name.to_string(), (t, mutable));
         Ok(())
+    }
+    fn routine(&self, f: &Routine) -> Result<Ty> {
+        let mut local = self.clone();
+        local.vars.retain(|_, (_, mutable)| !*mutable);
+        local.row = None;
+        local.loops = 0;
+        local.returns = Some(f.result.clone());
+        for arg in &f.params {
+            if let Some(default) = &arg.default {
+                expect(arg.pos, &arg.ty, &Env::default().expr(default)?)?
+            }
+            local.bind(arg.pos, &arg.name, arg.ty.clone(), false)?;
+        }
+        local.block(&f.body, false)?;
+        if f.result != Unit && !finishes(&f.body) {
+            return Err(wrong(
+                f.pos,
+                "A non-Unit function must return on every path",
+            ));
+        }
+        Ok(Function(
+            f.params.iter().map(|arg| arg.ty.clone()).collect(),
+            Box::new(f.result.clone()),
+        ))
     }
     fn block(&mut self, block: &Block, yield_last: bool) -> Result<Ty> {
         let mut last = Unit;
@@ -87,6 +139,21 @@ impl Env {
                     nested.loops += 1;
                     nested.block(b, false)?;
                 }
+                Main(f) => {
+                    self.routine(f)?;
+                }
+                Return(pos, value) => {
+                    let expected = self
+                        .returns
+                        .as_ref()
+                        .ok_or_else(|| wrong(*pos, "Return requires a function body"))?;
+                    let actual = if let Some(e) = value {
+                        self.expr(e)?
+                    } else {
+                        Unit
+                    };
+                    expect(*pos, expected, &actual)?;
+                }
                 Try(p, body, n, recovery) => {
                     self.clone().block(body, false)?;
                     let mut handler = self.clone();
@@ -97,6 +164,7 @@ impl Env {
                 Defer(e) => {
                     let mut cleanup = self.clone();
                     cleanup.loops = 0;
+                    cleanup.returns = None;
                     if !matches!(e.1, Call(..))
                         || matches!(cleanup.expr(e)?, Stream(_) | Process | DirectoryPlan)
                     {
@@ -131,6 +199,12 @@ impl Env {
         expect(c.0, &Bool, &self.expr(c)?)?;
         let mut yes = self.clone();
         let mut no = self.clone();
+        if value {
+            yes.returns = None;
+            no.returns = None;
+            yes.loops = 0;
+            no.loops = 0;
+        }
         if let Bin(op, l, r) = &c.1 {
             if let (Var(name), Nil) = (&l.1, &r.1) {
                 let branch = if op == "!=" { &mut yes } else { &mut no };
@@ -215,6 +289,7 @@ impl Env {
                 };
                 *t
             }
+            Lambda(f) => self.routine(f)?,
             Match(subject, arms) => self.match_type(p, subject, arms)?,
             If(c, y, n) => self.condition(c, y, n, true)?,
             Unary(op, x) => {
@@ -430,6 +505,18 @@ impl Env {
         if ty.is_some() && name != "json.decode" {
             return Err(wrong(p, "Only json.decode accepts as"));
         }
+        if let Some((Function(params, ret), _)) = self.vars.get(name) {
+            if args.len() != params.len() {
+                return Err(wrong(
+                    p,
+                    format!("Expected {} arguments to {name}", params.len()),
+                ));
+            }
+            for (arg, t) in args.iter().zip(params) {
+                expect(arg.0, t, &self.expr(arg)?)?
+            }
+            return Ok(*ret.clone());
+        }
         if matches!(name, "run" | "cmd" | "capture") {
             return self.process(p, name, args);
         }
@@ -488,7 +575,14 @@ impl Env {
             ("json.write", [])
                 if !matches!(
                     t,
-                    Stream(_) | Unit | Bytes | Process | DirectoryPlan | Fault | ErrorKind
+                    Stream(_)
+                        | Unit
+                        | Bytes
+                        | Process
+                        | DirectoryPlan
+                        | Fault
+                        | ErrorKind
+                        | Function(..)
                 ) =>
             {
                 Unit
@@ -511,7 +605,11 @@ impl Env {
                 let row = t.element(p)?.clone();
                 let mut child = self.clone();
                 child.row = Some(row.clone());
-                let key = child.expr(x)?;
+                let key = match child.expr(x)? {
+                    Function(params, ret) if params.as_slice() == [row.clone()] => *ret,
+                    Function(..) => return Err(wrong(x.0, "Row callback must take one row")),
+                    t => t,
+                };
                 match name {
                     "where" => {
                         expect(x.0, &Bool, &key)?;

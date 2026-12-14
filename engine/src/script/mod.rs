@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Separate front end, entered only for a leading --script.
 mod check;
+mod cli;
 mod eval;
 mod json;
 mod parse;
@@ -107,6 +108,7 @@ enum Ty {
     Bytes,
     Process,
     DirectoryPlan,
+    Function(Vec<Ty>, Box<Ty>),
     Fault,
     ErrorKind,
     Json,
@@ -126,6 +128,10 @@ impl Ty {
             *left -= 1;
             match t {
                 Optional(t) | Stream(t) | List(t) => visit(t, depth + 1, left),
+                Function(params, ret) => params
+                    .iter()
+                    .chain([ret.as_ref()])
+                    .all(|t| visit(t, depth + 1, left)),
                 Record(fields) => fields.iter().all(|(_, t)| visit(t, depth + 1, left)),
                 _ => true,
             }
@@ -200,6 +206,23 @@ enum Kind {
     Call(String, Vec<Expr>, Option<Ty>),
     If(Box<Expr>, Block, Block),
     Match(Box<Expr>, Vec<Arm>),
+    Lambda(std::rc::Rc<Routine>),
+}
+#[derive(Clone, Debug)]
+struct Routine {
+    pos: usize,
+    params: Vec<Param>,
+    result: Ty,
+    body: Block,
+    doc: String,
+}
+#[derive(Clone, Debug)]
+struct Param {
+    pos: usize,
+    name: String,
+    ty: Ty,
+    flag: bool,
+    default: Option<Expr>,
 }
 #[derive(Clone, Debug)]
 struct Arm {
@@ -228,6 +251,8 @@ enum Stmt {
     Try(usize, Block, String, Block),
     Throw(Expr),
     Defer(Expr),
+    Return(usize, Option<Expr>),
+    Main(std::rc::Rc<Routine>),
 }
 use Stmt::*;
 
@@ -242,11 +267,11 @@ fn read(mut r: impl Read, cap: usize, p: usize) -> Result<String> {
     }
     Ok(s)
 }
-fn run(args: &[&str], src: &mut String) -> Result<()> {
+fn run(args: &[&str], src: &mut String) -> Result<i32> {
     match args {
         ["--help"] | ["help"] | [] => {
-            println!("BAASH Script (experimental)\n  baash --script [--json] run FILE\n  baash --script [--json] check FILE\n  baash --script explain CODE\nUse - for source on stdin.");
-            return Ok(());
+            println!("BAASH Script (experimental)\n  baash --script [--json] run FILE [ARGS]\n  baash --script [--json] check FILE\n  baash --script complete FILE\n  baash --script explain CODE\nUse - for source on stdin.");
+            return Ok(0);
         }
         ["explain", code] => {
             println!(
@@ -254,9 +279,11 @@ fn run(args: &[&str], src: &mut String) -> Result<()> {
                 code,
                 fix(code).ok_or_else(|| error("B1201", 0, "Unknown diagnostic code"))?
             );
-            return Ok(());
+            return Ok(0);
         }
-        [mode, file] if matches!(*mode, "run" | "check") => {
+        [mode, file, rest @ ..]
+            if *mode == "run" || (rest.is_empty() && matches!(*mode, "check" | "complete")) =>
+        {
             *src = if *file == "-" {
                 read(io::stdin(), 1024 * 1024, 0)?
             } else {
@@ -268,10 +295,13 @@ fn run(args: &[&str], src: &mut String) -> Result<()> {
             };
             let program = parse::program(src, file)?;
             check::program(&program)?;
-            if *mode == "run" {
-                eval::program(&program, *file == "-")?
+            if *mode == "check" {
+                return Ok(0);
             }
-            Ok(())
+            let Some(values) = cli::arguments(&program, file, rest, *mode == "complete")? else {
+                return Ok(0);
+            };
+            eval::program(&program, *file == "-", values)
         }
         _ => Err(error(
             "B1201",
@@ -284,8 +314,9 @@ fn main(args: &[&str]) -> i32 {
     let machine = args.first() == Some(&"--json");
     let args = &args[usize::from(machine)..];
     let mut src = String::new();
-    let Err(e) = run(args, &mut src) else {
-        return 0;
+    let e = match run(args, &mut src) {
+        Ok(status) => return status,
+        Err(e) => e,
     };
     let file = args.get(1).copied().unwrap_or("-");
     let text = src.get(..e.at).unwrap_or("");

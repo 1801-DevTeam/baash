@@ -1,0 +1,23 @@
+type Entry = {name: String, size: Size}
+
+fn large(rows: Stream[Entry], min: Size) -> List[Entry] {
+    return rows
+        | where(.size > min)
+        | sort_by(.size)
+}
+
+/// Report large files from a directory or a JSON inventory.
+fn main(root: Path = path("."), *, min: Size = 100MB, inventory: Path? = null, as_json: Bool = false) {
+    let rows = if inventory != null {
+        stream(json.decode(read_text(inventory), as: List[Entry]))
+    } else {
+        files(root) | select("name", "size")
+    }
+
+    let report = large(rows, min)
+    if as_json {
+        json.write(report)
+    } else {
+        table(report)
+    }
+}
