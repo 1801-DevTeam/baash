@@ -15,8 +15,23 @@ use std::{
 
 const LIMIT: usize = 64 * 1024 * 1024;
 type Result<T> = std::result::Result<T, Error>;
-#[derive(Debug)]
+const ERROR_KINDS: &[&str] = &[
+    "NotFound",
+    "Io",
+    "Timeout",
+    "Cancelled",
+    "Launch",
+    "Exit",
+    "Signal",
+    "Limit",
+    "Data",
+    "Value",
+    "Source",
+];
+#[derive(Debug, Clone)]
 struct Error {
+    kind: &'static str,
+    cleanup: Vec<(&'static str, usize, Option<i32>)>,
     code: &'static str,
     at: usize,
     message: String,
@@ -27,6 +42,15 @@ struct Error {
 }
 fn error(code: &'static str, at: usize, msg: impl Into<String>) -> Error {
     Error {
+        kind: match code {
+            "B2201" => "Io",
+            "B2301" => "Limit",
+            "B2501" => "Exit",
+            "B2101" | "B2104" => "Data",
+            "B2401" => "Value",
+            _ => "Source",
+        },
+        cleanup: vec![],
         code,
         at,
         message: msg.into(),
@@ -46,7 +70,11 @@ fn limit(at: usize) -> Error {
     error("B2301", at, "Collection or input limit exceeded")
 }
 fn ioerr(at: usize, e: io::Error) -> Error {
-    error("B2201", at, format!("I/O failure ({})", e.kind()))
+    let mut err = error("B2201", at, format!("I/O failure ({})", e.kind()));
+    if e.kind() == io::ErrorKind::NotFound {
+        err.kind = "NotFound";
+    }
+    err
 }
 const GUIDE:&[(&str,&str)]=&[
  ("B1001","Check statement boundaries, delimiters and quotes. Example: print(\"hello\")."),
@@ -75,6 +103,8 @@ enum Ty {
     Path,
     Bytes,
     Process,
+    Fault,
+    ErrorKind,
     Json,
     Null,
     List(Box<Ty>),
@@ -121,6 +151,15 @@ impl Ty {
         }
     }
     fn field(&self, p: usize, k: &str) -> Result<Ty> {
+        if *self == Fault {
+            return match k {
+                "code" | "message" => Ok(Str),
+                "kind" => Ok(ErrorKind),
+                "status" | "stage" => Ok(Optional(Box::new(Int))),
+                "stages" => Ok(List(Box::new(Int))),
+                _ => Err(wrong(p, format!("Unknown error field {k}"))),
+            };
+        }
         if let Record(fields) = self {
             if let Some((_, t)) = fields.iter().find(|(n, _)| n == k) {
                 return Ok(t.clone());
@@ -140,6 +179,7 @@ enum Kind {
     BoolLit(bool),
     Nil,
     Var(String),
+    Category(String),
     Row,
     Named(String, Box<Expr>),
     Spread(Box<Expr>),
@@ -163,6 +203,9 @@ enum Stmt {
     For(usize, String, Expr, Block),
     While(Expr, Block),
     Jump(usize, bool),
+    Try(usize, Block, String, Block),
+    Throw(Expr),
+    Defer(Expr),
 }
 use Stmt::*;
 
@@ -245,7 +288,7 @@ fn main(args: &[&str]) -> i32 {
     if machine {
         eprintln!(
             "{}",
-            json!({"code":e.code,"file":file,"span":{"line":line,"column":col,"length":len},"field":e.field,"message":e.message,"fix":hint,"status":status,"stage":e.stage,"stages":e.stages})
+            json!({"kind":e.kind,"cleanup":e.cleanup,"code":e.code,"file":file,"span":{"line":line,"column":col,"length":len},"field":e.field,"message":e.message,"fix":hint,"status":status,"stage":e.stage,"stages":e.stages})
         );
     } else {
         eprintln!(
@@ -259,6 +302,12 @@ fn main(args: &[&str]) -> i32 {
             hint,
             e.code
         );
+        for (code, pos, status) in e.cleanup {
+            eprintln!(
+                "  Cleanup also failed at byte {pos} ({code}, status {})",
+                status.unwrap_or(1)
+            );
+        }
     }
     status
 }

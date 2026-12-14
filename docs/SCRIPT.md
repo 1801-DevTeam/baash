@@ -316,6 +316,31 @@ In Script, check every stage against its own accepted codes. A `[0, 2, 0]` pipel
 
 ## Errors and cleanup
 
+In the development build, use a typed catch binding and rethrow unexpected
+errors. This example handles a missing file and lets other read errors
+reach the caller.
+
+```text
+try {
+    print(read_text("report.txt"))
+} catch err {
+    if err.kind != ErrorKind.NotFound { throw err }
+    warn("Report is missing")
+}
+```
+
+The binding exposes `code`, `message`, nullable `stage` and `status`, and
+`stages`. Compare `kind` with `ErrorKind.NotFound`, `.Io`, `.Timeout`,
+`.Launch`, `.Exit`, `.Signal`, `.Limit`, `.Data` or `.Value`. An explicit
+exit 130 is an Exit. Cooperative SIGINT during a process call is Cancelled
+and skips catch. The first fault retains its original location on rethrow.
+`defer call(...)` evaluates the call at block exit using the bindings then
+in scope, in reverse registration order. At most 64 additional failures
+are reported as code, byte offset and tool status. Keep cleanup short and
+give external cleanup commands a timeout.
+
+The example with functions and match below describes the design.
+
 Ordinary failures propagate automatically. Use `try` only where recovery is meaningful. This lets a short script stop on a bad command without making every line repeat a status check. Catching an error must not discard the original source location.
 
 ```text

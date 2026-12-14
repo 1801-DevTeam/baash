@@ -6,6 +6,7 @@ type Rows = Box<dyn Iterator<Item = Result<V>>>;
 #[derive(Clone)]
 pub(super) enum V {
     Unit,
+    Fault(Rc<Error>),
     Bytes(Rc<Vec<u8>>),
     Process(Rc<Vec<process::Stage>>),
     Null,
@@ -66,6 +67,23 @@ impl V {
         }
     }
     fn field(&self, p: usize, key: &str) -> Result<V> {
+        if let Self::Fault(e) = self {
+            return Ok(match key {
+                "code" => V::S(e.code.into()),
+                "message" => V::S(e.message.clone()),
+                "kind" => V::S(e.kind.into()),
+                "status" => e.status.map_or(V::Null, |n| V::N(n as i64)),
+                "stage" => e.stage.map_or(V::Null, |n| V::N(n as i64)),
+                "stages" => V::List(
+                    e.stages
+                        .iter()
+                        .map(|n| V::N(*n as i64))
+                        .collect::<Vec<_>>()
+                        .into(),
+                ),
+                _ => return Err(invalid(p)),
+            });
+        }
         if let Self::Object(fields) = self {
             if let Some((_, v)) = fields.iter().find(|(k, _)| k == key) {
                 return Ok(v.clone());
@@ -160,46 +178,82 @@ pub fn program(b: &Block, source_stdin: bool) -> Result<()> {
 impl Env {
     fn block(&mut self, block: &Block) -> Result<V> {
         let mut names = vec![];
-        let mut value = V::Unit;
-        for stmt in block {
-            value = V::Unit;
-            match stmt {
-                Bind(_, n, _, _, e) | Set(_, n, e) => {
-                    let v = self.expr(e)?;
-                    if matches!(stmt, Bind(..)) {
-                        names.push(n)
+        let mut deferred = vec![];
+        let mut outcome = (|| -> Result<V> {
+            let mut value = V::Unit;
+            for stmt in block {
+                value = V::Unit;
+                match stmt {
+                    Bind(_, n, _, _, e) | Set(_, n, e) => {
+                        let v = self.expr(e)?;
+                        if matches!(stmt, Bind(..)) {
+                            names.push(n)
+                        }
+                        self.vars.insert(n.clone(), v);
                     }
-                    self.vars.insert(n.clone(), v);
-                }
-                Do(e) => value = self.expr(e)?,
-                For(p, n, e, b) => {
-                    for item in self.expr(e)?.rows(*p)? {
-                        self.vars.insert(n.clone(), item?);
-                        self.block(b)?;
-                        self.vars.remove(n);
-                        if self.jump.take() == Some(true) {
-                            break;
+                    Do(e) => value = self.expr(e)?,
+                    Defer(e) => deferred.push(e),
+                    Throw(e) => {
+                        let V::Fault(err) = self.expr(e)? else {
+                            return Err(invalid(e.0));
+                        };
+                        return Err((*err).clone());
+                    }
+                    Try(_, body, n, handler) => {
+                        if let Err(e) = self.block(body) {
+                            if e.kind == "Cancelled" {
+                                return Err(e);
+                            }
+                            self.vars.insert(n.clone(), V::Fault(Rc::new(e)));
+                            let result = self.block(handler);
+                            self.vars.remove(n);
+                            result?;
                         }
                     }
-                }
-                While(e, b) => {
-                    while matches!(self.expr(e)?, V::B(true)) {
-                        self.block(b)?;
-                        if self.jump.take() == Some(true) {
-                            break;
+                    For(p, n, e, b) => {
+                        for item in self.expr(e)?.rows(*p)? {
+                            self.vars.insert(n.clone(), item?);
+                            let result = self.block(b);
+                            self.vars.remove(n);
+                            result?;
+                            if self.jump.take() == Some(true) {
+                                break;
+                            }
                         }
                     }
+                    While(e, b) => {
+                        while matches!(self.expr(e)?, V::B(true)) {
+                            self.block(b)?;
+                            if self.jump.take() == Some(true) {
+                                break;
+                            }
+                        }
+                    }
+                    Jump(_, br) => self.jump = Some(*br),
                 }
-                Jump(_, br) => self.jump = Some(*br),
+                if self.jump.is_some() {
+                    break;
+                }
             }
-            if self.jump.is_some() {
-                break;
+            Ok(value)
+        })();
+        let jump = self.jump.take();
+        for call in deferred.into_iter().rev() {
+            if let Err(err) = self.expr(call) {
+                if let Err(first) = &mut outcome {
+                    if first.cleanup.len() < 64 {
+                        first.cleanup.push((err.code, err.at, err.status));
+                    }
+                } else {
+                    outcome = Err(err);
+                }
             }
         }
+        self.jump = if outcome.is_ok() { jump } else { None };
         for k in names {
             self.vars.remove(k);
         }
-        Ok(value)
+        outcome
     }
     fn expr(&mut self, e: &Expr) -> Result<V> {
         let p = e.0;
@@ -210,7 +264,7 @@ impl Env {
             Real(n) => V::F(*n),
             Number(n, Size) => V::Size(*n),
             Number(n, _) => V::N(*n),
-            Text(s) => V::S(s.clone()),
+            Text(s) | Category(s) => V::S(s.clone()),
             Var(n) => self.vars.get(n).ok_or_else(|| invalid(p))?.clone(),
             Row => self.row.clone().ok_or_else(|| invalid(p))?,
             Show(x) => V::S(self.expr(x)?.text(p)?),

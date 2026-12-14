@@ -72,13 +72,71 @@ write_stdout(out.errors[0])'''
 print(text.decode(result.stdout))
 print(env.get("LABEL") ?? "unset")'''), b"a b\n\nunset\n")
 
+    def test_recovery(self):
+        src = """try {
+    capture("missing-xyz-baash")
+} catch err {
+    if err.kind != ErrorKind.NotFound { throw err }
+    print(err.status ?? 0)
+}
+let r = capture("grep", "absent", "/dev/null", accept: [0, 1])
+print(r.code)
+try {
+    read_text(".")
+} catch err {
+    if err.kind != ErrorKind.Io { throw err }
+    print(err.code)
+}"""
+        self.assertEqual(self.script(src), b"127\n1\nB2201\n")
+        err = json.loads(self.script("""try {
+    capture("sh", "-c", "exit 130")
+} catch err {
+    if err.kind == ErrorKind.Exit { throw err }
+}""", status=130, machine=True))
+        self.assertEqual((err["span"]["line"], err["kind"]), (2, "Exit"))
+        for bad in ['throw "oops"', 'defer 1', 'defer cmd("touch", "marker")',
+                    'try {} catch err { print(err.missing) }',
+                    'try {} catch err { print(err.kind == "Io") }']:
+            self.script('run("touch", "marker")\n'+bad, status=2)
+            self.assertFalse((self.root / "marker").exists())
+
+    def test_cleanup(self):
+        src = """defer print("end")
+for i in [1,2,3] {
+    defer print(i)
+    if i == 1 { continue }
+    break
+}
+try {
+    let a = "released"
+    defer print(a)
+    defer print("first")
+    read_text("absent")
+} catch e {
+    let a = "caught"
+    print(a)
+}"""
+        self.assertEqual(self.script(src), b"1\n2\nfirst\nreleased\ncaught\nend\n")
+        err = json.loads(self.script("""defer run("touch", "done")
+defer run("sh", "-c", "exit 4")
+run("sh", "-c", "exit 7")""", status=7, machine=True))
+        self.assertEqual(err["cleanup"][0][2], 4)
+        self.assertTrue((self.root / "done").exists())
+        self.script('defer run("false")', status=1)
+
     def test_interrupt_and_timeout(self):
         for interrupt in (True, False):
             with self.subTest(interrupt=interrupt):
                 marker = self.root / "pid"
                 marker.unlink(missing_ok=True)
                 timeout = "5s" if interrupt else "200ms"
-                self.job.write_text(f'''capture("sh", "-c", "echo $$ >pid; exec sleep 15", timeout: {timeout})''')
+                done = self.root / "done"
+                done.unlink(missing_ok=True)
+                self.job.write_text(f'''defer run("touch", "done")
+try {{ capture("sh", "-c", "echo $$ >pid; exec sleep 15", timeout: {timeout}) }} catch err {{
+    if err.kind == ErrorKind.Cancelled {{ print("caught") }}
+    throw err
+}}''')
                 with subprocess.Popen([test_script.SHELL, "--script", "run", self.job],
                                       cwd=self.root, env=self.env, stdout=subprocess.PIPE,
                                       stderr=subprocess.PIPE) as proc:
@@ -90,6 +148,7 @@ print(env.get("LABEL") ?? "unset")'''), b"a b\n\nunset\n")
                         proc.send_signal(signal.SIGINT)
                     out, err = proc.communicate(timeout=3)
                     self.assertEqual(proc.returncode, 130 if interrupt else 124, err)
+                    self.assertTrue(done.exists())
                     self.assertEqual(out, b"")
                     self.assertNotIn(b"exec sleep", err)
                     with self.assertRaises(ProcessLookupError):

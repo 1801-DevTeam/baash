@@ -87,6 +87,20 @@ impl Env {
                     nested.loops += 1;
                     nested.block(b, false)?;
                 }
+                Try(p, body, n, recovery) => {
+                    self.clone().block(body, false)?;
+                    let mut handler = self.clone();
+                    handler.bind(*p, n, Fault, false)?;
+                    handler.block(recovery, false)?;
+                }
+                Throw(e) => expect(e.0, &Fault, &self.expr(e)?)?,
+                Defer(e) => {
+                    let mut cleanup = self.clone();
+                    cleanup.loops = 0;
+                    if !matches!(e.1, Call(..)) || matches!(cleanup.expr(e)?, Stream(_) | Process) {
+                        return Err(wrong(e.0, "Defer a call that performs cleanup"));
+                    }
+                }
                 Jump(p, _) if self.loops == 0 => {
                     return Err(wrong(*p, "Loop control outside a loop"))
                 }
@@ -140,6 +154,7 @@ impl Env {
         Ok(match &e.1 {
             Named(..) | Spread(_) => return Err(wrong(p, "Unexpected named or spread argument")),
             Nil => Null,
+            Category(_) => ErrorKind,
             BoolLit(_) => Bool,
             Number(_, t) => t.clone(),
             Real(_) => Float,
@@ -226,7 +241,7 @@ impl Env {
                         expect(y.0, &a, &b)?;
                         match op.as_str() {
                             "&&" | "||" if a == Bool => Bool,
-                            "==" | "!=" if scalar(&a) => Bool,
+                            "==" | "!=" if scalar(&a) || a == ErrorKind => Bool,
                             "<" | ">" | "<=" | ">="
                                 if matches!(a, Int | Float | Duration | Size | Str) =>
                             {
@@ -373,7 +388,11 @@ impl Env {
                 }
                 t
             }
-            ("json.write", []) if !matches!(t, Stream(_) | Unit | Bytes | Process) => Unit,
+            ("json.write", [])
+                if !matches!(t, Stream(_) | Unit | Bytes | Process | Fault | ErrorKind) =>
+            {
+                Unit
+            }
             ("table" | "json.lines.write", []) => {
                 t.element(p)?;
                 Unit

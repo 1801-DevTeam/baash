@@ -189,6 +189,11 @@ impl<'s> Parser<'s> {
                     | "let"
                     | "var"
                     | "type"
+                    | "try"
+                    | "catch"
+                    | "defer"
+                    | "throw"
+                    | "ErrorKind"
             )
         {
             return Err(syntax(p, "Expected a name"));
@@ -401,6 +406,21 @@ impl<'s> Parser<'s> {
                     self.need("in")?;
                     out.push(For(p, n, self.expr(0)?, self.block(true)?))
                 }
+                "try" => {
+                    self.pop()?;
+                    let body = self.block(true)?;
+                    self.need("catch")?;
+                    let name = self.name()?;
+                    out.push(Try(p, body, name, self.block(true)?))
+                }
+                "throw" => {
+                    self.pop()?;
+                    out.push(Throw(self.expr(0)?))
+                }
+                "defer" => {
+                    self.pop()?;
+                    out.push(Defer(self.expr(0)?))
+                }
                 "while" => {
                     self.pop()?;
                     out.push(While(self.expr(0)?, self.block(true)?))
@@ -488,6 +508,14 @@ impl<'s> Parser<'s> {
                 "." => Field(Box::new(Expr(p, Row)), self.name()?, false),
                 s if s.starts_with(['"', '\'']) => string(p, s)?,
                 s if s.as_bytes()[0].is_ascii_digit() => number(p, s)?,
+                "ErrorKind" => {
+                    self.need(".")?;
+                    let name = self.name()?;
+                    if !ERROR_KINDS.contains(&name.as_str()) {
+                        return Err(wrong(p, "Unknown error kind"));
+                    }
+                    Category(name)
+                }
                 s if ident(s) => {
                     let mut name = s.to_string();
                     if matches!(s, "json" | "env" | "text") {

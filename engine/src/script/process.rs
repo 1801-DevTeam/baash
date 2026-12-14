@@ -126,6 +126,13 @@ fn failure(p: usize, stage: Option<usize>, status: i32, message: &str) -> Error 
             None => message.to_string(),
         },
     );
+    if stage.is_none() {
+        err.kind = if status == 130 {
+            "Cancelled"
+        } else {
+            "Timeout"
+        };
+    }
     err.stage = stage.map(|i| i + 1);
     err.status = Some(status);
     err
@@ -186,9 +193,13 @@ pub(super) fn execute(stages: &[Stage], capture: bool, p: usize) -> Result<V> {
         }
         let child = cmd.spawn().map_err(|e| {
             if e.kind() == io::ErrorKind::NotFound {
-                failure(p, Some(i), 127, "program or working directory not found")
+                let mut e = failure(p, Some(i), 127, "program or working directory not found");
+                e.kind = "NotFound";
+                e
             } else {
-                failure(p, Some(i), 126, "could not start")
+                let mut e = failure(p, Some(i), 126, "could not start");
+                e.kind = "Launch";
+                e
             }
         })?;
         running.children.push(child);
@@ -271,6 +282,13 @@ pub(super) fn execute(stages: &[Stage], capture: bool, p: usize) -> Result<V> {
                 codes[i],
                 &format!("failed with status {}. Pipeline {codes:?}", codes[i]),
             );
+            if let Some(sig) = status.signal() {
+                e.kind = if sig == libc::SIGINT {
+                    "Cancelled"
+                } else {
+                    "Signal"
+                };
+            }
             e.stages = codes;
             return Err(e);
         }

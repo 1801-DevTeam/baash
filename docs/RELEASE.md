@@ -238,3 +238,13 @@ Tests cover exact argv including empty strings and embedded newlines,
 binary data, invalid UTF-8, concurrent stdout and stderr, 8 MiB overflow,
 a missing stage, exit 17, timeout and SIGINT with direct child reaping.
 Check mode never starts the programs. See the [limits](SCRIPT.md#running-programs).
+
+### Recovery and cleanup
+
+Private build from 35dd7e7e plus L08, Ubuntu WSL and Arch libraries.
+All eight groups in `interactive/test_process.py` passed. Run the
+[catch example](SCRIPT.md#errors-and-cleanup) in an empty directory,
+then create a directory named report.txt. The first run warns and
+succeeds. The second reports B2201 at read_text and exits 1. Tests also
+verify cleanup after SIGINT, loop control and rethrow. A cleanup exit 4
+is attached to the original exit 7. A normal tool exit 130 is catchable.
