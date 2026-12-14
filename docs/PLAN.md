@@ -145,7 +145,8 @@ The following batches give every remaining item a place. A checkpoint above can 
 - [x] **Q02a** Exercise Ubuntu WSL and Arch libraries with tmux, Vi and Emacs, UTF-8 and C locales, 15 columns, long pasted lines and a stopped project worker. [Reproduction](RELEASE.md#bounded-lookups).
 - [ ] **Q02b** Repeat on native Arch and plain Linux, over SSH and with a slow mounted directory. Record remaining differences.
 - [x] **Q03a** Measure clean and configured launch, key echo, repaint, warm Tab, a 10k-file fixture, 100k saved entries and ten idle sessions against stock. [Results](RELEASE.md#bounded-lookups).
-- [ ] **Q03b** Measure cold filesystem misses and key latency distribution during pending searches. Repeat on the wider platform matrix.
+- [x] **Q03b** [Measure](RELEASE.md#pending-input-and-cold-history) cold database page misses and key latency during pending project searches on WSL with Ubuntu and Arch libraries.
+- [ ] **Q03c** Repeat on the wider platform matrix. Investigate variance above the 10 ms warm history budget.
 - [x] **Q04a** Compare the initial Script-enabled build with matching upstream Bash, including signals and job control. [86-group comparison](RELEASE.md#compatibility-and-drafts).
 - [ ] **Q04b** Repeat on each candidate. Include real Laravel and JS projects.
 - [x] **Q05** Test a clean install, upgrade, rollback and uninstall on supported distributions. State architecture and library requirements. Confirm existing profiles, history and system Bash survive. Validate source and binary archives include current documentation and licenses.

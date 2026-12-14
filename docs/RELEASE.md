@@ -332,3 +332,27 @@ byte for byte. Test home profiles, Bash and BAASH history and /bin/bash
 retained their hashes. The user installation was left alone. This is
 a disposable install root on the development target. Additional host
 coverage remains in Q02b. [Contribution policy](../CONTRIBUTING.md).
+
+### Pending input and cold history
+
+Private development build from e12d0b1f with expanded project detection,
+WSL2 x86-64. `python3 -B interactive/bench_pending.py "$bin"` holds a
+write lease on the synthetic Git index. Each of 100 timed keys starts
+after notification of a pending open. The submitted draft must retain
+every key. A nonblocking package manifest open can finish before the key
+arrives and is unsuitable for this measurement.
+
+Set TMPDIR to a disposable directory on the WSL ext4 volume and run
+`python3 -B interactive/bench_history.py "$bin"`. The cold set keeps
+only runs for which mincore found zero of 1,253 database pages resident
+after per-file fadvise. A tmpfs directory can yield zero cold samples.
+This measures Linux page cache misses. The host can still cache the disk.
+Each search starts a fresh process for the oldest of 100,000 records.
+
+| Libraries | Pending echo median / p99 | Cold history median / p95 (20) | Warm median / p95 (30) |
+|---|---|---|---|
+| Ubuntu | 0.339 / 0.659 ms | 14.26 / 15.89 ms | 7.62 / 9.86 ms |
+| Arch bootstrap | 0.298 / 0.678 ms | 15.90 / 18.78 ms | 7.74 / 11.06 ms |
+
+The Arch launcher adds a shell and dynamic loader invocation. Host
+activity varies. The 10 ms warm p95 target remains inconsistent.

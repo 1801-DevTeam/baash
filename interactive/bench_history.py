@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Measure a cold process, a worst-position match, and idle resident memory."""
 # SPDX-License-Identifier: GPL-3.0-or-later
+import ctypes
+import mmap
 import json
 import pty
 import select
@@ -44,6 +46,27 @@ with tempfile.TemporaryDirectory() as home:
     finally:
         os.close(fd)
         os.waitpid(pid, 0)
+    # Evict only the disposable database. Confirm Linux page residency
+    # without reading the data and keep the warm distribution separate.
+    cold = []
+    libc = ctypes.CDLL(None, use_errno=True)
+    with path.open("rb") as f:
+        os.fsync(f.fileno())
+        for _ in range(20):
+            os.posix_fadvise(f.fileno(), 0, 0, os.POSIX_FADV_DONTNEED)
+            with mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_COPY) as mapping:
+                pages = (len(mapping)+mmap.PAGESIZE-1)//mmap.PAGESIZE
+                flags = (ctypes.c_ubyte * pages)()
+                addr = ctypes.c_void_p(ctypes.addressof(ctypes.c_char.from_buffer(mapping)))
+                if libc.mincore(addr, ctypes.c_size_t(len(mapping)), flags) != 0:
+                    raise OSError(ctypes.get_errno(), "mincore")
+                resident = sum(n & 1 for n in flags)
+            start = time.perf_counter_ns()
+            out = subprocess.check_output([binary,'--search','sample-000000'], env=env)
+            elapsed = (time.perf_counter_ns()-start)/1e6
+            assert out.count(b'sample-000000') == 1
+            if resident == 0:
+                cold.append(elapsed)
     samples = []
     for _ in range(32):
         start = time.perf_counter_ns()
@@ -51,4 +74,5 @@ with tempfile.TemporaryDirectory() as home:
         samples.append((time.perf_counter_ns()-start)/1e6)
         assert out.count(b'sample-000000') == 1
     print(json.dumps(dict(count=100000, runs=30, resident_kib=resident_kib, median_ms=statistics.median(samples[2:]),
-                          p95_ms=sorted(samples[2:])[28])))
+                          p95_ms=sorted(samples[2:])[28], warm_ms=samples[2:],
+                          cold_pages=pages, cold_ms=cold, cold_median_ms=statistics.median(cold) if cold else None)))
