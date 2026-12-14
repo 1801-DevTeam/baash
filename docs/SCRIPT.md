@@ -230,6 +230,7 @@ The executable selects the parser using an explicit option before reading source
 | Proposed invocation | Contract |
 |---|---|
 | `baash --script run job.baax [arguments]` | Parse and check the whole module graph, then run top-level statements or `main`. Skip interactive startup files. |
+| `baash --script prompt` | Experimental terminal with a separate in-memory history. Each submission is an independent stdin program. |
 | `baash --script run -` | Read source from stdin. Data on stdin is then unavailable. Require a real source path for relative imports. |
 | `baash --script check job.baax` | Resolve local and locked modules and validate types. No script execution, command completion, downloads or profile evaluation. |
 | `baash --script fmt job.baax` | Print canonical source. `--check` reports differences. `--write` explicitly replaces the file after successful parsing. |
@@ -238,7 +239,7 @@ The executable selects the parser using an explicit option before reading source
 | `baash --script explain B2104` | Show a short offline explanation, a failing example and a fix. |
 | `baash --script pkg sync --locked` | Explicit dependency preparation using a checked-in lockfile. `--offline` requires local artifacts. |
 
-A possible shebang on systems with `env -S` is `#!/usr/bin/env -S baash --script run`. Use the explicit invocation in portable documentation. A future interactive mode must identify itself clearly and keep separate history. Normal prompts never start interpreting examples as modern code.
+A possible shebang on systems with `env -S` is `#!/usr/bin/env -S baash --script run`. Use the explicit invocation in portable documentation. At `script>`, try `print(21 * 2)`. Enter `:begin`, then a declaration and its uses on separate lines. Enter `:end` to check and run that submission or `:cancel` to discard it. A later submission cannot see earlier bindings and does not replay earlier effects. Readline retains up to 100 submissions in this process only, omitting lines over 4 KiB and submissions starting with a space. Use `:quit` or Ctrl-D to return to the parent shell. Each submission has the same 1 MiB source cap as a file. Exceeding it closes the experimental prompt to prevent execution of an incomplete block.
 
 **Command-line rules.** Before `*`, parameters are positional. After it, names become long flags with underscores translated to hyphens. A default makes an argument optional. Missing required inputs, duplicate flags, unknown flags and invalid units produce usage on stderr before any action runs. A false-default Boolean is enabled by its flag. `--` ends flag parsing so a literal path beginning with a dash can be passed. Entry points without a return annotation return `Unit`. An explicit `main(...) -> Int` may select a process status from 0 to 125.
 

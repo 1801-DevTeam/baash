@@ -494,3 +494,10 @@ aliases and functions. They do not provide BAASH history recording or
 inline completions. Set `BAASH_WIDGET_PRIVATE=1` to skip saved outcomes.
 Fish also observes its private mode. The Linux backend does not run
 directly in Windows PowerShell.
+
+### Try a Script expression
+
+Run `baash --script prompt`. At `script>`, enter `print(6 * 7)`.
+Use `:begin` and `:end` around a multiline program. Each submission has
+its own bindings, just like running a new script from stdin. Up recalls
+an earlier submission in this process. Type `:quit` to return to Bash.

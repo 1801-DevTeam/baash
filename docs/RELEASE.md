@@ -816,3 +816,12 @@ editors kept the shifted cursor on cancellation and malformed frames.
 A stub npm received run and check in the correct parent directory.
 The directory name contained quotes, Unicode and literal shell syntax.
 No package script ran during discovery, insertion or the stub test.
+
+### Experimental Script prompt
+
+Development build after 1b2b8d75. Both library sets passed 42 engine,
+31 Script and 13 process tests each. The PTY case `test_script_prompt`
+recalled an expression, evaluated a block, caught an out-of-scope name,
+cancelled another block and returned to an unchanged Bash variable.
+Script commands did not enter Bash history. `test_prompt_pipe` verifies
+that redirected input requires an explicit script run.

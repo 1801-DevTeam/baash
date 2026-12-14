@@ -560,6 +560,28 @@ text="Duplicate label"
         self.assertRegex(proc.stderr,rb"^filter  524288 bytes  [0-9.]+ ms elapsed\n$")
         self.assertIn(b'short stage name',self.cli('--measure','\n',ok=False))
 
+    def test_script_prompt(self):
+        with session(width=140,**self.opts) as t:
+            t.submit(b'parent=still-bash')
+            shell=os.fsencode(SHELL)
+            start=t.send(shell+b' --script prompt\r',until=b'script> ')
+            self.assertIn(b':quit',start)
+            self.assertIn(b'42\r\n',t.send(b'print(21 * 2)\r',until=b'script> '))
+            self.assertIn(b'42\r\n',t.send(b'\x10\r',until=b'script> '))
+            t.send(b':begin\r',until=b'script ... ')
+            t.send(b'let n = 20\r',until=b'script ... ')
+            t.send(b'print(n + 2)\r',until=b'script ... ')
+            self.assertIn(b'22\r\n',t.send(b':end\r',until=b'script> '))
+            bad=t.send(b'print(n)\r',until=b'script> ')
+            self.assertIn(b'<prompt>',bad)
+            self.assertIn(b'Script exit 2',bad)
+            t.send(b':begin\r',until=b'script ... ')
+            t.send(b'print(99)\r',until=b'script ... ')
+            self.assertNotIn(b'99\r\n',t.send(b':cancel\r',until=b'script> '))
+            t.send(b':quit\r',until=PROMPT)
+            self.assertIn(b'still-bash\r\n',t.submit(b'echo "$parent"'))
+            self.assertNotIn(b'print(', t.submit(b'history'))
+
     def test_bookmarks(self):
         self.base.mkdir()
         target=self.root/"team's files $HOME"

@@ -285,7 +285,7 @@ fn read(mut r: impl Read, cap: usize, p: usize) -> Result<String> {
 fn run(args: &[&str], src: &mut String, machine: bool) -> Result<i32> {
     match args {
         ["--help"] | ["help"] | [] => {
-            println!("BAASH Script (experimental)\n  baash --script [--json] run FILE [ARGS]\n  baash --script [--json] check FILE\n  baash --script test FILE\n  baash --script fmt FILE [--check | --write]\n  baash --script complete FILE\n  baash --script version\n  baash --script pkg lock\n  baash --script pkg sync --locked [--offline [--bundle FILE]]\n  baash --script explain CODE\nUse - for source on stdin.");
+            println!("BAASH Script (experimental)\n  baash --script [--json] run FILE [ARGS]\n  baash --script [--json] check FILE\n  baash --script test FILE\n  baash --script fmt FILE [--check | --write]\n  baash --script complete FILE\n  baash --script prompt\n  baash --script version\n  baash --script pkg lock\n  baash --script pkg sync --locked [--offline [--bundle FILE]]\n  baash --script explain CODE\nUse - for source on stdin.");
             return Ok(0);
         }
         ["version"] | ["--version"] => {
@@ -355,9 +355,12 @@ fn main(args: &[&str]) -> i32 {
         Ok(status) => return status,
         Err(e) => e,
     };
+    report(e, args.get(1).copied().unwrap_or("-"), &src, machine)
+}
+fn report(e: Error, file: &str, src: &str, machine: bool) -> i32 {
     let (file, src) = match &e.origin {
         Some(origin) => (origin.0.as_str(), origin.1.as_str()),
-        None => (args.get(1).copied().unwrap_or("-"), src.as_str()),
+        None => (file, src),
     };
     let text = src.get(..e.at).unwrap_or("");
     let line = 1 + text.bytes().filter(|&b| b == b'\n').count();
@@ -418,6 +421,30 @@ pub unsafe extern "C" fn engine_script(argc: i32, argv: *const *const c_char) ->
                 eprintln!("B1201  Script arguments require UTF-8");
                 2
             }
+        }
+    })
+    .unwrap_or(1)
+}
+
+// Each submission is a new stdin script. Never replay previous effects.
+#[no_mangle]
+pub unsafe extern "C" fn engine_cell(input: *const c_char) -> i32 {
+    std::panic::catch_unwind(|| {
+        let Ok(src) = CStr::from_ptr(input).to_str() else {
+            eprintln!("B1201  Script requires UTF-8");
+            return 2;
+        };
+        let eval = || -> Result<i32> {
+            let program = parse::program(src, "-")?;
+            check::program(&program)?;
+            let Some(values) = cli::arguments(&program, "-", &[], false)? else {
+                return Ok(0);
+            };
+            eval::program(&program, true, values)
+        };
+        match eval() {
+            Ok(status) => status,
+            Err(e) => report(e, "<prompt>", src, false),
         }
     })
     .unwrap_or(1)

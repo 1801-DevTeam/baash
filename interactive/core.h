@@ -2,6 +2,7 @@
 #ifndef BAASH_CORE_H
 #define BAASH_CORE_H
 typedef void (*baash_emit) (const char *, const char *);
+extern int engine_cell (const char *);
 extern int engine_script (int, char **);
 extern int engine_cli (const char *, const char *);
 extern void engine_display (int, int, const char *, baash_emit);

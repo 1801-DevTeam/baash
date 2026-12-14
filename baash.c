@@ -16,6 +16,78 @@
 #include <readline/readline.h>
 #include <readline/history.h>
 
+#if defined (HISTORY)
+#include "interactive/core.h"
+
+/* Entered before the Bash startup path. Do not initialize Bash history,
+   parse profiles, or install Bash bindings in the Script process. */
+int
+baash_script_prompt (void)
+{
+  char *line, *source;
+  size_t used, len;
+  int block, status;
+
+  if (!isatty (0) || !isatty (1))
+    {
+      fputs ("Script prompt needs a terminal. Use --script run - for stdin.\n", stderr);
+      return 2;
+    }
+  rl_readline_name = "BAASH-Script";
+  using_history ();
+  stifle_history (100);
+  puts ("BAASH Script 1   :quit exits   :begin starts a block   :end runs it   :cancel discards it");
+  source = xmalloc (1048577);
+  used = block = 0;
+  while ((line = readline (block ? "script ... " : "script> ")) != 0)
+    {
+      if (strcmp (line, ":quit") == 0)
+        {
+          free (line);
+          break;
+        }
+      if (strcmp (line, ":cancel") == 0)
+        used = block = 0;
+      else if (!block && strcmp (line, ":begin") == 0)
+        block = 1;
+      else
+        {
+          if (block && strcmp (line, ":end") == 0)
+            block = 0;
+          else
+            {
+              len = strlen (line);
+              if (used + len + 1 > 1048576)
+                {
+                  fputs ("Script exceeds 1 MiB. Submission discarded.\n", stderr);
+                  free (line);
+                  free (source);
+                  return 2;
+                }
+              memcpy (source + used, line, len);
+              used += len;
+              source[used++] = '\n';
+            }
+          if (!block && used > 1)
+            {
+              source[used-1] = 0;
+              if (*source != ' ' && used <= 4096)
+                add_history (source);
+              status = engine_cell (source);
+              if (status)
+                fprintf (stderr, "Script exit %d\n", status);
+            }
+          if (!block)
+            used = 0;
+        }
+      free (line);
+    }
+  free (source);
+  clear_history ();
+  return 0;
+}
+#endif
+
 #if defined (RL_BAASH)
 #include "interactive/lexer.h"
 #include "interactive/core.h"

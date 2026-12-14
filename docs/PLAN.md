@@ -137,7 +137,7 @@ The following batches give every remaining item a place. A checkpoint above can 
 - [x] **L14** Implement [package manifests](RELEASE.md#locked-package-verification), exact lockfiles, integrity verification and offline execution. Reject unresolved packages without surprise downloads. Test reproducibility on a clean cache populated from an approved bundle.
 - [x] **L15** Complete [typed CSV](RELEASE.md#script-data-helpers), line-delimited JSON, time, paths and opt-in HTTP helpers. Require explicit timeouts and response limits. Test against local fixtures, malformed records and unavailable services.
 - [x] **L16** [Version the language](RELEASE.md#script-edition-and-editor) and standard library separately from the shell. Keep old examples as compatibility fixtures, document migration and ship editor diagnostics, hover help and format integration.
-- [ ] **L17** Explore a dedicated interactive Script prompt with an unmistakable mode indicator, independent history and a one-step exit. Require the same semantics as script files. Keep ordinary BAASH input in Bash mode.
+- [x] **L17** Explore a dedicated interactive Script prompt with an unmistakable mode indicator, independent history and a one-step exit. Require the same semantics as script files. Keep ordinary BAASH input in Bash mode.
 
 ## Quality and distribution
 

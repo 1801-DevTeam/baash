@@ -48,6 +48,9 @@ class Script(unittest.TestCase):
         self.assertIn(b"B1001", self.invoke("--script", "run", self.job, status=2))
         self.assertEqual(self.invoke("-c", 'echo "$1"', "demo", "--script"), b"bash-startup\n--script\n")
 
+    def test_prompt_pipe(self):
+        self.assertIn(b'needs a terminal',self.invoke('--script','prompt',data=b'print(45)',status=2))
+
     def test_whole_file(self):
         for bad in ['print(', 'print(missing)', 'if false { print(unknown) }',
                     'let x = 1MB + 5s', 'let x = "2" + 2', 'let a = [1, false]',

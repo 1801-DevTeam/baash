@@ -2,6 +2,7 @@
 #ifndef BAASH_H
 #define BAASH_H
 #define BAASH_VERSION "1.0.0-rc.2"
+extern int baash_script_prompt (void);
 extern int baash_private;
 extern void baash_pipeline (const int *, int);
 extern void baash_reset (void);

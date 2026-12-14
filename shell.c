@@ -477,7 +477,13 @@ main (int argc, char **argv, char **env)
       && !shell_is_restricted (shell_name)
 #endif
       )
-    exit (engine_script (argc - 2, argv + 2));
+    {
+#if defined (READLINE) && defined (HISTORY)
+      if (argc == 3 && strcmp (argv[2], "prompt") == 0)
+        exit (baash_script_prompt ());
+#endif
+      exit (engine_script (argc - 2, argv + 2));
+    }
   if (!running_setuid && argc >= 2 && argc <= 3 && strncmp (argv[1], "--", 2) == 0)
     {
       int result = engine_cli (argv[1], argc == 3 ? argv[2] : 0);
