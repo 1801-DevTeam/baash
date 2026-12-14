@@ -107,6 +107,7 @@ class Release(unittest.TestCase):
                     INPUTRC="/dev/null",
                     PATH="/bin:/usr/bin",
                     BAASH_GREETING="1",
+                    BAASH_TARGET="production",
                     BAASH_THEME=theme,
                     BAASH_PROMPT="blocks" if width == 54 else "auto",
                 )
@@ -119,6 +120,7 @@ class Release(unittest.TestCase):
                 if width == 54:
                     self.assertIn(b"48;2;191;250;120", raw)
                 self.assertEqual(start.count(b"Bourne Again"), 1)
+                self.assertIn(b"[PRODUCTION]", start)
                 self.assertEqual(b"(checkout)" in start, width >= 72)
                 self.assertEqual(b"+ssso+:" in start, width >= 72)
                 self.assertEqual(b"+osso+:" in start, width == 54)

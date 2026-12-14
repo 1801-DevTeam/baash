@@ -61,6 +61,23 @@ class Projects(unittest.TestCase):
         self.assertNotIn("npm run test", str(data))
         self.assertIsNone(self.info(self.home)["repository"])
 
+    def test_target_context(self):
+        self.env.update(BAASH_TARGET="production", SSH_CONNECTION="private-connection",
+                        VIRTUAL_ENV="/unprinted/location/active", container="private-container",
+                        NO_COLOR="1")
+        text = self.cli("--context")
+        for expected in [b"Local host", b"SSH (SSH_CONNECTION)", b"possible", b"active",
+                         b"PRODUCTION", b"linked", b"feature/check", b"Git HEAD"]:
+            self.assertIn(expected, text)
+        for hidden in [b"private-", b"unprinted", b"\x1b"]:
+            self.assertNotIn(hidden, text)
+        self.env.update(BAASH_TARGET="bad\x1b[34m", VIRTUAL_ENV="/bad/\x1b[34m")
+        self.env.pop("SSH_CONNECTION")
+        text = self.cli("--context", self.home)
+        self.assertIn(b"Connection   unknown", text)
+        self.assertIn(b"Target label   unknown", text)
+        self.assertNotIn(b"\x1b", text)
+
     def test_git_changes(self):
         self.old.write_text("changed fixture\n")
         self.assertEqual(self.info()["items"][0]["reason"], "Unstaged test")

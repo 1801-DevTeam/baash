@@ -4,7 +4,7 @@
 typedef void (*baash_emit) (const char *, const char *);
 extern int engine_script (int, char **);
 extern int engine_cli (const char *, const char *);
-extern void engine_display (int, int, baash_emit);
+extern void engine_display (int, int, const char *, baash_emit);
 extern int engine_prompt (const char *, int);
 extern int engine_allowed (const char *);
 extern void engine_forget (void);

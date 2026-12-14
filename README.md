@@ -123,6 +123,20 @@ Change into a project and use the binding. Type a number and press Enter
 to insert the command, or press Enter with no number to cancel. Stock Bash
 does not contribute structured history via this adapter.
 
+## Identify the current session
+
+Run `baash --context` for text-only indicators and the source of each
+observation. It reports the local hostname, effective uid, SSH hints,
+container markers, virtual environment basename, Git HEAD and linked
+worktree. Missing information is unknown. A connection or environment
+variable is a hint, never a guarantee about the destination of a command.
+
+Start a session with `BAASH_TARGET=staging baash` or
+`BAASH_TARGET=production baash` to label an enhanced prompt. The third
+accepted label is development. An exported label also appears in the
+Script directory preview and --context. Custom and classic prompts keep
+their existing text. Clear the variable with `unset BAASH_TARGET`.
+
 ## Targeted tests
 
 Ctrl-X p can suggest changed Laravel tests, Node tests under test/

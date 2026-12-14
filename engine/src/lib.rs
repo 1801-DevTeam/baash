@@ -6,6 +6,7 @@ mod history;
 mod project;
 mod script;
 mod settings;
+mod target;
 mod worker;
 use history::{allowed, clean, Entry};
 use project::Choices;
@@ -391,7 +392,7 @@ pub unsafe extern "C" fn engine_prompt(cwd: *const c_char, private: i32) -> i32 
     .unwrap_or_default()
 }
 #[no_mangle]
-pub extern "C" fn engine_display(stock: i32, status: i32, cb: Emit) {
+pub unsafe extern "C" fn engine_display(stock: i32, status: i32, target: *const c_char, cb: Emit) {
     run(|e| {
         let wants_branch = e.cfg.history
             || match e.cfg.appearance.prompt.as_str() {
@@ -409,6 +410,12 @@ pub extern "C" fn engine_display(stock: i32, status: i32, cb: Emit) {
             .appearance
             .prompt_line(&e.cwd, &e.branch, stock != 0, status)
         {
+            let label = target::label(string(target));
+            let line = if label == "unknown" {
+                line
+            } else {
+                format!("[{label}] {line}")
+            };
             if let Ok(result) = CString::new(line) {
                 cb(result.as_ptr(), std::ptr::null())
             }
@@ -513,6 +520,7 @@ fn cli(flag: &str, arg: Option<&str>) -> i32 {
         flag,
         "--keys"
             | "--doctor"
+            | "--context"
             | "--plugins"
             | "--project"
             | "--timeline"
@@ -532,6 +540,10 @@ fn cli(flag: &str, arg: Option<&str>) -> i32 {
     {
         eprintln!("baash: unexpected argument");
         return 2;
+    }
+    if flag == "--context" {
+        target::show();
+        return 0;
     }
     if flag == "--keys" {
         println!("{KEYS}");

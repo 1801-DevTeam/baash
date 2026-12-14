@@ -429,3 +429,21 @@ private constants in the module, imported tests stay dormant, and an
 error in an imported function names its defining file and line. A second
 format pass produces the same bytes. Invalid source and symlinks remain
 untouched by write mode. See [limits](SCRIPT.md#modules-tests-and-packages).
+
+### Development bundle and session indicators
+
+Revision 523cd2d769a8 passed 111 tests on each library set, including
+the four app runners, plus both tmux checks. Both private archive hashes
+and the extracted binary manifest passed verification. The source bundle
+rebuilt offline in an empty build directory. The clean install, upgrade,
+rollback and removal test passed again. Both the extracted executable
+and the rebuilt one passed report check, formatting, native test and
+the inventory CLI run.
+
+For 523cd2d7 plus U02, run `BAASH_TARGET=staging baash --context` from
+a linked worktree. Expect STAGING and the branch. An unknown label,
+nonprintable virtual environment or absence of SSH markers produces
+unknown. The SSH value itself never prints. No remote lookup occurs.
+Ubuntu WSL and Arch libraries passed the six project groups, nine
+appearance and workflow groups and 20 Script groups. Production labels
+were visible at 40, 54 and 100 columns. A custom PS1 remains in control.

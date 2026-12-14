@@ -97,7 +97,7 @@ start_line (const char *prompt)
   enabled = highlight || suggest;
   decorated[0] = 0;
   engine_display (stock_prompt (),
-                  last_command_exit_value, copy_prompt);
+                  last_command_exit_value, get_string_value ("BAASH_TARGET"), copy_prompt);
   return decorated[0] ? decorated : prompt;
 }
 

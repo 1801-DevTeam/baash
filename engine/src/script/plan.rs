@@ -64,22 +64,6 @@ fn open(dir: &FsPath, p: usize) -> Result<File> {
         .open(dir)
         .map_err(|e| ioerr(p, e))
 }
-fn context() -> String {
-    let mut host = [0u8; 256];
-    let host = if unsafe { libc::gethostname(host.as_mut_ptr().cast(), host.len()) } == 0 {
-        String::from_utf8_lossy(host.split(|&v| v == 0).next().unwrap_or_default()).into_owned()
-    } else {
-        "unknown".into()
-    };
-    let session = if std::env::var_os("SSH_CONNECTION").is_some() {
-        "SSH_CONNECTION set"
-    } else {
-        "SSH unknown"
-    };
-    format!("host {host:?}, uid {}, {session}", unsafe {
-        libc::geteuid()
-    })
-}
 impl Directory {
     pub fn preview(path: PathBuf, p: usize) -> Result<Self> {
         let bad = || {
@@ -115,7 +99,11 @@ impl Directory {
         } else {
             "Create one directory (0700 subject to umask)"
         };
-        let summary = format!("{} | {action} | {:?}", context(), canonical.join(leaf));
+        let summary = format!(
+            "{} | {action} | {:?}",
+            crate::target::summary(),
+            canonical.join(leaf)
+        );
         Ok(Self {
             original,
             parent,
