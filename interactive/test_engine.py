@@ -63,7 +63,7 @@ actions=[{label="Inspect", command="echo inspect-target"}]
         preview=self.cli("--settings")
         for part in (b"ssh, production", b"Branch   false", b"Suggestions   Off", b"actions   1"):
             self.assertIn(part,preview)
-        with session(**self.opts) as t:
+        with session(width=160, **self.opts) as t:
             self.assertNotIn(HINT,t.send(b"echo f"))
             menu=t.send(b"\x15"+X+b"p")
             self.assertIn(b"inspect-target",menu)
@@ -306,15 +306,15 @@ actions=[{label="Inspect", command="echo inspect-target"}]
         (self.root / '.git').mkdir()
         (self.root / '.git/HEAD').write_text('ref: refs/heads/feature/demo\n')
         with session(PROMPT_COMMAND='true', **self.opts) as t:
-            t.submit(b'cd ' + os.fsencode(self.root))
-            t.submit(b'false | true')
+            transcript = t.submit(b'cd ' + os.fsencode(self.root))
+            transcript += t.submit(b'false | true')
             self.assertIn(b'Stages [1 | 0]', t.send(X+b'i'))
             t.send(CANCEL)
-            t.submit(b'false')
+            transcript += t.submit(b'false')
             self.assertIn(b'exit 1', t.send(X+b'i'))
             self.assertIn(b'command.finish', t.send(CANCEL+X+b'v'))
         data = self.rows()
-        self.assertEqual(len(data), 3)
+        self.assertEqual(len(data), 3, (data, transcript))
         self.assertEqual(data[1][:4], ('false | true', 0, '1 | 0', 'feature/demo'))
         self.assertEqual(data[2][:2], ('false', 1))
         self.assertEqual(data[2][-1], str(self.root))

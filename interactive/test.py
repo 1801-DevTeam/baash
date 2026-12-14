@@ -36,6 +36,10 @@ class Terminal:
             # A Windows fork may take longer than the original 60 ms
             # quiet window, especially during a cold project lookup.
             wait = 0.06
+            # A menu lookup has a 300 ms deadline. A busy Darwin host
+            # can take more than one 60 ms quiet period to issue the first byte.
+            if sys.platform == "darwin" and not data and b"\x18" in keys:
+                wait = 0.4
             if sys.platform in ("cygwin", "msys") and not until:
                 if not data or (b"\x18" in keys and b"\r" not in data):
                     wait = 0.8
