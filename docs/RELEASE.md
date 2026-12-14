@@ -787,3 +787,12 @@ on the current branch. Branch beat the newer entry from a different branch.
 This deliberately tests context, without claiming a general prediction
 accuracy. The failed, excluded and sibling entries were absent. Reset
 cleared the package results and private mode did not offer predictions.
+
+### Directory navigation
+
+Development build after 1d4bcbb8. All 39 engine PTY tests passed with
+both library sets. Run `interactive/test_engine.py` with the binary and
+`-k test_bookmarks -k test_directory_failure`. They cover a literal dollar
+sign, apostrophe and spaces, searching by label, private mode, back and
+forward, cancellation, a deleted directory and deletion after insertion.
+Bash reported the last error and pwd still returned the starting directory.

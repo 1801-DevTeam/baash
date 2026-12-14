@@ -5,6 +5,7 @@ mod context;
 mod edit;
 mod explain;
 mod history;
+mod navigation;
 mod predict;
 mod project;
 mod script;
@@ -40,6 +41,7 @@ fn now() -> u64 {
 struct Engine {
     cfg: Settings,
     recent: VecDeque<Entry>,
+    stack: navigation::Stack,
     session: String,
     cwd: String,
     branch: String,
@@ -79,6 +81,7 @@ impl Engine {
         let mut e = Self {
             cfg,
             recent,
+            stack: Default::default(),
             session: format!("{}-{}", now(), std::process::id()),
             cwd: String::new(),
             branch: String::new(),
@@ -111,6 +114,9 @@ impl Engine {
                 self.event("directory.change".into())
             }
             self.cwd = cwd.to_owned();
+            if !self.private {
+                self.stack.visit(cwd);
+            }
             self.branch.clear();
         }
         self.event("prompt".into());
@@ -302,6 +308,7 @@ impl Engine {
                 .map(|s| (s, String::new()))
                 .collect(),
             6 => self.predict(prefix),
+            16..=18 => self.directories(kind),
             _ => KEYS
                 .lines()
                 .map(|s| (s.to_string(), String::new()))
@@ -319,6 +326,8 @@ Ctrl-X h     Explain flag at cursor
 Ctrl-X ;     Local completion widgets
 Ctrl-X x     Disable plugins for this session
 Ctrl-X d     History in this directory
+Ctrl-X k     Directories and bookmarks
+Ctrl-X -/+   Directory back or forward
 Ctrl-X n     Snippets
 Ctrl-X a     Next command or matching arguments
 Ctrl-X i     Last pipeline status
@@ -466,6 +475,10 @@ pub unsafe extern "C" fn engine_hint(prefix: *const c_char, cb: Emit) {
 pub extern "C" fn engine_forget() {
     run(|e| {
         e.recent.clear();
+        e.stack = Default::default();
+        if !e.private {
+            e.stack.visit(&e.cwd);
+        }
         e.stages.clear();
         e.spans.clear();
         e.last.clear();
@@ -510,7 +523,7 @@ pub unsafe extern "C" fn engine_choices(
 ) -> i32 {
     let prefix = string(prefix);
     run(|e| {
-        let options = if matches!(kind, 2 | 3 | 6 | 7 | 8 | 10 | 12..=14) {
+        let options = if matches!(kind, 2 | 3 | 6 | 7 | 8 | 10 | 12..=14 | 16..=18) {
             match worker::request(300, input, || e.choices(kind, prefix)) {
                 Ok(items) => items,
                 Err(worker::Failure::Input) => return -1,

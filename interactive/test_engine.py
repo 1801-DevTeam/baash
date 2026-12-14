@@ -531,6 +531,46 @@ text="Duplicate label"
             self.assertIn(b'expected', t.send(X+b'a'))
             self.assertIn(HINT+b'xpected', t.send(CANCEL+b'echo e'))
 
+    def test_bookmarks(self):
+        self.base.mkdir()
+        target=self.root/"team's files $HOME"
+        target.mkdir()
+        self.cfg.write_text('[bookmarks]\napi='+json.dumps(str(target))+
+                            '\nretired="/does/not/exist/trial"\n')
+        with session(width=150,**self.opts) as t:
+            self.assertIn(b'Skipped 1 unavailable',t.send(b'echo preserved'+X+b'k'))
+            self.assertIn(b'preserved\r\n',t.submit(CANCEL))
+            self.assertIn(b'Directories', t.send(X+b'k'))
+            t.send(b'api\r')
+            t.submit()
+            self.assertIn(os.fsencode(target)+b'\r\n',t.submit(b'pwd'))
+            self.assertIn(b'Back', t.send(X+b'-'))
+            t.send(b'\r')
+            t.submit()
+            self.assertIn(b'Forward', t.send(X+b'+'))
+            t.send(b'\r')
+            t.submit()
+            self.assertIn(os.fsencode(target)+b'\r\n',t.submit(b'pwd'))
+        with session('--private', **self.opts) as t:
+            self.assertNotIn(b'team',t.send(X+b'k'))
+
+    def test_directory_failure(self):
+        with session(width=160,**self.opts) as t:
+            a,b,c=[self.root/x for x in ['one','two','three']]
+            for folder in (a,b,c):
+                folder.mkdir()
+                t.submit(b'cd '+os.fsencode(folder))
+            b.rmdir()
+            view=t.send(X+b'-')
+            self.assertIn(b'Skipped 1 unavailable',view)
+            self.assertNotIn(os.fsencode(b),view)
+            self.assertIn(os.fsencode(a),view)
+            t.send(b'\r')
+            a.rmdir()
+            self.assertIn(b'No such file',t.submit())
+            self.assertIn(os.fsencode(c)+b'\r\n',t.submit(b'pwd'))
+            self.assertIn(b'No available directories',t.send(X+b'+'))
+
     def test_directory_priority(self):
         with session(**self.opts) as t:
             t.submit(b'echo local')

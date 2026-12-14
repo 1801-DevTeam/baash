@@ -432,3 +432,20 @@ eligible package records contribute successful runs, directory, branch and
 recency. A latest failure removes a candidate. The menu uses the current
 session unless you opt into structured history. Inline typing still uses
 only the in-memory window.
+
+### Return to a project
+
+Press Ctrl-X then `-` for earlier directories, `+` for later ones or
+`k` to search the stack and bookmarks. Enter inserts an absolute, quoted
+directory change. Check it before submitting. Unavailable paths are skipped.
+The stack keeps up to 64 distinct locations in this shell. Returning to one
+moves the cursor. Visiting a new location drops the forward entries.
+Private sessions skip this feature. Bash's directory stack stays separate.
+
+Add up to 64 named paths to the user config and open a fresh shell.
+
+```toml
+[bookmarks]
+api = "/srv/shop/api"
+"weekly reports" = "/srv/weekly reports"
+```

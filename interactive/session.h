@@ -167,13 +167,15 @@ append_choice (const char *s, const char *label)
 static int
 picker (int kind, int count, int key)
 {
-  static const char *titles[] = { "Keys", "History", "Project", "Snippets", "Pipeline", "Events", "Next", "Directory", "Timeline", "Flag", 0, "Session", "Package", "Repository", "History", "Local completions" };
+  static const char *titles[] = { "Keys", "History", "Project", "Snippets", "Pipeline", "Events", "Next", "Directory", "Timeline", "Flag", 0, "Session", "Package", "Repository", "History", "Local completions", "Directories", "Back", "Forward" };
   int i, ok, result = 0;
   int history_scope = kind == 1 || kind == 7 || (kind >= 11 && kind <= 14);
   if (!rl_baash_menu_enabled || rl_get_keymap () != emacs_standard_keymap ||
       rl_display_prompt != rl_prompt || rl_mark_active_p () || rl_explicit_arg)
     goto fallback;
   if ((kind == 6 || kind == 7 || kind == 8 || (kind >= 11 && kind <= 14)) && !record_allowed ())
+    return rl_ding ();
+  if (kind >= 16 && baash_private)
     return rl_ding ();
   if (kind == 1 && (!remember_on_history || baash_private))
     goto fallback;
@@ -213,7 +215,7 @@ picker (int kind, int count, int key)
   ok = kind == 0 || kind == 4 || kind == 5 || kind == 8 || kind == 9;
   if (!count_items)
     {
-      append_choice (result == -2 ? "Lookup unavailable. Try again." : (history_scope || kind == 8) ? "No recent history" : kind == 15 ? "No matching widgets" : kind == 6 ? (rl_end ? "No matching arguments" : "No previous sequence") : "No project commands found", "");
+      append_choice (result == -2 ? "Lookup unavailable. Try again." : (history_scope || kind == 8) ? "No recent history" : kind >= 16 ? "No available directories. Missing paths are skipped." : kind == 15 ? "No matching widgets" : kind == 6 ? (rl_end ? "No matching arguments" : "No previous sequence") : "No project commands found", "");
       ok = 1;
     }
   items[count_items+1] = labels[count_items+1] = 0;
@@ -252,6 +254,9 @@ PICK (local_history, 7)
 PICK (timeline, 8)
 PICK (flag_help, 9)
 PICK (widget_complete, 15)
+PICK (directories, 16)
+PICK (go_back, 17)
+PICK (go_forward, 18)
 
 static int
 disable_plugins (int count, int key)
@@ -405,6 +410,9 @@ bind_tools (Keymap map)
   BIND ('v', events);
   BIND ('a', predict);
   BIND ('d', local_history);
+  BIND ('k', directories);
+  BIND ('-', go_back);
+  BIND ('+', go_forward);
   BIND ('j', timeline);
   BIND ('h', flag_help);
   BIND (';', widget_complete);
