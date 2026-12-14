@@ -1,10 +1,10 @@
-# Private local tap. Point BAASH_ARCHIVE at the verified absolute archive path.
+# Private local tap. Keep the matching archive in ~/Downloads.
 require "uri"
 
 class Baash < Formula
   desc "GNU Bash fork with interactive Glacial menus and BAASH Script"
   homepage "https://github.com/Fibonoir/baash"
-  url "file://#{URI::DEFAULT_PARSER.escape(ENV.fetch("BAASH_ARCHIVE", File.expand_path("~/Downloads/@ARCHIVE@")))}"
+  url "file://#{URI::DEFAULT_PARSER.escape(File.expand_path("~/Downloads/@ARCHIVE@"))}"
   version "1.0.0-rc.2.@REV@"
   sha256 "@SHA@"
   license "GPL-3.0-or-later"

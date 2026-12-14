@@ -43,7 +43,7 @@ At 108 columns, type `echo draft` and press Ctrl-X then n. Move with Tab, toggle
 
 ## Private Homebrew tap
 
-The accompanying baash.rb pins exactly one archive. Put that archive in ~/Downloads or export BAASH_ARCHIVE with its absolute path. Install the matching formula from a private local tap. Keep a single active installation on PATH. The formula installs presets and examples under $(brew --prefix baash)/share/baash. To remove it use brew uninstall baash. No public tap or download endpoint is required.
+The accompanying baash.rb pins exactly one archive. Put that archive directly in ~/Downloads. Homebrew can discard custom environment variables. Install the matching formula from a private local tap. Keep a single active installation on PATH. The formula installs presets and examples under $(brew --prefix baash)/share/baash. To remove it use brew uninstall baash. No public tap or download endpoint is required.
 
 ## Rebuild and distribution
 

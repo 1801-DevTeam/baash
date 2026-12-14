@@ -4,8 +4,12 @@
 set -eu
 [ "${RUNNER_ENVIRONMENT:-}" = github-hosted ] && [ "${RUNNER_OS:-}" = macOS ] || exit 2
 out=$(cd "$1" && pwd -P)
-export BAASH_ARCHIVE=$(echo "$out"/baash-*.tar.gz)
-test -f "$BAASH_ARCHIVE"
+set -- "$out"/baash-*.tar.gz
+test "$#" -eq 1 && test -f "$1" || exit 1
+# Homebrew runs the formula in a clean environment.
+mkdir -p "$HOME/Downloads"
+test ! -e "$HOME/Downloads/$(basename "$1")"
+cp "$1" "$HOME/Downloads/"
 tap="$(brew --repository)/Library/Taps/fibonoir/homebrew-private"
 test ! -e "$tap"
 mkdir -p "$tap/Formula"
@@ -13,6 +17,6 @@ cp "$out/baash.rb" "$tap/Formula/"
 git init -q "$tap"
 git -C "$tap" add Formula
 git -C "$tap" -c user.name=fixture -c user.email=fixture@example.invalid commit -qm "Test local tap"
-brew install --build-from-source fibonoir/private/baash
+brew install fibonoir/private/baash
 brew test fibonoir/private/baash
 brew uninstall fibonoir/private/baash

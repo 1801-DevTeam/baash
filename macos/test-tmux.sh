@@ -21,6 +21,7 @@ jobs=$(sysctl -n hw.ncpu)
 (
     cd libevent-2.1.12-stable
     ./configure --disable-shared --disable-openssl --disable-libevent-regress --disable-samples &&
+    make include/event2/event-config.h &&
     make -j"$jobs" libevent_core.la
 ) >event.log 2>&1 || { tail -60 event.log; exit 1; }
 event=$dir/libevent-2.1.12-stable
