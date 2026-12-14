@@ -191,7 +191,7 @@ picker (int kind, int count, int key)
     engine_flag (rl_line_buffer, rl_point, append_choice);
   else if (kind != 1 || record_allowed ())
     result = engine_choices (kind == 2 && !record_allowed () ? 10 : kind,
-                             fileno (rl_instream), kind == 6 ? rl_line_buffer : "", append_choice);
+                             fileno (rl_instream), (kind == 3 || kind == 6) ? rl_line_buffer : "", append_choice);
   if (result == -1)
     {
       /* Leave the pending key for Readline. Enter during a lookup must

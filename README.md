@@ -501,3 +501,24 @@ Run `baash --script prompt`. At `script>`, enter `print(6 * 7)`.
 Use `:begin` and `:end` around a multiline program. Each submission has
 its own bindings, just like running a new script from stdin. Up recalls
 an earlier submission in this process. Type `:quit` to return to Bash.
+
+### Turn repeated commands into reviewed snippets
+
+With structured history enabled, run `baash --review-snippets` inside
+your package. It counts exact successful uses of a small catalog of Git,
+npm and Cargo commands. After three matches it shows the proposed
+template. Nothing is installed automatically. In the user config,
+give a pattern an abbreviation or dismiss it across sessions.
+
+```toml
+[patterns]
+npm_test = "nt"
+git_status = "dismiss"
+```
+
+Open a new shell in a Node project, type `nt` and press Ctrl-X then
+`n`. Enter inserts the reviewed template using the current package.
+Ctrl-_ undoes it. Paths come from the current repository, package or
+manifest and are single-quoted. History contributes counts only. The
+other supported names are `git_log`, `git_diff` and `cargo_test`.
+Remove a setting to make that pattern eligible for review again.

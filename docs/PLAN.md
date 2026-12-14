@@ -78,7 +78,7 @@ The following batches give every remaining item a place. A checkpoint above can 
 - [x] **H04a** Show last success, failures, median and mean duration, and branch. Mark missing directories, literal scripts and Artisan tests stale. Treat unverified targets as unknown.
 - [x] **H04b** [Show runtime](RELEASE.md#timeline-evidence) and configuration changes with provenance. Warn on stale containers without starting a service. Mark unavailable facts unknown.
 - [x] **H05** Add local search by command structure, flag, outcome, duration and date. Show the matched terms, support targeted removal and export, and explain which Bash and BAASH stores remain.
-- [ ] **H06** Offer recurring command patterns as snippets only after review. Let the user name an abbreviation, dismiss it permanently, fill named fields from the project and undo expansion in one step. Avoid learning sensitive values.
+- [x] **H06** Offer recurring command patterns as snippets only after review. Let the user name an abbreviation, dismiss it permanently, fill named fields from the project and undo expansion in one step. Avoid learning sensitive values.
 - [x] **H07** Verify exclusion and retention across search, events, snippets, suggestions, exports and caches. A private session leaves no new BAASH records. Explain the limits of filtering and third-party tools.
 
 ## Context and appearance

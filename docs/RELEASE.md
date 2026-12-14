@@ -825,3 +825,12 @@ recalled an expression, evaluated a block, caught an out-of-scope name,
 cancelled another block and returned to an unchanged Bash variable.
 Script commands did not enter Bash history. `test_prompt_pipe` verifies
 that redirected input requires an explicit script run.
+
+### Review repeated command patterns
+
+Development build after 54751afa. Both library sets passed all 43
+engine PTY tests. The `test_reviewed_patterns` fixture seeds repeated
+successful, excluded and failed inputs. Review printed only the approved
+npm template and the match count. Arbitrary trailing text stayed out.
+A saved dismissal survived restart. An opt-in name resolved an apostrophe
+in the parent package path and Ctrl-_ restored the original abbreviation.

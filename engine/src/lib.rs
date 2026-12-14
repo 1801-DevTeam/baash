@@ -7,6 +7,7 @@ mod explain;
 mod history;
 mod inspect;
 mod navigation;
+mod patterns;
 mod predict;
 mod project;
 mod script;
@@ -290,7 +291,18 @@ impl Engine {
                     context::ranked(cwd, &self.cfg, &self.triggers, &records)
                 }
             }
-            3 => project::commands(Path::new(&self.cwd), &self.cfg, true, &self.triggers),
+            3 => {
+                let cwd = Path::new(&self.cwd);
+                let mut out = if self.private {
+                    vec![]
+                } else {
+                    patterns::choices(cwd, &self.cfg, prefix)
+                };
+                if prefix.is_empty() || out.is_empty() {
+                    out.extend(project::commands(cwd, &self.cfg, true, &self.triggers));
+                }
+                out
+            }
             4 => vec![(
                 if self.pipeline.is_empty() {
                     "No completed command".into()
@@ -329,7 +341,7 @@ Ctrl-X x     Disable plugins for this session
 Ctrl-X d     History in this directory
 Ctrl-X k     Directories and bookmarks
 Ctrl-X -/+   Directory back or forward
-Ctrl-X n     Snippets
+Ctrl-X n     Snippets or named abbreviation
 Ctrl-X a     Next command or matching arguments
 Ctrl-X i     Last pipeline status
 Ctrl-X ,/.   Move in recalled pipeline
@@ -578,6 +590,7 @@ fn cli(flag: &str, arg: Option<&str>) -> i32 {
             | "--plugins"
             | "--project"
             | "--timeline"
+            | "--review-snippets"
             | "--reset-ranking"
             | "--project-json"
             | "--project0"
@@ -640,6 +653,12 @@ These commands do not rewrite startup files."
         eprintln!("baash: {w:?}")
     }
     match flag {
+        "--review-snippets" => {
+            if let Err(e) = patterns::review(&cfg) {
+                eprintln!("baash: {e}");
+                return 1;
+            }
+        }
         "--settings" => {
             let off = |k: &str| std::env::var(k).as_deref() == Ok("0");
             let a = &cfg.appearance;

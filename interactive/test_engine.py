@@ -582,6 +582,41 @@ text="Duplicate label"
             self.assertIn(b'still-bash\r\n',t.submit(b'echo "$parent"'))
             self.assertNotIn(b'print(', t.submit(b'history'))
 
+    def test_reviewed_patterns(self):
+        self.init()
+        self.cfg.write_text('history=true\nexclude=["git log"]\n')
+        pkg=self.root/"team's app"
+        pkg.mkdir()
+        (pkg/'package.json').write_text('{}')
+        sub=pkg/'src'
+        sub.mkdir()
+        with session(**self.opts) as t:
+            t.submit(b'echo seed')
+        db=sqlite3.connect(self.db)
+        self.addCleanup(db.close)
+        for word,status in [('npm test',0),('git status',1),('git log --oneline',0),
+                            ('npm run test -- confidential-value',0)]:
+            db.executemany("INSERT INTO commands VALUES(NULL,?,?,'',?,0,0,'demo','')",
+                           [(word,str(pkg),status)]*3)
+        db.commit()
+        review=self.cli('--review-snippets',cwd=sub)
+        self.assertIn(b'npm_test',review)
+        self.assertIn(b'{package}',review)
+        for key in [b'confidential-value',b'git_status',b'git_log',b"team's app"]:
+            self.assertNotIn(key,review)
+        for name in ['dismiss','nt']:
+            self.cfg.write_text(f'history=true\n[patterns]\nnpm_test="{name}"\n')
+            self.assertNotIn(b'npm_test',self.cli('--review-snippets',cwd=sub))
+            with session(width=150,BAASH_HIGHLIGHT='0',**self.opts) as t:
+                t.submit(b'cd "' + os.fsencode(sub)+b'"')
+                view=t.send(b'nt'+X+b'n')
+                if name=='dismiss':
+                    self.assertNotIn(b'npm --prefix',view)
+                else:
+                    self.assertIn(b'npm --prefix',view)
+                    self.assertIn(b"team'\\''s app' test", t.send(b'\r\x0c'))
+                    self.assertIn(b"test$ nt",t.send(b'\x1f\x0c'))
+
     def test_bookmarks(self):
         self.base.mkdir()
         target=self.root/"team's files $HOME"
