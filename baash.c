@@ -246,6 +246,6 @@ void baash_initialize (void) { }
 void baash_pipeline (const int *ps, int n) { }
 void baash_reset (void) { }
 void baash_capture (const char *s) { }
-void baash_begin (void) { }
+void baash_begin (struct command *cmd, int pipefail) { }
 void baash_finish (int status) { }
 #endif

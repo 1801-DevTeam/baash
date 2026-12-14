@@ -184,7 +184,7 @@ reader_loop (void)
 	      stdin_redir = 0;
 
               if (interactive && our_indirection_level == 1)
-                baash_begin ();
+                baash_begin (current_command, pipefail_opt);
 	      execute_command (current_command);
               if (interactive && our_indirection_level == 1)
                 baash_finish (last_command_exit_value);

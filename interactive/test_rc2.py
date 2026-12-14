@@ -154,7 +154,7 @@ class Release(unittest.TestCase):
             self.assertIn(b"3. cat   exit 0", view)
             t.send(CANCEL)
             t.submit(b"echo 'a|b' | cat")
-            self.assertNotIn(b"2. cat", t.send(X + b"i"))
+            self.assertIn(b"2. cat", t.send(X + b"i"))
 
     def test_choices(self):
         (self.target.parent / "evil;touch BADTest.php").touch()

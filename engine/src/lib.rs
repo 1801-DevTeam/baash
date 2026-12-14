@@ -42,6 +42,8 @@ struct Engine {
     events: VecDeque<String>,
     pipeline: String,
     stages: Vec<String>,
+    stage_names: String,
+    pipefail: bool,
     last: String,
     triggers: Vec<&'static str>,
     greeted: bool,
@@ -78,6 +80,8 @@ impl Engine {
             events: VecDeque::new(),
             pipeline: String::new(),
             stages: vec![],
+            stage_names: String::new(),
+            pipefail: false,
             last: String::new(),
             triggers: vec!["shell.start", "prompt"],
             greeted: false,
@@ -130,11 +134,12 @@ impl Engine {
         r.status = status;
         r.pipeline = pipeline.into();
         self.pipeline = format!("Stages [{}]   exit {}   {}ms", pipeline, status, r.elapsed);
-        self.stages = if record {
-            explain::stages(&r.command, pipeline)
+        self.stages = if record && !r.command.is_empty() {
+            explain::stages(&self.stage_names, pipeline, self.pipefail)
         } else {
             vec![]
         };
+        self.stage_names.clear();
         self.triggers.push("command.finish");
         self.triggers.push(if status == 0 {
             "command.success"
@@ -389,8 +394,25 @@ pub extern "C" fn engine_display(stock: i32, status: i32, cb: Emit) {
     })
 }
 #[no_mangle]
-pub unsafe extern "C" fn engine_begin(s: *const c_char, record: i32) {
-    run(|e| e.begin(string(s), record != 0))
+pub unsafe extern "C" fn engine_begin(
+    s: *const c_char,
+    record: i32,
+    stages: *const c_char,
+    pipefail: i32,
+) {
+    run(|e| {
+        e.begin(string(s), record != 0);
+        e.stage_names = if e
+            .pending
+            .as_ref()
+            .is_some_and(|(_, r)| !r.command.is_empty())
+        {
+            string(stages).to_owned()
+        } else {
+            String::new()
+        };
+        e.pipefail = pipefail != 0;
+    })
 }
 #[no_mangle]
 pub unsafe extern "C" fn engine_finish(status: i32, pipeline: *const c_char, record: i32) {

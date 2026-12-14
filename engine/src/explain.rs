@@ -51,36 +51,27 @@ pub fn flag(line: &str, point: usize) -> &'static str {
     }
 }
 
-// Be conservative. For compound shell constructs the status vector alone
-// cannot identify a pipeline reliably. Keep Bash's actual numbers in all cases.
-pub fn stages(line: &str, codes: &str) -> Vec<String> {
-    if !codes.contains('|')
-        || line.contains([
-            ';', '&', '(', ')', '\u{60}', '$', '\\', '\'', '"', '#', '\n', '<', '>',
-        ])
-    {
-        return vec![];
+// These are labels from the outer syntax tree, not parsed history text.
+pub fn stages(names: &str, codes: &str, pipefail: bool) -> Vec<String> {
+    if !codes.contains('|') {
+        return if !names.is_empty() {
+            vec!["Stage mapping unknown".into()]
+        } else {
+            vec![]
+        };
     }
     let mut out = vec![];
-    if line.split('|').count() != codes.split('|').count() {
-        return out;
+    if names.split('|').count() != codes.split('|').count() {
+        return vec!["Stage mapping unknown".into()];
     }
-    for (i, (cmd, code)) in line.split('|').zip(codes.split('|')).enumerate() {
-        let name = cmd.split_whitespace().next().unwrap_or("");
-        if name.is_empty()
-            || name.len() > 48
-            || !name
-                .bytes()
-                .all(|c| c.is_ascii_alphanumeric() || b"_-.".contains(&c))
-        {
-            return vec![];
-        }
+    for (i, (name, code)) in names.split('|').zip(codes.split('|')).enumerate() {
         let detail = match (name, code.trim()) {
             (_, "0") => "ok",
             ("grep", "1") => "no matches",
             ("diff", "1") => "files differ",
             (_, "126") => "cannot execute",
             (_, "127") => "command not found",
+            (_, "130") => "interrupted or exit 130",
             (_, "141") => "possible closed pipe",
             _ => "nonzero status",
         };
@@ -90,5 +81,13 @@ pub fn stages(line: &str, codes: &str) -> Vec<String> {
             code.trim()
         ))
     }
+    out.push(
+        if pipefail {
+            "pipefail on   rightmost failure sets pipeline status"
+        } else {
+            "pipefail off   last stage sets pipeline status"
+        }
+        .to_owned(),
+    );
     out
 }

@@ -238,6 +238,29 @@ command = "echo 'hi {}!'"
             self.assertIn(b'Matches', result)
             self.assertNotIn(b'paths+=', result)
 
+    def test_parsed_stages(self):
+        with session(width=100) as t:
+            t.submit(b"alias nope=false")
+            t.submit(b"fail() { return 7; }")
+            t.submit(b"set -o pipefail")
+            for cmd, expected in [
+                (b"nope | true", (b"1. false", b"exit 1", b"pipefail on")),
+                (b"fail | cat", (b"function fail", b"[7 | 0]   exit 7")),
+                (b"{ false; } | (exit 4) | cat", (b"[1 | 4 | 0]   exit 4", b"1. group", b"2. subshell")),
+                (b'echo "$(echo A | cat)" | cat', (b"[0 | 0]", b"1. echo", b"2. cat")),
+                (b"true; false | cat", (b"Stage mapping unknown",)),
+            ]:
+                t.submit(cmd)
+                output = t.send(X+b"i")
+                for piece in expected:
+                    self.assertIn(piece, output)
+                t.send(CANCEL)
+            t.send(b"sleep 15 | cat\r")
+            t.send(b"\x03", until=PROMPT)
+            out = t.send(X+b"i")
+            self.assertIn(b"exit 130", out)
+            self.assertIn(b"interrupted", out)
+
     def test_scopes_and_refresh(self):
         self.init()
         self.base.joinpath('package.json').write_text('{}')

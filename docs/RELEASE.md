@@ -213,3 +213,15 @@ echo p99 0.496 ms, with 0.659 ms p99 on 2k misses. The 100k history
 benchmark initially measured 11.36 ms p95. Separating project queries
 from the global scan produced 8.86, 11.02 and 9.27 ms p95 in three
 30-query runs. The 10 ms budget remains inconsistent.
+
+## Parsed pipelines
+
+Development build on bc0963f1. Run `interactive/test_engine.py` with
+`-k parsed` after the binary path and `interactive/test_rc2.py` with
+`-k inspect`. Both passed on Ubuntu and with Arch libraries. With
+`set -o pipefail`, inspect `{ false; } | (exit 4) | cat` using Ctrl-X i.
+The stages report 1, 4 and 0 with final status 4. A quoted pipe or inner
+command substitution no longer changes the outer stage count. A function
+returning 7 and an alias expanding to false are labelled. Interrupting
+`sleep 15 | cat` shows 130. A command list without a reliable outer mapping
+reports unknown. No stages are rerun.

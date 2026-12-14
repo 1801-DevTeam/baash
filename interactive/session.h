@@ -49,14 +49,64 @@ record_allowed (void)
 #endif
 }
 
-void
-baash_begin (void)
+/* Capture outer stage boundaries from Bash's parsed command. Never
+   expand arguments, traverse substitutions or run a command for a label.
+   A list of commands is ambiguous, so leave that mapping empty. */
+static const char *
+stage_name (COMMAND *cmd, char *buf)
 {
+  WORD_LIST *word;
+  const char *name;
+  if (cmd->type == cm_group)
+    return "group";
+  if (cmd->type == cm_subshell)
+    return "subshell";
+  if (cmd->type != cm_simple)
+    return "compound";
+  word = cmd->value.Simple->words;
+  while (word && (word->word->flags & W_ASSIGNMENT))
+    word = word->next;
+  if (!word)
+    return "unknown";
+  name = word->word->word;
+  if (!*name || strlen (name) > 48 ||
+      strspn (name, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-.") != strlen (name))
+    return "unknown";
+  if (find_function (name))
+    {
+      snprintf (buf, 64, "function %s", name);
+      return buf;
+    }
+  return name;
+}
+
+void
+baash_begin (COMMAND *cmd, int pipefail)
+{
+  char names[64 * 65], buf[64];
+  int offset = 0, n = 0, record;
   if (!primary || baash_vanilla)
     return;
   nstages = 0;
   running = 1;
-  engine_begin (pending, record_allowed ());
+  record = record_allowed ();
+  names[0] = 0;
+  if (record && *pending)
+    {
+      while (cmd && cmd->type == cm_connection &&
+             cmd->value.Connection->connector == '|' && n < 64)
+        {
+          offset += snprintf (names + offset, sizeof names - offset, "%s|",
+                              stage_name (cmd->value.Connection->first, buf));
+          cmd = cmd->value.Connection->second;
+          n++;
+        }
+      if (n && n < 64 && cmd)
+        snprintf (names + offset, sizeof names - offset, "%s", stage_name (cmd, buf));
+      else
+        names[0] = 0;
+    }
+  engine_begin (pending, record, names, pipefail);
   pending[0] = 0;
 }
 

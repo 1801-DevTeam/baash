@@ -96,11 +96,12 @@ siblings. Run `baash --reset-ranking` to ignore prior saved outcomes for the
 current package without deleting any commands. This requires opt-in SQLite
 history. Session-only rankings disappear when the session ends.
 
-Ctrl-X then **i** keeps the actual pipeline codes and duration. Simple
-eligible pipelines also get stage names and hints, for example
-`echo apple | grep pear | cat`. For complex syntax, excluded history or
-private commands the numeric summary remains available. Names reflect the
-typed command words and cannot resolve aliases or functions.
+Ctrl-X then **i** shows Bash's pipeline codes, final status, duration and
+the pipefail rule. Names come from the parsed outer pipeline after alias
+expansion. Functions, subshells and groups are labelled without expanding
+arguments. Complex command lists can leave the mapping unknown. Private
+and excluded commands retain numeric results only. Exit interpretations
+are hints. A program can also explicitly return 130.
 
 ### Other shells
 
