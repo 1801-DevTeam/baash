@@ -62,15 +62,24 @@ print(r.code)'''), b"4\n")
         self.job.chmod(0o600)
         self.assertIn(b"Stage 1", self.script('run("./job.baax")', status=126))
 
+    @staticmethod
+    def python_fixture(source):
+        # /usr/bin/python3 on macOS adds a developer-tools launcher
+        # before the workload. Use this suite's Python without site
+        # initialization, preserving all byte counts and timeouts.
+        if sys.platform == "darwin":
+            return source.replace('"python3"', json.dumps(sys.executable) + ',"-S"')
+        return source
+
     def test_pressure(self):
         code = '''let src = cmd("python3", "-c", "import sys; sys.stderr.write('e'*300000); sys.stdout.write('a'*300000)")
 let out = capture(src | cmd("wc", "-c"), timeout: 4s)
 write_stdout(out.stdout)
 write_stdout(out.errors[0])'''
-        self.assertEqual(self.script(code).lstrip(), b"300000\n" + b"e"*300000)
+        self.assertEqual(self.script(self.python_fixture(code)).lstrip(), b"300000\n" + b"e"*300000)
         for fd in ("stderr", "stdout"):
             self.assertIn(b"B2301", self.script(
-                f'''capture("python3", "-c", "import sys; sys.{fd}.write('a'*9000000)")''', status=1))
+                self.python_fixture(f'''capture("python3", "-c", "import sys; sys.{fd}.write('a'*9000000)")'''), status=1))
 
     def test_cwd_env(self):
         (self.root / "some path").mkdir()
@@ -182,10 +191,7 @@ print(sys.argv[1], end="")
 }
 let values = parallel_map(JOBS,limit: 4,do: worker)
 json.write(values)""".replace("JOBS", json.dumps(jobs))
-        # On macOS /usr/bin/python3 launches the developer-tools shim.
-        # Measure 60 workers, without racing its first-use initialization.
-        if sys.platform == "darwin":
-            src = src.replace('"python3"', json.dumps(sys.executable) + ',"-S"')
+        src = self.python_fixture(src)
         self.script(src, mode="check")
         self.assertFalse((self.root / "active").exists())
         self.assertEqual(json.loads(self.script(src)), jobs)
