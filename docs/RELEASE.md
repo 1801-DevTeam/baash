@@ -888,3 +888,14 @@ containing spaces and dollar syntax reached printf as one literal argument.
 The first failed prerequisite stopped the next step. A separate PTY test
 provided the missing file, explicitly retried the failed step and completed
 the job. The included report processed the inventory on both library sets.
+
+### WebAssembly extension evaluation
+
+Development checkout after 6a6e7588. On Ubuntu WSL with Node 22.22.1,
+run `python3 -B interactive/bench_extension.py`. In [20 runs](measurements/extension-host.json)
+the fresh host plus 100,000 calls took a median 105.867 ms. The batch
+inside the host took 2.404 ms. Both normal results and recovery after a
+trap were checked each time. This measures the particular host and
+fixture. It does not measure a general WebAssembly startup cost.
+[Keep the declarative API](EXTENSIONS.md#webassembly-evaluation)
+for the current release. No new runtime dependency was added.

@@ -208,3 +208,33 @@ returns the failed step's status. To allow an interactive retry, add
 `--ask-retry` immediately after PIN. Check any partial effects before
 typing `retry` to repeat just that step. Enter stops. Interrupts and
 statuses of 128 or higher stop unconditionally. No rollback is implied.
+
+## WebAssembly evaluation
+
+Keep the current loader declarative. The [fixed experiment](../interactive/bench_extension.py)
+ran an integer condition in a separate Node process. The module received
+one status, returned one decision, declared no memory and imported nothing.
+A second fixture trapped. The host caught the failure and ran the first
+condition again. The test accepts no third-party input.
+
+A fresh process plus the batch of calls exceeded the current 40 ms plugin
+loading budget on the reference host. Keeping a runtime alive would add
+idle resources and lifecycle handling for a condition that a TOML rule
+already expresses. A different embedded runtime could have different
+costs. Revisit only when a specific workflow needs executable code.
+
+Any future prototype should start in a disposable process with no host
+imports, WASI, filesystem, network, terminal, process creation or ambient
+environment. Pass only an explicit event code and status. Exclude command
+text, paths, history and drafts. Require a module size limit, memory
+ceiling, instruction budget, output cap and wall-clock deadline before
+testing untrusted modules. Reject failures and stale replies without
+changing the editor. The experiment's two-second test timeout is its only
+external deadline. It does not implement these proposed controls.
+
+BAASH currently loads no WebAssembly modules or native plugin libraries.
+A native in-process callback would share the shell's memory, environment,
+files, terminal and permissions. A fault could terminate the whole shell.
+Keep such code limited to explicitly trusted, reviewed builds. An ordinary
+Bash function or profile runs with the user's permissions too. A plugin
+pin alone does not grant callback access.

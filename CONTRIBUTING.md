@@ -26,14 +26,16 @@ Run from the checkout with an absolute path to the development binary.
 
 ```sh
 cargo check --release --locked --offline --manifest-path engine/Cargo.toml
-for suite in test test_engine test_projects test_workers test_rc2 test_script test_process test_resize
+for suite in test test_engine test_projects test_workers test_rc2 test_script test_process test_adapters test_resize
 do
     python3 -B "interactive/$suite.py" "$bin" || exit 1
 done
 ```
 
 The tests use disposable homes. The full set needs Git, PHP, Python 3,
-tmux, a UTF-8 locale, bash-completion and zoxide. Inspect skips. Compare
+tmux, a UTF-8 locale, bash-completion and zoxide. Include Vim, Fish,
+PowerShell with PSReadLine and Zsh for complete editor coverage.
+Run the [Core fixtures](docs/CORE.md) and check for skipped tests. Compare
 against the same stock Bash release with `interactive/compare_bash.sh`
 using separate build directories and a new results directory. Review the
 log diff even when the runner exits successfully. Record regressions and
@@ -43,7 +45,8 @@ shared fixture failures separately.
 
 The private development target is Linux x86-64 on Ubuntu 26.04 under
 WSL2. The current binary needs glibc 2.39+, libgcc_s.so.1 and libtinfo.so.6.
-Arch bootstrap libraries exercise loader compatibility only. Other
+Arch bootstrap libraries exercise loader compatibility. The guest tests
+also boot Ubuntu and Arch kernels for selected terminal scenarios. Other
 platforms are unverified. The installed RC2 and development revisions
 have different features. Identify development builds by the commit in
 REVISION. Script syntax and machine diagnostics remain experimental.
