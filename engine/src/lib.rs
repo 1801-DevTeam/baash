@@ -434,6 +434,7 @@ pub unsafe extern "C" fn engine_prompt(cwd: *const c_char, private: i32) -> i32 
                 | ((e.cfg.appearance.theme == "glacial") as i32) << 6
                 | ((e.cfg.appearance.menu_background == "opaque") as i32) << 7
                 | ((e.cfg.appearance.preview == "auto") as i32) << 8
+                | (appearance::indexed() as i32) << 9
         })
     })
     .unwrap_or_default()

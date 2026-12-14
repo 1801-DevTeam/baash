@@ -17,7 +17,7 @@ make -j"$(sysctl -n hw.ncpu)" baash >build.log 2>&1 || { tail -100 build.log; ex
 strip -x baash
 codesign --force --sign - baash
 codesign -v --strict baash
-lipo -verify_arch "$(uname -m)" baash
+lipo baash -verify_arch "$(uname -m)"
 otool -L baash
 otool -l baash | grep -A5 LC_BUILD_VERSION
 ./baash --version

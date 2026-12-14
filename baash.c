@@ -168,6 +168,7 @@ start_line (const char *prompt)
   rl_baash_glacial = flags & 64;
   rl_baash_opaque = flags & 128;
   rl_baash_preview_enabled = flags & 256;
+  rl_baash_indexed = flags & 512;
   highlight = (flags & 1) && !is_off ("BAASH_HIGHLIGHT");
   suggest = !baash_private && (flags & 2) && !is_off ("BAASH_SUGGESTIONS");
   bash_only = flags & 8;

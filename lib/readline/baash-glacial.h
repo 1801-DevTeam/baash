@@ -2,7 +2,7 @@
    Included by baash-menu.h. One display row, with a face for each byte.
    Provider text is never interpreted as an escape sequence. */
 
-int rl_baash_glacial, rl_baash_opaque, rl_baash_preview_enabled;
+int rl_baash_glacial, rl_baash_opaque, rl_baash_preview_enabled, rl_baash_indexed;
 const char *(*rl_baash_preview) (const char *, char *);
 
 #define ICE_BG "48;2;25;34;53"
@@ -16,6 +16,29 @@ const char *(*rl_baash_preview) (const char *, char *);
 const char *
 _rl_baash_style (int face)
 {
+#define ICE_256(code) (rl_baash_opaque ? "\033[" code ";48;5;235m" : "\033[" code "m")
+  if (rl_baash_indexed)
+    switch (face)
+      {
+      case RL_BAASH_COMMAND: return "\033[1;38;5;117m";
+      case RL_BAASH_QUOTE:   return "\033[38;5;115m";
+      case RL_BAASH_OPTION:  return "\033[38;5;147m";
+      case RL_BAASH_VAR:     return "\033[38;5;183m";
+      case RL_BAASH_OP:      return "\033[1;38;5;183m";
+      case RL_BAASH_COMMENT: return "\033[38;5;146m";
+      case RL_BAASH_HINT:    return "\033[3;38;5;146m";
+      case RL_BAASH_WARNING: return "\033[4;38;5;217m";
+      case 'B': return ICE_256 ("38;5;74");
+      case 'T': return ICE_256 ("1;38;5;117");
+      case 'F': return ICE_256 ("38;5;147");
+      case 'K': return ICE_256 ("38;5;183");
+      case 'D': return ICE_256 ("38;5;146");
+      case 'M': return ICE_256 ("38;5;115");
+      case 'N': return ICE_256 ("38;5;195");
+      case 'S': return "\033[1;38;5;235;48;5;115m";
+      default: return 0;
+      }
+#undef ICE_256
   switch (face)
     {
     case RL_BAASH_COMMAND: return "\033[1;" ICE_BLUE "m";

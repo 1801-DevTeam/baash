@@ -66,7 +66,7 @@ print(r.code)'''), b"4\n")
 let out = capture(src | cmd("wc", "-c"), timeout: 4s)
 write_stdout(out.stdout)
 write_stdout(out.errors[0])'''
-        self.assertEqual(self.script(code), b"300000\n" + b"e"*300000)
+        self.assertEqual(self.script(code).lstrip(), b"300000\n" + b"e"*300000)
         for fd in ("stderr", "stdout"):
             self.assertIn(b"B2301", self.script(
                 f'''capture("python3", "-c", "import sys; sys.{fd}.write('a'*9000000)")''', status=1))

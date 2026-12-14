@@ -95,6 +95,18 @@ actions=[{label="Inspect", command="echo inspect-target"}]
         self.assertIn(b"BAASH_MENU_BG must be", settings)
         self.assertFalse(self.db.exists())
 
+    def test_apple_terminal_palette(self):
+        for depth, prefix in [("", b"5;"), ("truecolor", b"2;"), ("24bit", b"2;")]:
+            with session(TERM_PROGRAM="Apple_Terminal", COLORTERM=depth,
+                         BAASH_THEME="glacial", BAASH_MENU_BG="opaque", width=104) as t:
+                screen = t.send(b"echo draft" + X + b"n")
+                self.assertIn(b"Preview", screen)
+                for channel in (b"38;", b"48;"):
+                    self.assertIn(channel + prefix, screen)
+                    if not depth:
+                        self.assertNotIn(channel + b"2;", screen)
+                self.assertIn(b"draftZ\r\n", t.submit(CANCEL + b"Z"))
+
     def test_glacial_modes(self):
         for opts in (dict(BAASH_MENU_BG="terminal"), dict(BAASH_MENU_BG="opaque"),
                      dict(BAASH_PREVIEW="off"), dict(LC_ALL="C")):
@@ -130,12 +142,12 @@ actions=[{label="Inspect", command="echo inspect-target"}]
             self.assertFalse(marker.exists())
 
     def test_settings_preview(self):
-        self.assertIn(b"Theme   glacial" if sys.platform in ("cygwin", "msys") else b"Theme   ember", self.cli("--settings"))
+        self.assertIn(b"Theme   glacial" if sys.platform in ("cygwin", "msys", "darwin") else b"Theme   ember", self.cli("--settings"))
         self.opts.update(BAASH_THEME="fern")
         self.assertIn(b"Theme   fern",self.cli("--settings"))
         self.assertIn(b"exit",self.cli("--tour"))
         self.opts.pop("BAASH_THEME")
-        self.assertIn(b"Theme   glacial" if sys.platform in ("cygwin", "msys") else b"Theme   ember", self.cli("--settings"))
+        self.assertIn(b"Theme   glacial" if sys.platform in ("cygwin", "msys", "darwin") else b"Theme   ember", self.cli("--settings"))
         self.assertFalse(self.base.exists())
         self.base.mkdir()
         for source, expected in (("baash", False), ("bash",True), ("both", True), ("off",False)):

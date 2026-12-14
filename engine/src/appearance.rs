@@ -53,6 +53,13 @@ fn terminal_color() -> bool {
     env::var_os("NO_COLOR").is_none_or(|v| v.is_empty())
         && env::var("TERM").as_deref() != Ok("dumb")
 }
+// Older Apple Terminal profiles interpret RGB escapes as unrelated
+// attributes. Prefer the indexed palette unless true color is advertised.
+pub fn indexed() -> bool {
+    env::var("TERM_PROGRAM").as_deref() == Ok("Apple_Terminal")
+        && !matches!(env::var("COLORTERM").as_deref(), Ok("truecolor" | "24bit"))
+}
+
 type Palette = [&'static str; 10]; // horn x4, wool x3, context, error, background
 impl Appearance {
     pub fn resolve(&mut self, warnings: &mut Vec<String>) {
@@ -140,13 +147,13 @@ impl Appearance {
             return None;
         }
         let colors = self.colors();
-        let style = |idx: usize| format!("\x01\x1b[1;38;2;{}m\x02", rgb(colors[idx]));
+        let style = |idx: usize| format!("\x01\x1b[1;38;{}m\x02", color_code(colors[idx]));
         let reset = "\x01\x1b[0m\x02";
         let mut text = if self.prompt == "blocks" {
             format!(
-                "\x01\x1b[1;48;2;{};38;2;{}m\x02 {dir} {reset}",
-                rgb(colors[0]),
-                rgb(colors[9])
+                "\x01\x1b[1;48;{};38;{}m\x02 {dir} {reset}",
+                color_code(colors[0]),
+                color_code(colors[9])
             )
         } else {
             format!("{}{dir}{reset}", style(0))
@@ -230,7 +237,7 @@ impl Appearance {
             match chars.next() {
                 Some('$') => out.push('$'),
                 Some(n @ '1'..='7') if color => {
-                    out.push_str(&format!("\x1b[1;38;2;{}m", rgb(colors[n as usize - 49])))
+                    out.push_str(&format!("\x1b[1;38;{}m", color_code(colors[n as usize - 49])))
                 }
                 _ => (),
             }
@@ -271,11 +278,11 @@ impl Appearance {
                     "--logo-padding-right",
                     "5",
                     "--color-keys",
-                    &format!("38;2;{}", rgb(self.colors()[0])),
+                    &format!("38;{}", color_code(self.colors()[0])),
                 ]);
                 for (i, c) in self.colors()[..7].iter().enumerate() {
                     ff.arg(format!("--logo-color-{}", i + 1))
-                        .arg(format!("38;2;{}", rgb(c)));
+                        .arg(format!("38;{}", color_code(c)));
                 }
                 if width < span + 64 {
                     ff.args(["--logo-position", "top", "--logo-padding-right", "0"]);
@@ -292,7 +299,7 @@ impl Appearance {
         }
         let mut out = String::new();
         let head = if color {
-            format!("\x1b[1;38;2;{}mBAASH\x1b[0m", rgb(self.colors()[0]))
+            format!("\x1b[1;38;{}mBAASH\x1b[0m", color_code(self.colors()[0]))
         } else {
             "BAASH".into()
         };
@@ -332,7 +339,13 @@ impl Appearance {
             .map_err(|e| e.to_string())
     }
 }
-fn rgb(hex: &str) -> String {
+fn color_code(hex: &str) -> String {
     let n = u32::from_str_radix(hex, 16).unwrap();
-    format!("{};{};{}", n >> 16, (n >> 8) & 255, n & 255)
+    let (r, g, b) = (n >> 16, (n >> 8) & 255, n & 255);
+    if indexed() {
+        let cube = |v: u32| if v < 48 { 0 } else { (v - 35) / 40 };
+        format!("5;{}", 16 + 36 * cube(r) + 6 * cube(g) + cube(b))
+    } else {
+        format!("2;{r};{g};{b}")
+    }
 }

@@ -639,7 +639,7 @@ extern rl_voidfunc_t *rl_redisplay_function;
 #define RL_BAASH_WARNING 'w'
 extern int rl_baash_issue_start, rl_baash_issue_end;
 extern int rl_baash_menu_enabled, rl_baash_cancelled;
-extern int rl_baash_glacial, rl_baash_opaque, rl_baash_preview_enabled;
+extern int rl_baash_glacial, rl_baash_opaque, rl_baash_preview_enabled, rl_baash_indexed;
 extern const char *(*rl_baash_preview) (const char *, char *);
 extern int rl_baash_pick (const char *, char **, char **, int, int, int);
 extern int (*rl_baash_history) (int);

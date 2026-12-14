@@ -19,7 +19,7 @@ class Script(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
-        self.env = dict(PATH="/usr/bin:/bin", HOME=tmp.name, LC_ALL="C.UTF-8")
+        self.env = dict(PATH="/usr/bin:/bin", HOME=tmp.name, LC_ALL="en_US.UTF-8" if sys.platform=="darwin" else "C.UTF-8")
         self.job = self.root / "job.baax"
 
     def invoke(self, *args, data=b"", status=0):

@@ -60,11 +60,11 @@ def session(*args, history=b'echo first\necho final value\n', width=80,
         rc = Path(home, 'inputrc')
         rc.write_bytes(inputrc)
         env = dict(HOME=home, HISTFILE=str(hist), INPUTRC=str(rc), PS1='test$ ',
-                   PS2='more> ', TERM='xterm-256color', LC_ALL='C.UTF-8',
+                   PS2='more> ', TERM='xterm-256color', LC_ALL='en_US.UTF-8' if sys.platform == 'darwin' else 'C.UTF-8',
                    PATH='/usr/bin:/bin')
         # Legacy screen assertions compare Ember bytes. Test Windows
         # defaults separately with the packaged entry point.
-        if sys.platform in ("cygwin", "msys"):
+        if sys.platform in ("cygwin", "msys", "darwin"):
             env.update(BAASH_THEME="ember", BAASH_MENU_BG="terminal")
         env.update(options)
         pid, fd = pty.fork()
@@ -86,7 +86,7 @@ def session(*args, history=b'echo first\necho final value\n', width=80,
 
 class Tests(unittest.TestCase):
     def test_tiny_paste(self):
-        for locale in ("C", "C.UTF-8"):
+        for locale in ("C", "en_US.UTF-8" if sys.platform == "darwin" else "C.UTF-8"):
             for mode in ("vi", "emacs"):
                 with self.subTest(locale=locale, mode=mode), session(
                     width=15, LC_ALL=locale, inputrc=f"set editing-mode {mode}\n".encode()
