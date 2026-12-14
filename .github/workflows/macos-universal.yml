@@ -1,0 +1,53 @@
+name: Private universal recheck
+on:
+  push:
+    branches: ['macos/verify-universal']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  combine:
+    if: github.repository == 'Fibonoir/baash' && github.event.repository.private
+    runs-on: macos-15
+    timeout-minutes: 7
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      HOMEBREW_NO_ANALYTICS: '1'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          fetch-depth: 100
+          persist-credentials: false
+      - name: Fetch both private slices from one build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?branch=macos%2Fverify-both" --jq '.workflow_runs[0].id')
+          for arch in arm64 x86_64; do
+            gh run download "$run" -n "$arch" --dir "slices/$arch"
+          done
+      - name: Reassemble using the original revision
+        run: |
+          rev=$(python3 - <<'PY'
+          from pathlib import Path
+          import tarfile
+          f, = Path('slices/arm64').glob('*.tar.gz')
+          with tarfile.open(f) as t:
+              print(t.extractfile(f.name[:-7] + '/REVISION').read().decode().strip())
+          PY
+          )
+          [[ "$rev" =~ ^[0-9a-f]{40}$ ]]
+          git merge-base --is-ancestor "$rev" HEAD
+          git diff --exit-code "$rev" HEAD -- engine lib *.c *.h Makefile.in macos/presets.py
+          cp macos/test-brew.sh "$RUNNER_TEMP/"
+          git switch --detach "$rev"
+          sh macos/universal.sh slices final
+      - name: Install, test and uninstall with local Homebrew
+        run: sh "$RUNNER_TEMP/test-brew.sh" final
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: ${{ !cancelled() && hashFiles('final/*.tar.gz') != '' }}
+        with:
+          name: universal
+          path: final/
+          retention-days: 1
+          if-no-files-found: error
