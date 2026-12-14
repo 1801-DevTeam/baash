@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 use super::*;
-use std::{cell::RefCell, cmp::Ordering, io::Write, os::unix::ffi::OsStrExt, rc::Rc};
+use std::{cmp::Ordering, io::Write, os::unix::ffi::OsStrExt, sync::Arc, sync::Mutex};
 
-type Rows = Box<dyn Iterator<Item = Result<V>>>;
+type Rows = Box<dyn Iterator<Item = Result<V>> + Send>;
 #[derive(Clone)]
 pub(super) enum V {
     Unit,
-    Fault(Rc<Error>),
-    Closure(Rc<Routine>, Rc<HashMap<String, V>>),
-    Plan(Rc<plan::Directory>),
-    Bytes(Rc<Vec<u8>>),
-    Process(Rc<Vec<process::Stage>>),
+    Fault(Arc<Error>),
+    Closure(Arc<Routine>, Arc<HashMap<String, V>>),
+    Plan(Arc<plan::Directory>),
+    Bytes(Arc<Vec<u8>>),
+    Process(Arc<Vec<process::Stage>>),
     Null,
     B(bool),
     N(i64),
@@ -19,21 +19,25 @@ pub(super) enum V {
     S(String),
     P(PathBuf),
     Raw(String),
-    List(Rc<Vec<V>>),
-    Object(Rc<Vec<(String, V)>>),
-    Stream(Rc<RefCell<Option<Rows>>>),
+    List(Arc<Vec<V>>),
+    Object(Arc<Vec<(String, V)>>),
+    Stream(std::thread::ThreadId, Arc<Mutex<Option<Rows>>>),
 }
 fn invalid(p: usize) -> Error {
     error("B2401", p, "Invalid or out-of-range value")
 }
 impl V {
-    fn stream(it: impl Iterator<Item = Result<V>> + 'static) -> V {
-        V::Stream(Rc::new(RefCell::new(Some(Box::new(it)))))
+    fn stream(it: impl Iterator<Item = Result<V>> + Send + 'static) -> V {
+        V::Stream(
+            std::thread::current().id(),
+            Arc::new(Mutex::new(Some(Box::new(it)))),
+        )
     }
     fn rows(self, p: usize) -> Result<Rows> {
         match self {
-            Self::Stream(it) => it
-                .borrow_mut()
+            Self::Stream(id, it) if id == std::thread::current().id() => it
+                .lock()
+                .map_err(|_| invalid(p))?
                 .take()
                 .ok_or_else(|| error("B2401", p, "Stream already consumed")),
             Self::List(v) => Ok(Box::new((0..v.len()).map(move |i| Ok(v[i].clone())))),
@@ -43,6 +47,7 @@ impl V {
     fn bytes(&self) -> usize {
         64 + match self {
             Self::Bytes(b) => b.len(),
+            Self::Fault(e) => e.message.len() + e.stages.len() * 4 + e.cleanup.len() * 32,
             Self::S(s) | Self::Raw(s) => s.len(),
             Self::P(path) => path.as_os_str().len(),
             Self::Object(fields) => fields.iter().map(|(k, v)| k.len() + v.bytes()).sum(),
@@ -190,13 +195,13 @@ struct Env {
     jump: Option<bool>,
     returned: Option<V>,
     depth: usize,
-    main_args: Option<Rc<Vec<Expr>>>,
+    main_args: Option<Arc<Vec<Expr>>>,
     status: i32,
 }
 pub fn program(b: &Block, source_stdin: bool, main_args: Vec<Expr>) -> Result<i32> {
     let mut env = Env {
         source_stdin,
-        main_args: Some(Rc::new(main_args)),
+        main_args: Some(Arc::new(main_args)),
         ..Env::default()
     };
     env.block(b)?;
@@ -289,7 +294,7 @@ impl Env {
                             if e.kind == "Cancelled" {
                                 return Err(e);
                             }
-                            self.vars.insert(n.clone(), V::Fault(Rc::new(e)));
+                            self.vars.insert(n.clone(), V::Fault(Arc::new(e)));
                             let result = self.block(handler);
                             self.vars.remove(n);
                             result?;
@@ -325,7 +330,7 @@ impl Env {
         let jump = self.jump.take();
         let returned = self.returned.take();
         for call in deferred.into_iter().rev() {
-            if let Err(err) = self.expr(call) {
+            if let Err(err) = process::cleanup(|| self.expr(call)) {
                 if let Err(first) = &mut outcome {
                     if first.cleanup.len() < 64 {
                         first.cleanup.push((err.code, err.at, err.status));
@@ -346,6 +351,7 @@ impl Env {
     }
     fn expr(&mut self, e: &Expr) -> Result<V> {
         let p = e.0;
+        process::check_worker(p)?;
         Ok(match &e.1 {
             Named(..) | Spread(_) => return Err(invalid(p)),
             Nil => V::Null,
@@ -409,7 +415,7 @@ impl Env {
                 }
             }
             Module(body, _) => Env::default().block(body)?,
-            Lambda(f) => V::Closure(f.clone(), Rc::new(self.vars.clone())),
+            Lambda(f) => V::Closure(f.clone(), Arc::new(self.vars.clone())),
             Match(subject, arms) => {
                 let v = self.expr(subject)?;
                 let mut selected = None;
@@ -547,7 +553,13 @@ impl Env {
         if matches!(name, "run" | "cmd" | "capture") {
             return self.process(p, name, a);
         }
+        if name == "parallel_map" {
+            return self.parallel(p, a);
+        }
         if name == "read_stdin" {
+            if process::worker() {
+                return Err(error("B2401", p, "Parallel tasks cannot read shared stdin"));
+            }
             if self.source_stdin {
                 return Err(error(
                     "B2201",
@@ -608,7 +620,7 @@ impl Env {
                         .to_owned(),
                 )
             }
-            "fs.plan_mkdir" => V::Plan(Rc::new(plan::Directory::preview(input.path(p)?, p)?)),
+            "fs.plan_mkdir" => V::Plan(Arc::new(plan::Directory::preview(input.path(p)?, p)?)),
             "apply" => {
                 let V::Plan(plan) = input else {
                     return Err(invalid(p));
@@ -621,11 +633,23 @@ impl Env {
                 .ok()
                 .map(V::S)
                 .unwrap_or(V::Null),
-            "read_text" => V::S(read(
-                std::fs::File::open(input.path(p)?).map_err(|e| ioerr(p, e))?,
-                LIMIT,
-                p,
-            )?),
+            "read_text" => {
+                use std::os::unix::fs::OpenOptionsExt;
+                let mut options = std::fs::OpenOptions::new();
+                options.read(true);
+                if process::worker() {
+                    options.custom_flags(libc::O_NONBLOCK);
+                }
+                let file = options.open(input.path(p)?).map_err(|e| ioerr(p, e))?;
+                if process::worker() && !file.metadata().map_err(|e| ioerr(p, e))?.is_file() {
+                    return Err(error(
+                        "B2201",
+                        p,
+                        "Parallel read_text requires a regular file",
+                    ));
+                }
+                V::S(read(file, LIMIT, p)?)
+            }
             "files" => files(input.path(p)?, p)?,
             "print" | "warn" => {
                 let s = input.text(p)?;
@@ -822,3 +846,6 @@ fn table(rows: Rows, p: usize) -> Result<()> {
     }
     Ok(())
 }
+
+#[path = "parallel.rs"]
+mod parallel;

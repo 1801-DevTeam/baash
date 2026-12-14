@@ -12,7 +12,7 @@ pub fn program(block: &Block) -> Result<()> {
     if let Some(main) = cli::entry(block) {
         for stmt in block {
             match stmt {
-                Main(f) if std::rc::Rc::ptr_eq(f, main) => (),
+                Main(f) if std::sync::Arc::ptr_eq(f, main) => (),
                 Test(..) => (),
                 Bind(_, _, false, _, expr)
                     if matches!(expr.1, Lambda(_) | Module(..)) || parse::literal(expr) =>
@@ -567,6 +567,61 @@ impl Env {
             )
         };
         Ok(match (name, &args[1..]) {
+            ("parallel_map", options) => {
+                let List(item) = &t else {
+                    return Err(wrong(p, "parallel_map needs a List"));
+                };
+                let mut limit_seen = false;
+                let mut output = None;
+                let mut collect = false;
+                for Expr(pos, opt) in options {
+                    let Named(key, value) = opt else {
+                        return Err(bad());
+                    };
+                    match key.as_str() {
+                        "limit" if !limit_seen => {
+                            expect(*pos, &Int, &self.expr(value)?)?;
+                            if matches!(value.1,Number(n,_) if !(1..=32).contains(&n)) {
+                                return Err(wrong(*pos, "Expected limit from 1 to 32"));
+                            }
+                            limit_seen = true;
+                        }
+                        "do" if output.is_none() => {
+                            let Function(params, ret) = self.expr(value)? else {
+                                return Err(bad());
+                            };
+                            if params.len() != 1 {
+                                return Err(bad());
+                            }
+                            expect(*pos, &params[0], item)?;
+                            if !materialized(&ret) || !materialized(item) {
+                                return Err(wrong(
+                                    *pos,
+                                    "Parallel inputs and results must be materialized data",
+                                ));
+                            }
+                            output = Some(ret);
+                        }
+                        "on_error" if !collect && matches!(&value.1,Text(s) if s=="collect") => {
+                            collect = true
+                        }
+                        _ => return Err(wrong(*pos, "Unknown or repeated parallel_map option")),
+                    }
+                }
+                let ret = output.ok_or_else(bad)?;
+                if !limit_seen {
+                    return Err(wrong(p, "Expected limit from 1 to 32"));
+                }
+                if collect {
+                    List(Box::new(Record(vec![
+                        ("ok".into(), Bool),
+                        ("value".into(), Optional(ret)),
+                        ("error".into(), Optional(Box::new(Fault))),
+                    ])))
+                } else {
+                    List(ret)
+                }
+            }
             ("print" | "warn", []) if scalar(&t) => Unit,
             ("assert", []) if t == Bool => Unit,
             ("assert_eq", [other]) if comparable(&t) => {
@@ -670,5 +725,14 @@ impl Env {
             }
             _ => return Err(bad()),
         })
+    }
+}
+
+fn materialized(t: &Ty) -> bool {
+    match t {
+        List(t) | Optional(t) => materialized(t),
+        Record(fields) => fields.iter().all(|(_, t)| materialized(t)),
+        Stream(_) | Function(..) | DirectoryPlan | Process => false,
+        _ => true,
     }
 }

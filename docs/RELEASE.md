@@ -508,3 +508,20 @@ kept the full suite reachable at 49.62 ms with Ubuntu libraries and
 cancel to visible Z was 0.593 and 0.616 ms, p99 0.884 and 0.767 ms.
 No native Arch, separate Linux kernel or remote SSH claim follows from
 these local WSL measurements.
+
+### Bounded Script batches
+
+Private bbd33360 plus L13. Run
+`python3 -B interactive/test_process.py "$bin" -k batch` and the
+[ordered cwd example](SCRIPT.md#run-independent-checks-with-a-ceiling).
+All 12 process and 20 language tests passed with Ubuntu and Arch
+libraries on WSL. The 60-command fixture recorded 120 locked start and
+finish events. Peak concurrency was four at limit four, final count zero.
+Results matched the input sequence despite unequal completion times.
+
+A failed task returned status 17, stopped its sleeping sibling and left
+the third task unstarted. Sending SIGINT to BAASH with two tasks active
+returned 130. In both tests all started defers ran and all recorded child
+PIDs had disappeared by return. A separate batch collected an I/O failure
+between two successes. Zero, excessive and repeated limits, nested batches,
+shared stdin and a named pipe produced diagnostics.

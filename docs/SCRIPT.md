@@ -469,16 +469,33 @@ Preview belongs to an action that can describe its effects. Arbitrary external t
 
 ### Run independent checks with a ceiling
 
+Run from a directory containing engine. Each command receives its own cwd.
+
 ```text
-let projects = [path("api"), path("web"), path("worker")]
-let results = parallel_map(projects, limit: 2, do: dir => {
-    let out = capture("git", "status", "--short", cwd: dir, timeout: 15s)
-    return {project: dir, clean: out.stdout.length == 0}
-})
-table(results)
+let projects = [path("."), path("./engine")]
+fn check_project(dir: Path) -> String {
+    let output = capture("pwd", cwd: dir, timeout: 2s)
+    return text.decode(output.stdout)
+}
+let results = parallel_map(projects, limit: 2, do: check_project)
+json.write(results)
 ```
 
-`parallel_map` runs at most two tasks here and returns results in input order. Tasks receive immutable inputs and separate working directories. On the first unexpected failure stop scheduling, cancel active work, wait for children and defers, then report completed, failed and cancelled items. An explicit `on_error: "collect"` instead returns tagged outcomes for all inputs. Ctrl-C always cancels the group. No task silently detaches.
+Supply a list, a limit of 1 through 32 and a typed one-argument function.
+Results preserve input order. Output written directly by workers can
+interleave. On failure BAASH stops dispatch, cancels remaining work and
+joins workers after their defers. The diagnostic identifies the failing
+item and counts completed and cancelled tasks, including unstarted ones.
+With `on_error: "collect"` each row contains ok, value and error. The
+last two fields are optional. Ctrl-C still cancels the group.
+
+Use materialized data. Each worker owns its streams. Nested batches,
+shared stdin and non-regular read_text inputs are unavailable in workers.
+External programs get closed stdin and separate process groups. Limit
+retained results to 64 MiB in total. Individual captures use their usual
+limits, so lower the concurrency for large responses. Cancellation is
+cooperative. Blocking filesystem calls and defers can delay it. Supply
+timeouts for external cleanup and avoid programs that detach themselves.
 
 ### Read an API response
 

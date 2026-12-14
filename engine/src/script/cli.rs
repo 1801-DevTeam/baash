@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Data-only CLI generation. No script evaluation for usage or completion.
 use super::*;
-use std::rc::Rc;
+use std::sync::Arc;
 
-pub fn entry(block: &Block) -> Option<&Rc<Routine>> {
+pub fn entry(block: &Block) -> Option<&Arc<Routine>> {
     block
         .iter()
         .find_map(|s| if let Main(f) = s { Some(f) } else { None })

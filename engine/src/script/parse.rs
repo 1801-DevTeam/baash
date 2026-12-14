@@ -54,7 +54,7 @@ fn parse(
     let tokens = tokenize(src)?;
     let origin = chain
         .last()
-        .map(|file| std::rc::Rc::new((file.to_string_lossy().into_owned(), src.to_owned())));
+        .map(|file| std::sync::Arc::new((file.to_string_lossy().into_owned(), src.to_owned())));
     let mut parser = Parser {
         origin,
         src,
@@ -378,7 +378,7 @@ impl<'s> Parser<'s> {
         }
         Ok(())
     }
-    fn routine(&mut self, pos: usize, main: bool) -> Result<std::rc::Rc<Routine>> {
+    fn routine(&mut self, pos: usize, main: bool) -> Result<std::sync::Arc<Routine>> {
         let mut lines = self.src[..pos]
             .lines()
             .rev()
@@ -430,7 +430,7 @@ impl<'s> Parser<'s> {
         }
         let result = if self.eat("->") { self.ty()? } else { Unit };
         let body = self.block(true)?;
-        Ok(std::rc::Rc::new(Routine {
+        Ok(std::sync::Arc::new(Routine {
             origin: self.origin.clone(),
             pos,
             params,
@@ -546,7 +546,7 @@ impl<'s> Parser<'s> {
                                 name.clone(),
                                 false,
                                 None,
-                                Expr(p, Module(std::rc::Rc::new(bindings), ty)),
+                                Expr(p, Module(std::sync::Arc::new(bindings), ty)),
                             );
                             if self
                                 .exports

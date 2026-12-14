@@ -17,7 +17,7 @@ use std::{
 };
 
 const LIMIT: usize = 64 * 1024 * 1024;
-type Origin = Option<std::rc::Rc<(String, String)>>;
+type Origin = Option<std::sync::Arc<(String, String)>>;
 type Result<T> = std::result::Result<T, Error>;
 const ERROR_KINDS: &[&str] = &[
     "NotFound",
@@ -212,8 +212,8 @@ enum Kind {
     Call(String, Vec<Expr>, Option<Ty>),
     If(Box<Expr>, Block, Block),
     Match(Box<Expr>, Vec<Arm>),
-    Lambda(std::rc::Rc<Routine>),
-    Module(std::rc::Rc<Block>, Ty),
+    Lambda(std::sync::Arc<Routine>),
+    Module(std::sync::Arc<Block>, Ty),
 }
 #[derive(Clone, Debug)]
 struct Routine {
@@ -260,7 +260,7 @@ enum Stmt {
     Throw(Expr),
     Defer(Expr),
     Return(usize, Option<Expr>),
-    Main(std::rc::Rc<Routine>),
+    Main(std::sync::Arc<Routine>),
     Test(usize, String, Block),
 }
 use Stmt::*;

@@ -42,7 +42,6 @@ struct Running {
     children: Vec<Child>,
     groups: bool,
     done: bool,
-    signal: libc::sighandler_t,
 }
 impl Drop for Running {
     fn drop(&mut self) {
@@ -61,9 +60,6 @@ impl Drop for Running {
             for child in &mut self.children {
                 let _ = child.wait();
             }
-        }
-        unsafe {
-            libc::signal(libc::SIGINT, self.signal);
         }
     }
 }
@@ -145,23 +141,21 @@ fn code(status: ExitStatus) -> i32 {
 pub(super) fn execute(stages: &[Stage], capture: bool, p: usize) -> Result<V> {
     let start = Instant::now();
     let deadline = stages.iter().filter_map(|s| s.timeout).min();
-    let groups = capture || unsafe { libc::isatty(0) } == 0;
-    INTERRUPTED.store(false, Ordering::Relaxed);
-    let signal =
-        unsafe { libc::signal(libc::SIGINT, interrupt as *const () as libc::sighandler_t) };
-    if signal == libc::SIG_ERR {
-        return Err(ioerr(p, io::Error::last_os_error()));
-    }
+    let groups = worker() || capture || unsafe { libc::isatty(0) } == 0;
+    let _guard = if worker() {
+        None
+    } else {
+        Some(InterruptGuard::new(p)?)
+    };
     let mut running = Running {
         children: vec![],
         groups,
         done: false,
-        signal,
     };
     let mut pipes = vec![];
     let mut previous = None;
     let check = || {
-        if INTERRUPTED.load(Ordering::Relaxed) {
+        if interrupted() {
             return Err(failure(p, None, 130, "Interrupted"));
         }
         if deadline.is_some_and(|d| start.elapsed() >= d) {
@@ -182,7 +176,7 @@ pub(super) fn execute(stages: &[Stage], capture: bool, p: usize) -> Result<V> {
         }
         if let Some(pipe) = previous.take() {
             cmd.stdin(Stdio::from(pipe));
-        } else if capture {
+        } else if capture || worker() {
             cmd.stdin(Stdio::null());
         }
         if capture || i + 1 < stages.len() {
@@ -319,4 +313,59 @@ pub(super) fn execute(stages: &[Stage], capture: bool, p: usize) -> Result<V> {
         ]);
     }
     Ok(V::Object(result.into()))
+}
+
+thread_local! {
+    static STOP: std::cell::OnceCell<std::sync::Arc<AtomicBool>> = const { std::cell::OnceCell::new() };
+    static CLEANUP: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+pub(super) fn set_worker(stop: std::sync::Arc<AtomicBool>) {
+    STOP.with(|slot| slot.set(stop).unwrap());
+}
+pub(super) fn worker() -> bool {
+    STOP.with(|slot| slot.get().is_some())
+}
+pub(super) fn cleanup<T>(f: impl FnOnce() -> T) -> T {
+    let before = CLEANUP.replace(true);
+    let result = f();
+    CLEANUP.set(before);
+    result
+}
+pub(super) fn interrupted() -> bool {
+    if worker() && CLEANUP.get() {
+        return false;
+    }
+    INTERRUPTED.load(Ordering::Relaxed)
+        || STOP.with(|slot| slot.get().is_some_and(|s| s.load(Ordering::Acquire)))
+}
+pub(super) fn check_worker(p: usize) -> Result<()> {
+    if worker() && interrupted() {
+        Err(failure(p, None, 130, "Interrupted"))
+    } else {
+        Ok(())
+    }
+}
+// Only the calling thread changes the process-wide handler. Batch workers
+// observe the signal and their shared stop flag without resetting either.
+pub(super) struct InterruptGuard(libc::sighandler_t);
+impl InterruptGuard {
+    pub fn new(p: usize) -> Result<Self> {
+        INTERRUPTED.store(false, Ordering::Relaxed);
+        let old =
+            unsafe { libc::signal(libc::SIGINT, interrupt as *const () as libc::sighandler_t) };
+        if old == libc::SIG_ERR {
+            return Err(ioerr(p, io::Error::last_os_error()));
+        }
+        Ok(Self(old))
+    }
+}
+impl Drop for InterruptGuard {
+    fn drop(&mut self) {
+        unsafe {
+            libc::signal(libc::SIGINT, self.0);
+        }
+    }
+}
+pub(super) fn cancelled(p: usize) -> Error {
+    failure(p, None, 130, "Interrupted")
 }

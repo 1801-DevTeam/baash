@@ -21,7 +21,7 @@ A checked box describes a capability in the baseline or a verified development b
 
 ## Delivery order
 
-**Current work** · B and [D](RELEASE.md#native-tests-and-formatting) have working report demonstrations. A has a tested resize fix, deadlines and page-cache measurements. The mounted-directory regression is fixed. Native platform and SSH coverage remain open. C has worktree selection, scoped recall, timeline statistics and stage navigation. Runtime, configuration and container evidence remains open. See the quality section for distribution gates.
+**Current work** · B and [D](RELEASE.md#native-tests-and-formatting) have working report demonstrations. F supports bounded parallel jobs. A has a tested resize fix, deadlines and page-cache measurements. The mounted-directory regression is fixed. Native platform and SSH coverage remain open. C has worktree selection, scoped recall, timeline statistics and stage navigation. Runtime, configuration and container evidence remains open. See the quality section for distribution gates.
 
 | Checkpoint | Prerequisite | Demonstration and minimum scope |
 |---|---|---|
@@ -133,7 +133,7 @@ The following batches give every remaining item a place. A checkpoint above can 
 - [x] **L10** Add exhaustive pattern matching with record destructuring and guards. Diagnose uncovered cases and support a fallback for open-ended external values.
 - [x] **L11** Resolve modules relative to the importing file. Support explicit exports, cycle diagnostics and pure imports. Test identical behavior from another working directory.
 - [x] **L12** Provide a native test runner, assertions, temporary fixtures, a formatter and check mode. Run without external services and verify failure locations, CI statuses and formatting idempotence.
-- [ ] **L13** Bound parallel tasks, preserve requested ordering and propagate interruption. Join children and verify cleanup, partial failures and maximum concurrency under load.
+- [x] **L13** [Bound parallel tasks](RELEASE.md#bounded-script-batches), preserve requested ordering and propagate interruption. Join children and verify cleanup, partial failures and maximum concurrency under load.
 - [ ] **L14** Implement package manifests, exact lockfiles, integrity verification and offline execution. Reject unresolved packages without surprise downloads. Test reproducibility on a clean cache populated from an approved bundle.
 - [ ] **L15** Complete typed CSV, line-delimited JSON, time, paths and opt-in HTTP helpers. Require explicit timeouts and response limits. Test against local fixtures, malformed records and unavailable services.
 - [ ] **L16** Version the language and standard library separately from the shell. Keep old examples as compatibility fixtures, document migration and ship editor diagnostics, hover help and format integration.

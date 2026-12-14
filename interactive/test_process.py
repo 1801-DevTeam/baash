@@ -154,6 +154,125 @@ try {{ capture("sh", "-c", "echo $$ >pid; exec sleep 15", timeout: {timeout}) }}
                     with self.assertRaises(ProcessLookupError):
                         os.kill(child, 0)
 
+    def test_batch_load(self):
+        (self.root / "count.py").write_text("""import fcntl, sys, time
+def record(delta):
+    with open("active", "a+") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        f.seek(0)
+        values = [int(n) for n in f]
+        f.write(str((values[-1] if values else 0)+delta)+"\\n")
+record(1)
+time.sleep(0.01 if int(sys.argv[1])%3 else 0.06)
+record(-1)
+print(sys.argv[1], end="")
+""")
+        jobs = [str(n) for n in range(60)]
+        src = """fn worker(n: String) -> String {
+    let output = capture("python3","count.py",n,timeout: 2s)
+    return text.decode(output.stdout)
+}
+let values = parallel_map(JOBS,limit: 4,do: worker)
+json.write(values)""".replace("JOBS", json.dumps(jobs))
+        self.script(src, mode="check")
+        self.assertFalse((self.root / "active").exists())
+        self.assertEqual(json.loads(self.script(src)), jobs)
+        counts = list(map(int, (self.root / "active").read_text().splitlines()))
+        self.assertEqual(
+            (len(counts), min(counts), max(counts), counts[-1]), (120, 0, 4, 0)
+        )
+
+    def test_batch_collect(self):
+        src = """fn read(name: String) -> String {
+    return read_text(name)
+}
+let r = parallel_map(["a","missing","b"],limit: 2,do: read,on_error: "collect")
+for row in r {
+    print(row.ok)
+    print(row.value ?? "none")
+    print(row.error?.code ?? "-")
+}"""
+        (self.root / "a").write_text("first")
+        (self.root / "b").write_text("last")
+        self.assertEqual(
+            self.script(src), b"true\nfirst\n-\nfalse\nnone\nB2201\ntrue\nlast\n-\n"
+        )
+        for bad in ["limit: 0", "limit: 33", "limit: 1,limit: 2", 'on_error: "ignore"']:
+            self.script(src.replace("limit: 2", bad), status=2)
+        self.script(src.replace('["a","missing","b"]', "[1]"), status=2)
+        self.script(src.replace("limit: 2", "limit: 2-2"), status=1)
+        self.assertEqual(
+            self.script("""let result=parallel_map([3,1,2],limit:2,
+            do: fn(n:Int) -> Int { return n+1 })
+json.write(result)"""),
+            b"[4,2,3]\n",
+        )
+
+    def test_batch_sources(self):
+        os.mkfifo(self.root / "fifo")
+        src = """fn worker(name: String) -> String { return OP }
+let values = parallel_map(["fifo"], limit: 1, do: worker)
+json.write(values)"""
+        for op, message in [
+            ("read_text(name)", b"regular file"),
+            ("read_stdin()", b"shared stdin"),
+        ]:
+            self.assertIn(message, self.script(src.replace("OP", op), status=1))
+        self.assertIn(
+            b"Nested",
+            self.script(
+                src.replace(
+                    "OP",
+                    "parallel_map([name],limit:1,do: fn(x:String) -> String { return x })[0]",
+                ),
+                status=1,
+            ),
+        )
+
+    def test_batch_stop(self):
+        for interrupt in (False, True):
+            with self.subTest(interrupt=interrupt):
+                folder = self.root / str(interrupt)
+                folder.mkdir()
+                self.job.write_text("""fn worker(name: String) -> String {
+    defer run("touch", name)
+    if name == "fail" {
+        run("sh","-c","while ! test -s one.pid; do sleep .01; done; exit 17",timeout: 2s)
+    }
+    run("sh","-c",'echo $$ > "$1.pid"; exec sleep 15',"job",name)
+    return name
+}
+let x=parallel_map(["one","SECOND","later"],limit: 2,do: worker)
+json.write(x)""".replace("SECOND", "two" if interrupt else "fail"))
+                with subprocess.Popen(
+                    [test_script.SHELL, "--script", "run", self.job],
+                    cwd=folder,
+                    env=self.env,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                ) as proc:
+                    active = ["one", "two"] if interrupt else ["one"]
+                    if interrupt:
+                        deadline = time.monotonic() + 2
+                        while time.monotonic() < deadline and not all(
+                            f.exists() and f.stat().st_size
+                            for f in [folder / (n + ".pid") for n in active]
+                        ):
+                            time.sleep(0.005)
+                        proc.send_signal(signal.SIGINT)
+                    out, err = proc.communicate(timeout=3)
+                self.assertEqual(proc.returncode, 130 if interrupt else 17, err)
+                self.assertEqual(out, b"")
+                self.assertIn(b"3 cancelled" if interrupt else b"2 cancelled", err)
+                self.assertFalse((folder / "later").exists())
+                for name in active:
+                    self.assertTrue((folder / name).exists())
+                    pid = int((folder / (name + ".pid")).read_text())
+                    with self.assertRaises(ProcessLookupError):
+                        os.kill(pid, 0)
+                if not interrupt:
+                    self.assertTrue((folder / "fail").exists())
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
