@@ -241,7 +241,7 @@ x86-64 archive and checksum using the local Cargo cache and Python 3.11+.
 
 ## Release evidence and source
 
-See the [plan](docs/PLAN.md) and [test results and limitations](docs/RELEASE.md).
+See the [master plan](docs/PLAN.md), [proposed BAASH Script language](docs/SCRIPT.md) and [test results and limitations](docs/RELEASE.md).
 The [native editor](baash.c), [Readline menu](lib/readline/baash-menu.h)
 and [Rust engine](engine/src/lib.rs) work together through a small C interface.
 

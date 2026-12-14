@@ -1,50 +1,172 @@
-# BAASH development plan
+# BAASH master plan
 
-The first target is a private Linux x86-64 build for Ubuntu and WSL.
-Keep Bash syntax and startup compatibility. Use the existing parser,
-Readline and a Rust engine in one executable. Keep saved history opt-in.
+**One backlog for BAASH Shell, Core, Script, extensions and distribution.**
+Baseline · 14 December 2026 · Private Ubuntu WSL x86-64 candidate [1.0.0-rc.2](https://github.com/Fibonoir/baash/tree/467b427b) · [Verification](RELEASE.md) · [Script design](SCRIPT.md) · [Extension API](EXTENSIONS.md)
 
-## Delivered through RC1
+> **Product test** — Can someone finish a real job with fewer steps, understand what will run and recover when it fails? If a feature makes an ordinary command harder to trust, keep it out of the default path.
 
-- Local Rust engine, TOML configuration, diagnostics and private sessions.
-- Editing, contextual hints, completion, search and opt-in SQLite history.
-- Project commands, snippets, argument navigation and pipeline codes.
-- Declarative user extensions, events, a disposable demo and private packaging.
+## How to read this plan
 
-## RC2 · Brand and project workflow
+A checked box describes a specific capability present in the baseline. Its limits matter. Open boxes describe proposed work and its acceptance test. Only check a new box after recording the build, a reproducible example, a failure case and evidence in the release notes. Split partial work into separate rows. Keep this file as the sole progress tracker.
 
-- Ship the approved Ember Hook and Mini artwork in the executable. Support
-  custom art, palette selection, opt-in greetings, classic and plain modes.
-- Discover recent Laravel test targets from nested folders, rank using
-  project outcomes and identify additional framework tools.
-- Insert for review, explain supported flags, show simple pipeline stages,
-  refresh cross-session project results and identify stale test paths.
-- Share discovery and ranking through API 1 and a stock Bash adapter.
-- Verify with isolated PTYs, a PHP fixture, tmux and stock Bash comparisons.
+| Start with a job | What success looks like | Where to look |
+|---|---|---|
+| A developer edits a test in a monorepo | Find the right command from a nested directory, see why it ranked first, edit it and recall the result in another terminal. | [Projects](#projects-and-prediction) · [History](#history-and-recovery) |
+| An operator has several sessions open | Identify the target, inspect a failed stage, preview a supported change and cancel without losing a draft. | [Context](#context-and-appearance) · [Pipelines](#pipelines-and-operations) |
+| A script author replaces a fragile report | Filter real records, preserve spaces in paths, get JSON for CI and a useful error when an input field changes. | [Script](#baash-script) · [Language reference](SCRIPT.md) |
+| A new user inherits a shell setup | Start with familiar keys, discover a shortcut and turn enhancements off without editing a profile. | [Editing](#editing-and-completion) · [Release](#quality-and-distribution) |
+| A team uses different shells | Share project choices and tested runbooks without forcing everyone to change login shells. | [Core](#core-and-responsiveness) · [Extensions](#extensions-and-team-workflows) |
 
-## Next milestones
+## Delivery order
 
-1. **Compatibility and responsiveness.** Reproduce the resize cancellation
-   race. Cover Arch Linux, SSH, locales, long lines and mounted repositories.
-   Benchmark project timing, cold startup with config and history, and
-   measure idle load. Keep ordinary redisplay free of filesystem scans.
-2. **Project intelligence.** Add change awareness beyond file timestamps,
-   linked worktrees, project isolation inside monorepos, live history
-   refresh outside the project views and stale-command handling beyond
-   Laravel tests. Bound and cancel slow scans outside the input loop.
-3. **Editor and universal engine.** Add structural argument and pipeline
-   editing, more offline flag documentation and project-aware snippet
-   fields. Separate a reusable core and test adapters against shared
-   fixtures before adding Zsh, Fish and PowerShell integrations.
-4. **Extension and language design.** Define versioned event subscriptions,
-   richer widgets and a compatibility specification for optional structured
-   scripting. Preserve normal Bash semantics. Language changes and optional
-   AI remain separate decisions.
+These are proposed checkpoints, independent of dates and version numbers. The **next** work is A and B in parallel. The language can prove its value while compatibility work continues. Each checkpoint closes on the demonstration below. Later items in the same section can ship separately.
 
-## Performance targets and release policy
+| Checkpoint | Prerequisite | Demonstration and minimum scope |
+|---|---|---|
+| A · Trust the prompt | RC2 | E03, C02–03, Q02–03. Interrupt a slow search while resizing a terminal. The cursor, draft and next key survive on Ubuntu and Arch. |
+| B · First useful script | RC2 | L01–06. Run the [file report](SCRIPT.md#one-report-three-ways) on fixtures and JSON. Recover a readable field error. Run the Bash comparison unchanged. |
+| C · Daily project use | A | P03–05, H03–04, E04, O02. Change one test in a worktree, recall the result from a second shell, rename the file, catch the stale path and inspect a failure. |
+| D · Reliable automation | B | L07–12, O04. Pass filenames to real tools, detect a failed middle stage, preview a supported operation, test a module and run the same report in CI. |
+| E · Shared engine | C | C04–06, X02–03. Feed identical project fixtures through native BAASH, stock Bash and Zsh. Compare ranked choices and preserve the caller's draft. |
+| F · Reusable scripts | D | L13–16. Cancel a bounded batch, verify cleanup, reproduce a locked offline run and check an older script against the next runtime. |
+| G · Wider distribution | Evidence for the features included | Q04–08. Install alongside Bash on clean machines, verify offline behavior and roll back. Publish only after explicit authorization. |
 
-Target clean startup below 10 ms, typical key echo below 0.5 ms, p99 below
-2 ms, memory below 20 MiB and a 100,000-entry lookup below 10 ms.
-Measure against stock Bash from the same upstream revision. Preserve a
-verified rollback binary. Keep the repository private until authorized.
-Never replace system Bash or change the login shell in the installer.
+### Work beyond the minimum demonstrations
+
+The following batches give every remaining item a place. A checkpoint above can close while these follow-ups remain visible. Favor a frequent task with a measurable improvement over an extra setting.
+
+| Start after | Follow-up sequence | Evidence that justifies keeping it |
+|---|---|---|
+| A | E05–09, then U02–04 | Users can edit a long command without losing quoting and identify their active environment in monochrome. |
+| C | P06–08, H05–07, O03 and O05 | Search and snippets save steps on repeated work. Empty histories, private sessions and stale targets remain predictable. Verify H07 before enabling any new persistent learning. |
+| D | L17, after the file language stabilizes | A user always knows which grammar is active and can leave the mode without losing Bash state. |
+| E | C07, X04–06 | Compare adapter behavior and test a broken plugin, an offline rollback and a failed runbook step. |
+| Evidence of unmet need | R01–02 | Keep these experiments separate from core release requirements. |
+
+**Defaults throughout** — Preserve Bash grammar, job control, existing dotfiles and custom bindings. Keep the primary path local, with no mandatory service, network or history upload. Treat repository contents as data during discovery. Suggestions insert for review. Respect private sessions and stay usable without colors, special fonts or a mouse.
+
+## Editing and completion
+
+- [x] **E01** Highlight commands and offer ghost text. Accept a line with Right or Ctrl-F, a word with Alt-F, or ignore it. Keep the actual input separate.
+- [x] **E02** Filter Bash Tab candidates, undo an insertion, navigate or transpose words, preserve Vi bindings and custom shortcuts. Ctrl-X ? lists actions. Ctrl-X h explains a small set of flags offline.
+- [ ] **E03** Fix the resize and cancel race. Reflow before and after the resize signal, interrupt under tmux and verify no stale row, cursor jump or duplicate input. Ctrl-L is today's workaround.
+- [ ] **E04** Park a draft, run a separate lookup and restore the draft, cursor and selection. Support a session-local buffer stack and undo. Never persist parked drafts.
+- [ ] **E05** Select, move, duplicate or reorder a whole argument, jump across pipeline stages and cycle equivalent quoting. Preserve empty arguments and nested substitutions. Refuse ambiguous rewrites with a reason.
+- [ ] **E06** Expand long commands into a multiline editor. Match brackets, indent, support multiple selections and round-trip an external editor. Preserve heredoc delimiters and literal indentation. Cancel restores the original.
+- [ ] **E07** Group completions by flags, values, paths and subcommands. Rank within a group, show short descriptions, explain key bindings on demand and let each command override defaults. Preserve provider quoting.
+- [ ] **E08** Underline an invalid option or missing literal path, provide offline help and offer a correction for review. Leave dynamic expansions and paths on unavailable mounts unjudged.
+- [ ] **E09** Test wide and combining characters, pasted multiline text, narrow views, right prompts and optional mouse navigation. Keep an equivalent keyboard action and a readable monochrome fallback.
+
+## Projects and prediction
+
+- [x] **P01** Ctrl-X p discovers Git, Composer, Laravel, Pint, Sail, JS package scripts, Nuxt, Spring, Make, Cargo and Compose choices. Parent commands show their directory change.
+- [x] **P02** Rank by recent outcomes and suggest recent Laravel tests using timestamps. Ctrl-X a shows successful follow-ups to the previous command. Current scans are bounded and can mistake a fresh checkout for recent edits.
+- [ ] **P03** Resolve worktrees and the closest package in a monorepo. Show both repository and package roots. Keep sibling outcomes separate and fall back cleanly outside Git.
+- [ ] **P04** Recognize staged, unstaged, renamed and untracked tests. Discover available runners and scripts from metadata. Invalidate choices when configuration changes. Never source project files to discover actions.
+- [ ] **P05** Show one plain-language ranking reason per suggestion. Compare a clean checkout, a recent edit and a failing command. Suppress stale choices and offer a reset for learned rankings.
+- [ ] **P06** Rank short sequences and argument suggestions by project, directory, branch, recency, frequency and outcome. Compare top-three results with simple recency on fixed histories. Exclude private and rejected inputs.
+- [ ] **P07** Repeat targeted test discovery for JS, Rust and JVM projects using real fixtures. Permit team overrides after explicit review. Fall back to the full test suite when target mapping is uncertain.
+- [ ] **P08** Offer directory back and forward, a searchable directory stack and project bookmarks. Skip missing paths visibly and preserve the current directory when navigation fails.
+
+## History and recovery
+
+- [x] **H01** Ctrl-R searches recent commands. Ctrl-X d scopes to a directory. Opt-in plaintext SQLite stores eligible commands with context, session, time, duration and outcomes. Retention and private mode are configurable.
+- [x] **H02** Ctrl-X j and `--timeline` show project results. Reopening the view reads saved results from other sessions and flags missing simple Artisan test paths.
+- [ ] **H03** Switch between session, directory, package, project and global search without losing the query. Refresh across terminals without moving the selection. Handle concurrent writers and report skipped saves.
+- [ ] **H04** Show last success, failure count, typical and mean duration, branch, changed runtime and relevant configuration. Warn on stale directories, scripts, tests and containers. Mark unavailable facts unknown.
+- [ ] **H05** Add local search by command structure, flag, outcome, duration and date. Show the matched terms, support targeted removal and export, and explain which Bash and BAASH stores remain.
+- [ ] **H06** Offer recurring command patterns as snippets only after review. Let the user name an abbreviation, dismiss it permanently, fill named fields from the project and undo expansion in one step. Avoid learning sensitive values.
+- [ ] **H07** Verify exclusion and retention across search, events, snippets, suggestions, exports and caches. A private session leaves no new BAASH records. Explain the limits of filtering and third-party tools.
+
+## Context and appearance
+
+- [x] **U01** Compact Ember prompt on recognized defaults, branch and exit status, approved Hook and Mini ram, custom art, optional Fastfetch, theme choices, classic prompt, `NO_COLOR` and `--plain`. Honor custom PS1.
+- [ ] **U02** Offer clear text indicators for local, SSH, container, virtual environment, branch and linked worktree. Show provenance for each. Let users explicitly label staging or production. Never imply an unknown environment is safe.
+- [ ] **U03** Configure context-specific prompt sections, actions and suggestion sources. Resolve conflicts predictably, show the effective settings and avoid remote installation. Test colorless screens and nested sessions.
+- [ ] **U04** Add an optional first-run tour and a settings preview. Let a beginner undo one setting, disable styling or leave all enhancements without rewriting shell startup files.
+
+## Pipelines and operations
+
+- [x] **O01** Ctrl-X i reports the last command's duration and up to 64 pipeline statuses. Simple stages have names and hints. Complex commands retain numeric results.
+- [ ] **O02** Correlate stage spans with actual statuses across groups, substitutions, aliases and functions. Show final status separately and explain `pipefail`, no matches and interrupted stages. Mark unknown mappings explicitly.
+- [ ] **O03** Add explicit inspection for supplied JSON, CSV and log samples, with bounded row and byte counts. Offer optional stage timing and byte measurements. Never replay a previous command just to populate a preview.
+- [ ] **O04** Preview only actions whose adapter can describe exact targets and effects. Label unsupported commands, show the active environment and require an explicit apply choice. Recheck changed targets before applying.
+- [ ] **O05** Offer explainable, dismissible pre-submit warnings for likely mistakes and sensitive input. Explain common errors after execution. Keep the original draft and require review of suggested edits. Never silently rerun or elevate.
+
+## Core and responsiveness
+
+- [x] **C01** Embed Rust through a C interface, cache ordinary suggestions and share ranked project choices through `--project-json`, `--project0` and the insert-only stock Bash picker.
+- [ ] **C02** Move slow project and Git reads off the input path. Attach a generation to each request, cancel on directory or buffer change and discard late results. A slow mount must leave ordinary typing usable.
+- [ ] **C03** Bound history, documentation, indexing and completion work. Preserve shell-dependent completion behavior on the shell thread. Provide deadlines, cache invalidation, backpressure and graceful fallback when workers exit.
+- [ ] **C04** Extract a versioned Rust library with explicit inputs for context, history, completion and ranking. Publish fixture schemas, cancellation rules and a compatibility policy. No caller should need to link Bash.
+- [ ] **C05** Extend stock Bash and add Zsh. Test identical choices, quoting, cancellation, input restoration and explicit capability discovery. Keep a reduced widget mode where native hooks are unavailable.
+- [ ] **C06** Publish a conformance suite for adapters including missing fields, unknown API versions, unusual paths and private mode. Freeze the shared behavior before adding further adapters.
+- [ ] **C07** Add Fish and PowerShell adapters with native quoting and keyboard conventions. Never insert Bash-only syntax into a different shell. Document unsupported features per adapter.
+
+## Extensions and team workflows
+
+- [x] **X01** Local TOML commands and snippets support markers, one editable placeholder and lifecycle conditions. Ctrl-X v displays recent events. API 1 currently supplies choices only.
+- [ ] **X02** Specify versioned subscriptions for shell start and exit, buffer change, cursor movement, submit, command start and finish, directory change, pipeline and job finish, prompt render and completion request. Define ordering, cancellation, redaction and reentrancy.
+- [ ] **X03** Allow local widgets for shortcuts, documentation, highlighting, completion, project discovery, suggestions and prompt sections. Test conflict resolution, timeouts and disabling a faulty extension without losing the session.
+- [ ] **X04** Support package inspection, local install, pinning, update review, removal and offline restore. Start with Git and Laravel samples. Exercise Docker, Nuxt and PostgreSQL integrations without launching services during discovery.
+- [ ] **X05** Share typed, parameterized runbooks with explicit working directories, environment requirements and per-step outcomes. Show the planned arguments, stop on a failed prerequisite and expose a deliberate retry.
+- [ ] **X06** Evaluate capability-limited WebAssembly for third-party code and keep native extensions explicitly trusted. Document permissions, resource limits, failure isolation and what a shell callback can access.
+
+## BAASH Script
+
+**Proposed language. RC2 executes Bash only.** [Read the language design](SCRIPT.md) for examples, semantics and the reasons behind each choice. This section owns all eleven original language capabilities and their supporting tools.
+
+- [ ] **L01** Select modern mode explicitly before parsing. Check the entire source and imports without running top-level code. Prove ordinary Bash files, `let`, aliases, startup, byte pipes and `-c` keep their meaning.
+- [ ] **L02** Implement lexical bindings, typed variables, inference, records, lists, nullable fields, interpolation, control flow and unit literals. Reject implicit string arithmetic, shadowing mistakes and unit mismatches with source positions.
+- [ ] **L03** Round-trip native JSON including null and nested arrays. Decode to named records with row and field errors. Distinguish invalid JSON from invalid data and refuse silent precision loss.
+- [ ] **L04** Stream records through filtering, projection and bounded consumption. Sort stably with explicit memory limits. Match output for in-memory rows, JSON and a filesystem fixture with spaces and Unicode.
+- [ ] **L05** Deliver source diagnostics with codes, spans, expected and actual types, one useful repair and offline explanations. Verify terminal, plain text and machine-readable output against fixtures.
+- [ ] **L06** Ship the minimal file, path, input and rendering functions for the first report. Test empty input, an inaccessible path, a malformed row and large data. Keep diagnostics off stdout.
+- [ ] **L07** Pass argument vectors to external tools, stream bytes and capture bounded output. Preserve empty arguments, newlines and tool exit codes. Test a failed middle stage, stderr pressure, timeout and Ctrl-C.
+- [ ] **L08** Implement native error propagation, typed recovery, explicit accepted statuses and scoped cleanup. Handle a missing program, no match and a real I/O error differently.
+- [ ] **L09** Implement first-class functions and closures, explicit parameters, return types and documentation. Generate CLI flags, usage and completion from a single entry signature with no code execution for help.
+- [ ] **L10** Add exhaustive pattern matching with record destructuring and guards. Diagnose uncovered cases and support a fallback for open-ended external values.
+- [ ] **L11** Resolve modules relative to the importing file. Support explicit exports, cycle diagnostics and pure imports. Test identical behavior from another working directory.
+- [ ] **L12** Provide a native test runner, assertions, temporary fixtures, a formatter and check mode. Run without external services and verify failure locations, CI statuses and formatting idempotence.
+- [ ] **L13** Bound parallel tasks, preserve requested ordering and propagate interruption. Join children and verify cleanup, partial failures and maximum concurrency under load.
+- [ ] **L14** Implement package manifests, exact lockfiles, integrity verification and offline execution. Reject unresolved packages without surprise downloads. Test reproducibility on a clean cache populated from an approved bundle.
+- [ ] **L15** Complete typed CSV, line-delimited JSON, time, paths and opt-in HTTP helpers. Require explicit timeouts and response limits. Test against local fixtures, malformed records and unavailable services.
+- [ ] **L16** Version the language and standard library separately from the shell. Keep old examples as compatibility fixtures, document migration and ship editor diagnostics, hover help and format integration.
+- [ ] **L17** Explore a dedicated interactive Script prompt with an unmistakable mode indicator, independent history and a one-step exit. Require the same semantics as script files. Keep ordinary BAASH input in Bash mode.
+
+## Quality and distribution
+
+- [x] **Q01** Record Ubuntu WSL x86-64 results, 60 project tests, tmux checks and 86 upstream group comparisons with known shared differences. Preserve the private archive, checksum, demo, rollback and installation alongside Bash.
+- [ ] **Q02** Extend terminal coverage to Arch, plain Linux, SSH, tmux, Vi and Emacs, UTF-8 and C locales, tiny windows, long pasted lines and slow mounted directories. Record reproducible fixtures and remaining differences.
+- [ ] **Q03** Measure the performance budget below, including cold and warm runs with real configuration, large repositories and saved history. Repeat across ten idle sessions and report memory per shell and shared workers separately.
+- [ ] **Q04** Compare every candidate with its matching upstream Bash build. Explain each new failure, preserve job control and signals and repeat compatibility tests with Script enabled in the build. Include real Laravel and JS projects.
+- [ ] **Q05** Test a clean install, upgrade, rollback and uninstall on supported distributions. State architecture and library requirements. Confirm existing profiles, history and system Bash survive. Validate source and binary archives include current documentation and licenses.
+- [ ] **Q06** Give a developer, an operator and a newcomer the jobs at the top without coaching. Record completion, wrong-target attempts, time to recover and unexpected side effects against their existing shell. Revise any flow that makes errors harder to detect.
+- [ ] **Q07** Compare equivalent startup and editing workflows with Bash, Bash plus ble.sh, Zsh, Fish and Nushell. Include configuration, fixtures and raw results. Avoid speed claims across unequal workloads.
+- [ ] **Q08** Prepare complete open-source distribution, attribution, contribution guide, supported versions and upstream patch policy. Keep the repository private until explicitly cleared for publication.
+
+| Proposed performance budget | Measurement |
+|---|---|
+| Clean startup under 10 ms, configured under 30 ms | Median to first usable prompt on a named reference host. Separate user startup costs. |
+| Key echo median under 0.5 ms, p99 under 2 ms | PTY echo plus a separate full repaint measurement. Include unmatched history and a pending search. |
+| Cached completion p95 under 5 ms, 100k history lookup p95 under 10 ms | Begin with identical fixtures. Report cold misses separately. |
+| Idle RSS under 20 MiB and under 10 MiB extra over stock | Compare matching binaries. Track idle CPU over 60 seconds and investigate periodic wakeups. |
+
+## Ideas to evaluate separately
+
+- [ ] **R01** Compare an optional local natural-language command draft with plain search. Require explicit invocation, understandable edits and no automatic execution. Keep remote providers off unless separately configured. Reject the feature if ordinary offline use suffers.
+- [ ] **R02** Prototype richer keyboard overlays for large result sets only if the existing menu fails the navigation task. Test accessibility and cancellation before making a default choice.
+
+**Out of scope** — Universal filesystem undo, silent remote installs, automatic privilege escalation, automatic execution of suggestions, AI on every key, replacing Readline wholesale and building a terminal emulator. Restoring an edit cannot undo an operation on a machine.
+
+## What other shells teach us
+
+The links describe the existing tools. The application to BAASH is a design recommendation.
+
+| Reference | Useful behavior | BAASH decision |
+|---|---|---|
+| [Fish suggestions](https://fishshell.com/docs/current/interactive) · [abbreviations](https://fishshell.com/docs/current/cmds/abbr.html) · [directory history](https://fishshell.com/docs/current/cmds/prevd.html) | Accept part of a suggestion, expand a visible abbreviation at a useful cursor position and revisit directories. | Keep E01. Bring the same reversible interaction to H06 and P08. |
+| [Zsh completion](https://zsh.sourceforge.io/Doc/Release/Completion-System.html) · [line editor](https://zsh.sourceforge.io/Doc/Release/Zsh-Line-Editor.html) | Contextual groups make choices manageable. A buffer stack lets someone interrupt their own work. | E04 and E07 preserve the half-written command during a lookup. |
+| [PowerShell PSReadLine](https://learn.microsoft.com/en-us/powershell/module/psreadline/about/about_psreadline_functions) · [ShouldProcess](https://learn.microsoft.com/en-us/powershell/scripting/learn/deep-dives/everything-about-shouldprocess) | Discover help at the cursor. Participating operations can describe proposed changes. | E07 and O04 make help and preview available at the decision point, with explicit limits. |
+| [Nushell tables](https://www.nushell.sh/book/working_with_tables.html) · [pipelines](https://www.nushell.sh/book/pipelines.html) · [custom commands](https://www.nushell.sh/book/custom_commands.html) | Data stays structured through a pipeline. Command signatures can drive user help. | L04 and L09 remove column parsing and duplicate help text. Mark operations that consume a whole stream. |
+| [Elvish language](https://elv.sh/ref/language.html) · [Bash pipelines](https://www.gnu.org/software/bash/manual/html_node/Pipelines.html) | Byte and value flows have distinct behavior. Bash status depends on the pipeline and options. | O02 and L07 keep Bash behavior intact and make conversion explicit in Script. |
