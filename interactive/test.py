@@ -64,6 +64,7 @@ def session(*args, history=b'echo first\necho final value\n', width=80,
             os.execve(SHELL, [SHELL, '--noprofile', '--norc', *args, '-i'], env)
         try:
             term = Terminal(fd)
+            term.pid = pid
             term.send(until=PROMPT)
             yield term
         finally:
@@ -74,6 +75,17 @@ def session(*args, history=b'echo first\necho final value\n', width=80,
 
 
 class Tests(unittest.TestCase):
+    def test_tiny_paste(self):
+        for locale in ("C", "C.UTF-8"):
+            for mode in ("vi", "emacs"):
+                with self.subTest(locale=locale, mode=mode), session(
+                    width=15, LC_ALL=locale, inputrc=f"set editing-mode {mode}\n".encode()
+                ) as t:
+                    data = b"v=" + b"x" * 8192
+                    t.send(b"\x1b[200~" + data + b"\x1b[201~")
+                    t.submit()
+                    self.assertIn(b"8192\r\n", t.submit(b"echo ${#v}"))
+
     def test_identity(self):
         out = subprocess.check_output([SHELL, '--version'])
         self.assertIn(b'BAASH ', out)

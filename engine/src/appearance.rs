@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Prompt decoration is applied after Bash has already expanded PS1. No
 //! repository text goes back through the parser or a command substitution.
-use crate::{history::clean, project, settings};
+use crate::{history::clean, settings};
 use serde::Deserialize;
 use std::{
     env,
@@ -93,7 +93,7 @@ impl Appearance {
             ],
         }
     }
-    pub fn prompt_line(&self, cwd: &str, stock: bool, status: i32) -> Option<String> {
+    pub fn prompt_line(&self, cwd: &str, branch: &str, stock: bool, status: i32) -> Option<String> {
         if self.theme == "plain"
             || self.prompt == "classic"
             || (self.prompt == "auto" && !stock)
@@ -134,8 +134,7 @@ impl Appearance {
             format!("{}{dir}{reset}", style(0))
         };
         if width >= 72 {
-            let branch = project::branch(path);
-            if clean(&branch) {
+            if clean(branch) {
                 let short: String = branch.chars().take(20).collect();
                 text.push_str(&format!(" {}({short}){reset}", style(7)));
             }

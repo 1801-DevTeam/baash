@@ -11,5 +11,5 @@ extern void engine_begin (const char *, int);
 extern void engine_finish (int, const char *, int);
 extern void engine_hint (const char *, baash_emit);
 extern void engine_flag (const char *, int, baash_emit);
-extern void engine_choices (int, baash_emit);
+extern int engine_choices (int, int, baash_emit);
 #endif

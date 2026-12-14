@@ -5,6 +5,7 @@ mod explain;
 mod history;
 mod project;
 mod settings;
+mod worker;
 use history::{allowed, clean, Entry};
 use project::Choices;
 use settings::Settings;
@@ -54,7 +55,11 @@ impl Engine {
         }
         let mut recent = VecDeque::new();
         if cfg.history {
-            match history::query("", cfg.retention.min(2048)) {
+            match worker::request(20, -1, || {
+                history::query("", cfg.retention.min(2048)).map_err(|e| e.to_string())
+            })
+            .unwrap_or_else(|_| Err("reader unavailable".into()))
+            {
                 Ok(rows) => recent.extend(rows.into_iter().filter(|r| allowed(&cfg, &r.command))),
                 Err(e) => cfg.warnings.push(format!("history unavailable: {e}")),
             }
@@ -102,9 +107,6 @@ impl Engine {
         self.triggers = vec!["command.start", "prompt"];
         self.event("command.start".into());
         let keep = record && !self.private && allowed(&self.cfg, s);
-        if self.cfg.history && keep {
-            self.branch = project::branch(Path::new(&self.cwd))
-        }
         self.pending = Some((
             Instant::now(),
             Entry {
@@ -149,7 +151,11 @@ impl Engine {
         }
         self.last = r.command.clone();
         if self.cfg.history {
-            if let Err(e) = history::store(&r, self.cfg.retention) {
+            if let Err(e) = worker::request(25, -1, || {
+                history::store(&r, self.cfg.retention).map_err(|e| e.to_string())
+            })
+            .unwrap_or_else(|_| Err("writer unavailable".into()))
+            {
                 if !self.warned {
                     eprintln!("baash: history write skipped ({:?})", e.to_string());
                     self.warned = true
@@ -328,7 +334,22 @@ pub unsafe extern "C" fn engine_prompt(cwd: *const c_char, private: i32) -> i32 
 #[no_mangle]
 pub extern "C" fn engine_display(stock: i32, status: i32, cb: Emit) {
     run(|e| {
-        if let Some(line) = e.cfg.appearance.prompt_line(&e.cwd, stock != 0, status) {
+        let wants_branch = e.cfg.history
+            || match e.cfg.appearance.prompt.as_str() {
+                "classic" => false,
+                "auto" => stock != 0,
+                _ => true,
+            };
+        e.branch = if wants_branch {
+            worker::request(5, -1, || project::branch(Path::new(&e.cwd))).unwrap_or_default()
+        } else {
+            String::new()
+        };
+        if let Some(line) = e
+            .cfg
+            .appearance
+            .prompt_line(&e.cwd, &e.branch, stock != 0, status)
+        {
             if let Ok(result) = CString::new(line) {
                 cb(result.as_ptr(), std::ptr::null())
             }
@@ -374,11 +395,21 @@ pub unsafe extern "C" fn engine_flag(line: *const c_char, point: i32, cb: Emit) 
     let _ = catch_unwind(|| emit(cb, explain::flag(string(line), point as usize), ""));
 }
 #[no_mangle]
-pub extern "C" fn engine_choices(kind: i32, cb: Emit) {
+pub extern "C" fn engine_choices(kind: i32, input: i32, cb: Emit) -> i32 {
     run(|e| {
-        for (cmd, label) in e.choices(kind) {
+        let options = if matches!(kind, 2 | 3 | 8 | 10) {
+            match worker::request(300, input, || e.choices(kind)) {
+                Ok(items) => items,
+                Err(worker::Failure::Input) => return -1,
+                Err(_) => return -2,
+            }
+        } else {
+            e.choices(kind)
+        };
+        for (cmd, label) in options {
             emit(cb, &cmd, &label)
         }
+        0
     })
 }
 #[no_mangle]

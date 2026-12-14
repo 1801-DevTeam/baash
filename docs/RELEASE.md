@@ -93,3 +93,37 @@ TERMINFO at the extracted usr/share/terminfo and wrap the binary with
 `$usr/lib/ld-linux-x86-64.so.2 --library-path "$usr/lib" /path/to/baash "$@"`.
 This tests Arch libraries with Ubuntu tmux and the WSL kernel. A native
 Arch installation remains unverified. The limits above describe RC2.
+
+## Bounded lookups
+
+Linux x86-64 development build on 73c283a9, built as above. Run the
+original suites plus `python3 -B interactive/test_workers.py "$bin"`.
+The four worker tests and the new 8 KiB bracketed paste test passed with
+both Ubuntu and Arch libraries. Existing 60 tests and tmux passed on Ubuntu.
+The test stops an isolated worker mid-discovery, types into the draft,
+resizes, cancels and retries after a manifest edit. Enter during a pending
+lookup leaves the draft unexecuted. A timed-out worker shows an unavailable
+message. A file lease exercises a contended HEAD. A CHLD trap and a
+background job returning 17 check Bash job isolation.
+
+The single-threaded Linux shell uses one short-lived copy-on-write process
+at a time, with a private socket and generation per request. A pending
+picker polls the terminal without reading keys. The first key interrupts
+discovery. Completed menus retain normal filtering. Each open rechecks
+project metadata. Wait budgets are 300 ms for pickers, 5 ms for a branch
+and 20/25 ms for SQLite read/write. Missing results omit the branch or
+warn on history failure. A stalled child prevents further requests until
+reaped. These bounds exclude process setup, OS scheduling, config loading,
+Bash completion providers and user prompt hooks. No persistent worker.
+
+On this WSL host, run the two benchmark commands above and
+`python3 -B interactive/bench_sessions.py "$bin" "$stock"`. The latter
+uses Ubuntu bash-completion and zoxide. Warm clean launch median 3.85 ms,
+key median/p99 0.203/0.406 ms, 2k misses 0.219/0.502 ms. Configured first
+launch 17.67 ms, subsequent median 17.76 ms. Ctrl-L through the repainted
+draft median 0.122 ms. Warm fixed-list Tab p95 0.175 ms. First project
+header in a directory of 10k test files took 3.48 ms with the bounded
+scan. Separate 100k SQLite lookup median/p95 7.47/8.66 ms. Ten idle shells
+per build over 60 seconds had median RSS 7,638 KiB versus 5,502 KiB stock,
+zero additional CPU ticks and zero workers at sampling. These first uses
+do not establish cold filesystem latency.

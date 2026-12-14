@@ -118,7 +118,7 @@ static int
 picker (int kind, int count, int key)
 {
   static const char *titles[] = { "Keys", "History", "Project", "Snippets", "Pipeline", "Events", "Next", "Directory", "Timeline", "Flag" };
-  int i, ok;
+  int i, ok, result = 0;
   if (!rl_baash_menu_enabled || rl_get_keymap () != emacs_standard_keymap ||
       rl_display_prompt != rl_prompt || rl_mark_active_p () || rl_explicit_arg)
     goto fallback;
@@ -135,7 +135,18 @@ picker (int kind, int count, int key)
   if (kind == 9)
     engine_flag (rl_line_buffer, rl_point, append_choice);
   else if (kind != 1 || record_allowed ())
-    engine_choices (kind == 2 && !record_allowed () ? 10 : kind, append_choice);
+    result = engine_choices (kind == 2 && !record_allowed () ? 10 : kind,
+                             fileno (rl_instream), append_choice);
+  if (result == -1)
+    {
+      /* Leave the pending key for Readline. Enter during a lookup must
+         never execute a draft that the user expected to replace. */
+      items[1] = labels[1] = 0;
+      strvec_dispose (items);
+      strvec_dispose (labels);
+      rl_baash_cancelled = 1;
+      return 0;
+    }
 #if defined (HISTORY)
   if (kind == 1)
     {
@@ -149,7 +160,7 @@ picker (int kind, int count, int key)
   ok = kind == 0 || kind == 4 || kind == 5 || kind == 8 || kind == 9;
   if (!count_items)
     {
-      append_choice ((kind == 1 || kind == 7 || kind == 8) ? "No recent history" : kind == 6 ? "No previous sequence" : "No project commands found", "");
+      append_choice (result == -2 ? "Lookup unavailable. Try again." : (kind == 1 || kind == 7 || kind == 8) ? "No recent history" : kind == 6 ? "No previous sequence" : "No project commands found", "");
       ok = 1;
     }
   items[count_items+1] = labels[count_items+1] = 0;

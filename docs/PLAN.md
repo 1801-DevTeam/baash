@@ -98,8 +98,9 @@ The following batches give every remaining item a place. A checkpoint above can 
 ## Core and responsiveness
 
 - [x] **C01** Embed Rust through a C interface, cache ordinary suggestions and share ranked project choices through `--project-json`, `--project0` and the insert-only stock Bash picker.
-- [ ] **C02** Move slow project and Git reads off the input path. Attach a generation to each request, cancel on directory or buffer change and discard late results. A slow mount must leave ordinary typing usable.
-- [ ] **C03** Bound history, documentation, indexing and completion work. Preserve shell-dependent completion behavior on the shell thread. Provide deadlines, cache invalidation, backpressure and graceful fallback when workers exit.
+- [x] **C02** Isolate Git metadata and project reads on Linux x86-64. Each request uses a generation, snapshot and private channel. New input cancels a pending picker before editing or changing directory. [Blocked lookup tests](RELEASE.md#bounded-lookups).
+- [x] **C03a** Bound BAASH history I/O, index scans and picker replies. Test timeouts, worker backpressure and refreshing changed manifests. Flag help uses an in-memory table. Bash providers stay on the shell thread.
+- [ ] **C03b** Bound additional completion work on large sets, including filter latency. Preserve Bash provider behavior. Test interrupted and failed providers.
 - [ ] **C04** Extract a versioned Rust library with explicit inputs for context, history, completion and ranking. Publish fixture schemas, cancellation rules and a compatibility policy. No caller should need to link Bash.
 - [ ] **C05** Extend stock Bash and add Zsh. Test identical choices, quoting, cancellation, input restoration and explicit capability discovery. Keep a reduced widget mode where native hooks are unavailable.
 - [ ] **C06** Publish a conformance suite for adapters including missing fields, unknown API versions, unusual paths and private mode. Freeze the shared behavior before adding further adapters.
@@ -139,8 +140,10 @@ The following batches give every remaining item a place. A checkpoint above can 
 ## Quality and distribution
 
 - [x] **Q01** Record Ubuntu WSL x86-64 results, 60 project tests, tmux checks and 86 upstream group comparisons with known shared differences. Preserve the private archive, checksum, demo, rollback and installation alongside Bash.
-- [ ] **Q02** Extend terminal coverage to Arch, plain Linux, SSH, tmux, Vi and Emacs, UTF-8 and C locales, tiny windows, long pasted lines and slow mounted directories. Record reproducible fixtures and remaining differences.
-- [ ] **Q03** Measure the performance budget below, including cold and warm runs with real configuration, large repositories and saved history. Repeat across ten idle sessions and report memory per shell and shared workers separately.
+- [x] **Q02a** Exercise Ubuntu WSL and Arch libraries with tmux, Vi and Emacs, UTF-8 and C locales, 15 columns, long pasted lines and a stopped project worker. [Reproduction](RELEASE.md#bounded-lookups).
+- [ ] **Q02b** Repeat on native Arch and plain Linux, over SSH and with a slow mounted directory. Record remaining differences.
+- [x] **Q03a** Measure clean and configured launch, key echo, repaint, warm Tab, a 10k-file fixture, 100k saved entries and ten idle sessions against stock. [Results](RELEASE.md#bounded-lookups).
+- [ ] **Q03b** Measure cold filesystem misses and key latency distribution during pending searches. Repeat on the wider platform matrix.
 - [ ] **Q04** Compare every candidate with its matching upstream Bash build. Explain each new failure, preserve job control and signals and repeat compatibility tests with Script enabled in the build. Include real Laravel and JS projects.
 - [ ] **Q05** Test a clean install, upgrade, rollback and uninstall on supported distributions. State architecture and library requirements. Confirm existing profiles, history and system Bash survive. Validate source and binary archives include current documentation and licenses.
 - [ ] **Q06** Give a developer, an operator and a newcomer the jobs at the top without coaching. Record completion, wrong-target attempts, time to recover and unexpected side effects against their existing shell. Revise any flow that makes errors harder to detect.

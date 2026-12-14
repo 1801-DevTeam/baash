@@ -1,0 +1,159 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Isolate optional I/O from the single-threaded shell. Each request gets
+//! a private snapshot and channel. No shared locks, timer or idle thread.
+use serde::{de::DeserializeOwned, Serialize};
+use std::{
+    cell::Cell,
+    io::{Read, Write},
+    os::fd::AsRawFd,
+    os::unix::net::UnixStream,
+    time::{Duration, Instant},
+};
+
+thread_local! {
+    static GENERATION: Cell<u64> = const { Cell::new(0) };
+    static RETIRING: Cell<i32> = const { Cell::new(0) };
+}
+
+const MAX_REPLY: usize = 8 * 1024 * 1024;
+
+#[derive(Debug, PartialEq)]
+pub enum Failure {
+    Input,
+    Unavailable,
+}
+use Failure::*;
+
+// Linux clone with no exit signal keeps internal requests out of Bash's
+// waitpid(-1), job list, $? and CHLD traps. No CLONE_VM or CLONE_FILES.
+// This is the fork-like, same-stack form on Linux x86-64 only. Keep the
+// shell single threaded. A future threaded host needs an exec boundary.
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+fn spawn(f: impl FnOnce()) -> Result<i32, Failure> {
+    unsafe {
+        let mut all = std::mem::zeroed();
+        let mut old = std::mem::zeroed();
+        libc::sigfillset(&mut all);
+        if libc::sigprocmask(libc::SIG_BLOCK, &all, &mut old) != 0 {
+            return Err(Unavailable);
+        }
+        let owner = libc::getpid();
+        let pid = libc::syscall(libc::SYS_clone, 0usize, 0usize, 0usize, 0usize, 0usize) as i32;
+        if pid == 0 {
+            libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL);
+            if libc::getppid() == owner {
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(f));
+            }
+            libc::_exit(0)
+        }
+        libc::sigprocmask(libc::SIG_SETMASK, &old, std::ptr::null_mut());
+        if pid < 0 {
+            Err(Unavailable)
+        } else {
+            Ok(pid)
+        }
+    }
+}
+
+#[cfg(not(all(target_os = "linux", target_arch = "x86_64")))]
+fn spawn(_: impl FnOnce()) -> Result<i32, Failure> {
+    Err(Unavailable)
+}
+
+fn retired(pid: i32) -> bool {
+    if pid == 0 {
+        return true;
+    }
+    let result =
+        unsafe { libc::waitpid(pid, std::ptr::null_mut(), libc::__WCLONE | libc::WNOHANG) };
+    result == pid
+        || (result < 0 && std::io::Error::last_os_error().raw_os_error() == Some(libc::ECHILD))
+}
+
+struct Child(i32);
+impl Drop for Child {
+    fn drop(&mut self) {
+        if !retired(self.0) {
+            unsafe {
+                libc::kill(self.0, libc::SIGKILL);
+            }
+            // Never block waiting for a process in an uninterruptible
+            // filesystem call. Admit no more requests until it retires.
+            let until = Instant::now() + Duration::from_micros(300);
+            while Instant::now() < until {
+                if retired(self.0) {
+                    return;
+                }
+                std::thread::yield_now();
+            }
+            RETIRING.set(self.0);
+        }
+    }
+}
+
+pub fn request<T: Serialize + DeserializeOwned>(
+    ms: u64,
+    input: i32,
+    work: impl FnOnce() -> T,
+) -> Result<T, Failure> {
+    let start = Instant::now();
+    if !retired(RETIRING.get()) {
+        return Err(Unavailable);
+    }
+    RETIRING.set(0);
+    let id = GENERATION.get().wrapping_add(1);
+    GENERATION.set(id);
+    let (mut reader, mut writer) = UnixStream::pair().map_err(|_| Unavailable)?;
+    let _child = Child(spawn(move || {
+        let Ok(bytes) = serde_json::to_vec(&(id, work())) else {
+            return;
+        };
+        if bytes.len() <= MAX_REPLY {
+            let _ = writer.write_all(&bytes);
+        }
+    })?);
+    let mut bytes = Vec::new();
+    let mut chunk = [0; 16384];
+    loop {
+        let Some(left) = Duration::from_millis(ms).checked_sub(start.elapsed()) else {
+            return Err(Unavailable);
+        };
+        let mut fds = [
+            libc::pollfd {
+                fd: reader.as_raw_fd(),
+                events: libc::POLLIN,
+                revents: 0,
+            },
+            libc::pollfd {
+                fd: input,
+                events: libc::POLLIN,
+                revents: 0,
+            },
+        ];
+        let n = unsafe { libc::poll(fds.as_mut_ptr(), 2, left.as_millis() as i32 + 1) };
+        if n < 0 && std::io::Error::last_os_error().kind() == std::io::ErrorKind::Interrupted {
+            // Return to Readline so it can process the pending signal.
+            return Err(Unavailable);
+        }
+        if n <= 0 {
+            return Err(Unavailable);
+        }
+        if fds[1].revents != 0 {
+            return Err(Input);
+        }
+        let n = reader.read(&mut chunk).map_err(|_| Unavailable)?;
+        if n == 0 {
+            break;
+        }
+        if bytes.len() + n > MAX_REPLY {
+            return Err(Unavailable);
+        }
+        bytes.extend_from_slice(&chunk[..n]);
+    }
+    let (received, value): (u64, T) = serde_json::from_slice(&bytes).map_err(|_| Unavailable)?;
+    if received == id && GENERATION.get() == id {
+        Ok(value)
+    } else {
+        Err(Unavailable)
+    }
+}

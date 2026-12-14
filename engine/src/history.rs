@@ -9,6 +9,7 @@ use std::{
 };
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
+#[derive(serde::Serialize, serde::Deserialize)]
 pub struct Entry {
     pub command: String,
     pub cwd: String,

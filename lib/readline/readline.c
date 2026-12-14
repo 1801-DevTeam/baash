@@ -349,6 +349,7 @@ rl_set_prompt (const char *prompt)
 }
   
 /* BAASH, 2026-12-14. Let the shell distinguish PS1 from read -e. */
+int rl_baash_cancelled;
 const char *(*rl_baash_start) (const char *) = 0;
 
 /* Read a line of input.  Prompt with PROMPT.  An empty PROMPT means
@@ -377,6 +378,7 @@ readline (const char *prompt)
     RL_UNSETSTATE (RL_STATE_CALLBACK);
 #endif
 
+  rl_baash_cancelled = 0;
   if (rl_baash_start)
     prompt = (*rl_baash_start) (prompt);
   rl_set_prompt (prompt);
@@ -692,7 +694,13 @@ readline_internal_charloop (void)
 	}
 
       lastc = c;
-      if (_rl_baash_menu_active () && _rl_baash_menu_key (c))
+      if (rl_baash_cancelled)
+        {
+          rl_baash_cancelled = 0;
+          if (c == CTRL ('G') || c == '\r' || c == '\n')
+            c = -1;
+        }
+      if (c == -1 || (_rl_baash_menu_active () && _rl_baash_menu_key (c)))
         {
           rl_last_func = 0;
           r = 0;
