@@ -32,7 +32,7 @@ install -m 755 "$1" "$dir/baash"
 strip --strip-unneeded "$dir/baash"
 cp COPYING README.md CONTRIBUTING.md engine/Cargo.lock "$dir"
 cp -R examples/script "$dir/examples/"
-cp -R brand "$dir/"
+cp -R brand editors "$dir/"
 cp docs/*.md docs/*.toml "$dir/docs"
 cp interactive/project.bash interactive/demo.sh "$dir/interactive"
 python3 - "$dir" "$stage/$src/vendor" <<'PY'

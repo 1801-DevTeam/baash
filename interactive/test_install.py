@@ -19,7 +19,7 @@ def verify(source, binary):
     for name in ["COPYING", "README.md", "CONTRIBUTING.md", "REVISION",
                  "interactive/project.bash", "interactive/demo.sh"]:
         assert digest(source / name) == digest(binary / name), name
-    for folder in ("docs", "examples/script", "brand"):
+    for folder in ("docs", "examples/script", "brand", "editors"):
         for path in (source / folder).rglob("*"):
             if path.is_file():
                 assert digest(path) == digest(binary / path.relative_to(source)), path

@@ -1,0 +1,5 @@
+[
+  {"name":"nightly backup.tar","size":240000000},
+  {"name":"exact.tar","size":100000000},
+  {"name":"build.zip","size":120000000}
+]

@@ -69,6 +69,48 @@ records and optional fields. Use Json for decimals. The source limit is
 materializations use a 64 MiB limit with estimated row costs. This is
 neither a process memory cap nor a sandbox. Only run trusted programs.
 
+### Versions and migration
+
+`baash --script version` reports experimental language edition 1 and
+standard library 0.1.0 independently of `baash --version`. For automation
+use `baash --script --json version`. Existing checkpoint B scripts need
+no changes. Files without a directive use edition 1 and the bundled
+standard library. To require an exact pair, put these comments before
+the first statement, after any shebang.
+
+```text
+# edition 1
+# stdlib 0.1.0
+```
+
+Check the root file and run the project's tests with the new binary
+before changing pins. Each imported file checks its own directives.
+An unsupported or repeated directive stops loading before effects.
+A future edition must keep the original examples in
+interactive/fixtures/edition1 working under edition 1 or report a
+migration requirement. Use a matching runtime for an unsupported pin.
+Review a new standard library version before changing the directive.
+
+### Vim integration
+
+Add the absolute path to editors/vim in the checkout or binary archive
+to Vim's runtimepath before enabling filetype plugins. Try it for one
+session from the archive directory with a saved file.
+
+```sh
+BAASH_ROOT="$PWD" vim -Nu NONE -i NONE \
+  --cmd 'let g:baash_executable = $BAASH_ROOT . "/baash"' \
+  --cmd 'execute "set runtimepath^=" . fnameescape($BAASH_ROOT . "/editors/vim")' \
+  --cmd 'filetype plugin on' examples/script/report.baax
+```
+
+Use `:BaashCheck` and `:lopen` for the first diagnostic.
+`:BaashHover` shows help for common built-ins under the cursor.
+`:BaashFormat` changes the buffer for review. Save explicitly to keep
+the changes. Check and format require the buffer to match the saved
+file. This integration supplies no default mappings and never runs
+your script. Vim 9.1 is the tested editor.
+
 ## The promise
 
 Type familiar commands at the prompt. When a command grows into a program, give its author a way to name inputs, pass arguments intact, work with records and explain a failure to the next person on call. A one-off report should fit in a few lines. Turning it into a tested team tool should preserve those lines.

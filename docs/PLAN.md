@@ -21,7 +21,7 @@ A checked box describes a capability in the baseline or a verified development b
 
 ## Delivery order
 
-**Current work** · B and [D](RELEASE.md#native-tests-and-formatting) have working report demonstrations. F supports bounded parallel jobs and locked offline packages. A has a tested resize fix, deadlines and page-cache measurements. The mounted-directory regression is fixed. Native platform and SSH coverage remain open. C has worktree selection, scoped recall, timeline statistics and stage navigation. Runtime, configuration and container evidence remains open. See the quality section for distribution gates.
+**Current work** · B and [D](RELEASE.md#native-tests-and-formatting) have working report demonstrations. [F](RELEASE.md#script-edition-and-editor) has bounded jobs, locked offline packages and compatibility fixtures. A has a tested resize fix, deadlines and page-cache measurements. The mounted-directory regression is fixed. Native platform and SSH coverage remain open. C has worktree selection, scoped recall, timeline statistics and stage navigation. Runtime, configuration and container evidence remains open. See the quality section for distribution gates.
 
 | Checkpoint | Prerequisite | Demonstration and minimum scope |
 |---|---|---|
@@ -136,7 +136,7 @@ The following batches give every remaining item a place. A checkpoint above can 
 - [x] **L13** [Bound parallel tasks](RELEASE.md#bounded-script-batches), preserve requested ordering and propagate interruption. Join children and verify cleanup, partial failures and maximum concurrency under load.
 - [x] **L14** Implement [package manifests](RELEASE.md#locked-package-verification), exact lockfiles, integrity verification and offline execution. Reject unresolved packages without surprise downloads. Test reproducibility on a clean cache populated from an approved bundle.
 - [x] **L15** Complete [typed CSV](RELEASE.md#script-data-helpers), line-delimited JSON, time, paths and opt-in HTTP helpers. Require explicit timeouts and response limits. Test against local fixtures, malformed records and unavailable services.
-- [ ] **L16** Version the language and standard library separately from the shell. Keep old examples as compatibility fixtures, document migration and ship editor diagnostics, hover help and format integration.
+- [x] **L16** [Version the language](RELEASE.md#script-edition-and-editor) and standard library separately from the shell. Keep old examples as compatibility fixtures, document migration and ship editor diagnostics, hover help and format integration.
 - [ ] **L17** Explore a dedicated interactive Script prompt with an unmistakable mode indicator, independent history and a one-step exit. Require the same semantics as script files. Keep ordinary BAASH input in Bash mode.
 
 ## Quality and distribution

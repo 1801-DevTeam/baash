@@ -680,6 +680,96 @@ write_stdout(r.body)"""
                 thread.join()
         self.assertIn(b"transport", self.script(code, status=1))
 
+    def test_versions(self):
+        info = json.loads(self.invoke("--script", "--json", "version"))
+        self.assertEqual((info["edition"], info["stdlib"]), (1, "0.1.0"))
+        header = "#!/usr/bin/env -S baash --script run\n# edition 1\n# stdlib 0.1.0\n"
+        self.assertEqual(
+            self.script(header + 'let time = {name: "ok"}\nprint(time.name)'), b"ok\n"
+        )
+        for bad in [
+            "# edition 2",
+            "# stdlib 0.2.0",
+            "# edition 1\n# edition 1",
+            "# edition 1.0",
+        ]:
+            self.assertIn(
+                b"B1302", self.script(bad + '\nrun("touch","marker")', status=2)
+            )
+        (self.root / "future.baax").write_text("# edition 2\nexport let x=1")
+        self.script('run("touch","marker")\nuse "./future.baax" {x}', status=2)
+        self.assertFalse((self.root / "marker").exists())
+
+    def test_checkpoint_b_compatibility(self):
+        original = Path(__file__).parent / "fixtures/edition1"
+        (self.root / "inventory.json").write_bytes(
+            (original / "inventory.json").read_bytes()
+        )
+        for name in ["rows", "inventory", "large"]:
+            script = original / (name + ".baax")
+            self.invoke("--script", "check", script)
+            self.assertEqual(
+                self.invoke("--script", "run", script),
+                b"" if name == "large" else EXPECTED,
+            )
+
+    def test_vim(self):
+        import shutil
+
+        if not shutil.which("vim", path=self.env["PATH"]):
+            self.skipTest("Vim unavailable")
+        self.env.update(
+            BAASH_BIN=str(SHELL), BAASH_VIM=str(FIXTURES.parents[1] / "editors/vim")
+        )
+        file = self.root / "two words'job.baax"
+        file.write_text('run("touch","marker")\nprint(  2+3 )\n')
+        check = self.root / "editor.vim"
+        check.write_text(r"""set nomore
+execute 'set runtimepath^=' . fnameescape($BAASH_VIM)
+let g:baash_executable = $BAASH_BIN
+filetype plugin on
+execute 'edit ' . fnameescape($BAASH_TEST)
+call assert_equal('baash', &filetype)
+BaashCheck
+call assert_equal([], getloclist(0))
+call cursor(2, 2)
+call assert_match('scalar', baash#hover())
+BaashFormat
+call assert_equal('print(2 + 3)', getline(2))
+call assert_equal(1, &modified)
+try
+    BaashCheck
+    call assert_report('Unsaved check accepted')
+catch /^BAASH requires/
+endtry
+call setline(2,'print("é" + missing)')
+write
+BaashCheck
+let errors = getloclist(0)
+call assert_equal(1, len(errors))
+call assert_equal(2, errors[0].lnum)
+call assert_equal(14, errors[0].col)
+call assert_match('B1101', errors[0].text)
+if !empty(v:errors)
+    call writefile(v:errors,'failures')
+    cquit
+endif
+qa!
+""")
+        self.env["BAASH_TEST"] = str(file)
+        proc = subprocess.run(
+            ["vim", "-Nu", "NONE", "-i", "NONE", "-n", "-es", "-V1", "-S", check],
+            cwd=self.root,
+            env=self.env,
+            capture_output=True,
+            timeout=5,
+        )
+        errors = self.root / "failures"
+        self.assertEqual(
+            proc.returncode, 0, errors.read_text() if errors.exists() else proc.stderr
+        )
+        self.assertFalse((self.root / "marker").exists())
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -18,6 +18,8 @@ use std::{
     path::PathBuf,
 };
 
+const EDITION: u32 = 1;
+const STDLIB: &str = "0.1.0";
 const LIMIT: usize = 64 * 1024 * 1024;
 type Origin = Option<std::sync::Arc<(String, String)>>;
 type Result<T> = std::result::Result<T, Error>;
@@ -87,6 +89,7 @@ fn ioerr(at: usize, e: io::Error) -> Error {
 }
 const GUIDE:&[(&str,&str)]=&[
  ("B1001","Check statement boundaries, delimiters and quotes. Example: print(\"hello\")."),
+ ("B1302","Run baash --script version. Check the requested edition and standard library before migrating the source."),
  ("B1301","Review baash.toml and baash.lock, then run baash --script pkg sync --locked --offline from the project directory."),
  ("B1101","Check the spelling, type and scope. Compare like units, for example .size > 100MB."),
  ("B2101","Supply valid UTF-8 JSON with unique keys, for example [{\"size\":120000000}]."),
@@ -279,10 +282,23 @@ fn read(mut r: impl Read, cap: usize, p: usize) -> Result<String> {
     }
     Ok(s)
 }
-fn run(args: &[&str], src: &mut String) -> Result<i32> {
+fn run(args: &[&str], src: &mut String, machine: bool) -> Result<i32> {
     match args {
         ["--help"] | ["help"] | [] => {
-            println!("BAASH Script (experimental)\n  baash --script [--json] run FILE [ARGS]\n  baash --script [--json] check FILE\n  baash --script test FILE\n  baash --script fmt FILE [--check | --write]\n  baash --script complete FILE\n  baash --script pkg lock\n  baash --script pkg sync --locked [--offline [--bundle FILE]]\n  baash --script explain CODE\nUse - for source on stdin.");
+            println!("BAASH Script (experimental)\n  baash --script [--json] run FILE [ARGS]\n  baash --script [--json] check FILE\n  baash --script test FILE\n  baash --script fmt FILE [--check | --write]\n  baash --script complete FILE\n  baash --script version\n  baash --script pkg lock\n  baash --script pkg sync --locked [--offline [--bundle FILE]]\n  baash --script explain CODE\nUse - for source on stdin.");
+            return Ok(0);
+        }
+        ["version"] | ["--version"] => {
+            if machine {
+                println!(
+                    "{}",
+                    json!({"edition":EDITION,"stdlib":STDLIB,"experimental":true})
+                );
+            } else {
+                println!(
+                    "BAASH Script edition {EDITION} (experimental)\nStandard library {STDLIB}"
+                );
+            }
             return Ok(0);
         }
         ["pkg", rest @ ..] => package::command(rest),
@@ -335,7 +351,7 @@ fn main(args: &[&str]) -> i32 {
     let machine = args.first() == Some(&"--json");
     let args = &args[usize::from(machine)..];
     let mut src = String::new();
-    let e = match run(args, &mut src) {
+    let e = match run(args, &mut src, machine) {
         Ok(status) => return status,
         Err(e) => e,
     };

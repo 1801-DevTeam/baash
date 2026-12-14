@@ -60,6 +60,7 @@ fn parse(
             .checked_sub(src.len() + 64)
             .ok_or_else(|| limit(0))?,
     );
+    check_edition(src)?;
     let tokens = tokenize(src)?;
     let origin = chain
         .last()
@@ -78,6 +79,42 @@ fn parse(
     };
     let block = parser.block(false)?;
     Ok((block, parser.exports))
+}
+
+// Only leading comment directives are metadata. A string or comment in
+// the body never changes the language in which the file is parsed.
+fn check_edition(src: &str) -> Result<()> {
+    let (mut edition, mut stdlib) = (false, false);
+    let mut at = 0;
+    for line in src.split_inclusive('\n') {
+        let text = line.trim();
+        if let Some(comment) = text.strip_prefix('#') {
+            let mut fields = comment.split_whitespace();
+            let valid = match fields.next() {
+                Some("edition") => {
+                    let first = !std::mem::replace(&mut edition, true);
+                    first
+                        && fields.next() == Some(EDITION.to_string().as_str())
+                        && fields.next().is_none()
+                }
+                Some("stdlib") => {
+                    let first = !std::mem::replace(&mut stdlib, true);
+                    first && fields.next() == Some(STDLIB) && fields.next().is_none()
+                }
+                _ => true,
+            };
+            if !valid {
+                return Err(error(
+                    "B1302", at,
+                    format!("Unsupported or repeated Script directive. Expected edition {EDITION} and stdlib {STDLIB}"),
+                ));
+            }
+        } else if !text.is_empty() && !text.starts_with("///") {
+            break;
+        }
+        at += line.len();
+    }
+    Ok(())
 }
 
 pub(super) fn tokenize(src: &str) -> Result<Vec<(usize, &str, bool)>> {
@@ -768,9 +805,14 @@ impl<'s> Parser<'s> {
                 s if ident(s) => {
                     let mut name = s.to_string();
                     if matches!(s, "json" | "env" | "text" | "fs" | "csv" | "time" | "http") {
+                        let before = self.i;
                         while self.eat(".") {
                             name.push('.');
                             name += &self.name()?
+                        }
+                        if self.peek() != "(" {
+                            self.i = before;
+                            name.truncate(s.len());
                         }
                     }
                     if self.peek() == "(" {

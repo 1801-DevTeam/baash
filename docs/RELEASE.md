@@ -560,3 +560,20 @@ made zero requests, redirects stayed unfollowed, the timeout returned
 124 and the closed port produced a transport diagnostic. The first run
 lost the four-byte body. Explicit flushing in write_stdout preserves
 unterminated bytes through C exit and before a child writes to stdout.
+
+### Script edition and editor
+
+Private b7c76910 plus L16. Run interactive/test_script.py with the
+development binary. All 30 cases passed under Ubuntu and Arch libraries
+on WSL. The [edition 1 fixtures](../interactive/fixtures/edition1) are
+unchanged copies from 49bc3558. Their original file and JSON reports
+still check and run. The two data reports match byte for byte. An unknown
+edition in an imported file, a repeated directive and a different
+standard library pin all stopped before creating the marker file.
+
+The headless Vim 9.1 test opens a filename with a space and apostrophe,
+offers built-in help, formats in memory, rejects stale input and puts a
+diagnostic after a multibyte character at byte column 14. The example
+command inside the buffer did not run. See [migration](SCRIPT.md#versions-and-migration)
+and [Vim setup](SCRIPT.md#vim-integration). This completes the F demo
+together with the bounded batch and locked bundle tests above.

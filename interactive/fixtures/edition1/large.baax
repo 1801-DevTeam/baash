@@ -1,0 +1,5 @@
+files(".")
+    | where(.size > 100MB)
+    | sort_by(.size)
+    | select("name", "size")
+    | table()

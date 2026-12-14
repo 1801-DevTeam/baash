@@ -114,7 +114,7 @@ impl Graph {
         let m: Manifest = toml::from_str(&data.manifest)
             .map_err(|_| problem(format!("Invalid {path}/{MANIFEST}")))?;
         let id = m.package;
-        if id.edition != 1 || !name_ok(&id.name) || expected.is_some_and(|n| n != id.name) {
+        if id.edition != EDITION || !name_ok(&id.name) || expected.is_some_and(|n| n != id.name) {
             return Err(problem(format!(
                 "Package identity or edition mismatch at {path}"
             )));
@@ -129,7 +129,7 @@ impl Graph {
         {
             return Err(problem("Expected an exact major.minor.patch version"));
         }
-        let entry = json!({"name":id.name,"edition":1,"version":version,"manifest_sha256":sha(&data.manifest),"source_sha256":sha(&data.source)});
+        let entry = json!({"name":id.name,"edition":EDITION,"version":version,"manifest_sha256":sha(&data.manifest),"source_sha256":sha(&data.source)});
         if self.entries.insert(path.into(), entry).is_some() {
             return Err(problem("Repeated package path"));
         }
