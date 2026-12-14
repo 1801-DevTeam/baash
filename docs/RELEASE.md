@@ -331,7 +331,7 @@ build and the clean offline rebuild. The previous binary was restored
 byte for byte. Test home profiles, Bash and BAASH history and /bin/bash
 retained their hashes. The user installation was left alone. This is
 a disposable install root on the development target. Additional host
-coverage remains in Q02b. [Contribution policy](../CONTRIBUTING.md).
+coverage remains in Q02c. [Contribution policy](../CONTRIBUTING.md).
 
 ### Pending input and cold history
 
@@ -490,3 +490,21 @@ Revision 2579e165 passed 114 automated tests and both tmux checks with
 each library set. The offline archive build, report CI commands and staged
 install lifecycle passed. The paired 86-group comparison differed only
 in build paths, version, banner and usage.
+
+### Slow mounted directory
+
+Private revision 3bb80f7a plus a 25 ms budget for optional modification
+time sampling. Run `python3 -B interactive/bench_mount.py "$bin" "$scratch"`
+on a slow volume with a writable scratch directory. The test creates a
+temporary non-Git project with 1,024 files. It requires a pending lookup,
+changes terminal width, cancels and inserts Z inside echo draft. The
+submitted output must be draZft. It also checks for an actual test
+command in the menu before the timed trials.
+
+On the Windows volume mounted under /mnt/c (v9fs), 3bb80f7a returned
+Lookup unavailable at 301.25 ms. Discarding incomplete mtime samples
+kept the full suite reachable at 49.62 ms with Ubuntu libraries and
+44.92 ms with Arch libraries. At six widths over 24 trials each, median
+cancel to visible Z was 0.593 and 0.616 ms, p99 0.884 and 0.767 ms.
+No native Arch, separate Linux kernel or remote SSH claim follows from
+these local WSL measurements.

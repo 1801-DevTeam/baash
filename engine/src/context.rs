@@ -210,6 +210,9 @@ pub fn recent_tests(root: &Path, out: &mut Choices) {
     }
     let mut candidates = vec![];
     let mut dirs = VecDeque::from([("tests".to_string(), 0)]);
+    // Give the full suite a chance to appear on slow mounts. A partial
+    // mtime sample cannot support a reliable "recent" label.
+    let deadline = std::time::Instant::now() + std::time::Duration::from_millis(25);
     let mut remaining = 1024;
     let now = crate::now();
     while let Some((prefix, depth)) = dirs.pop_front() {
@@ -221,6 +224,9 @@ pub fn recent_tests(root: &Path, out: &mut Choices) {
             continue;
         };
         for item in entries.take(remaining) {
+            if std::time::Instant::now() >= deadline {
+                return;
+            }
             remaining -= 1;
             let Ok(item) = item else { continue };
             let Ok(name) = item.file_name().into_string() else {

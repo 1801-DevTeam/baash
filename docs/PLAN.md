@@ -21,7 +21,7 @@ A checked box describes a capability in the baseline or a verified development b
 
 ## Delivery order
 
-**Current work** · B and [D](RELEASE.md#native-tests-and-formatting) have working report demonstrations. A has a tested resize fix, deadlines and page-cache measurements. Native platform, SSH and mounted-directory coverage remain open. C has worktree selection, scoped recall, timeline statistics and stage navigation. Runtime, configuration and container evidence remains open. See the quality section for distribution gates.
+**Current work** · B and [D](RELEASE.md#native-tests-and-formatting) have working report demonstrations. A has a tested resize fix, deadlines and page-cache measurements. The mounted-directory regression is fixed. Native platform and SSH coverage remain open. C has worktree selection, scoped recall, timeline statistics and stage navigation. Runtime, configuration and container evidence remains open. See the quality section for distribution gates.
 
 | Checkpoint | Prerequisite | Demonstration and minimum scope |
 |---|---|---|
@@ -143,7 +143,8 @@ The following batches give every remaining item a place. A checkpoint above can 
 
 - [x] **Q01** Record Ubuntu WSL x86-64 results, 60 project tests, tmux checks and 86 upstream group comparisons with known shared differences. Preserve the private archive, checksum, demo, rollback and installation alongside Bash.
 - [x] **Q02a** Exercise Ubuntu WSL and Arch libraries with tmux, Vi and Emacs, UTF-8 and C locales, 15 columns, long pasted lines and a stopped project worker. [Reproduction](RELEASE.md#bounded-lookups).
-- [ ] **Q02b** Repeat on native Arch and plain Linux, over SSH and with a slow mounted directory. Record remaining differences.
+- [x] **Q02b** Exercise a [slow mounted directory](RELEASE.md#slow-mounted-directory), interrupt a pending lookup during resize and verify the full suite remains available.
+- [ ] **Q02c** Repeat on native Arch and plain Linux and over SSH. Record remaining differences.
 - [x] **Q03a** Measure clean and configured launch, key echo, repaint, warm Tab, a 10k-file fixture, 100k saved entries and ten idle sessions against stock. [Results](RELEASE.md#bounded-lookups).
 - [x] **Q03b** [Measure](RELEASE.md#pending-input-and-cold-history) cold database page misses and key latency during pending project searches on WSL with Ubuntu and Arch libraries.
 - [ ] **Q03c** Repeat on the wider platform matrix. Investigate variance above the 10 ms warm history budget.
