@@ -49,7 +49,9 @@ directory follows XDG_CONFIG_HOME. Restart BAASH after saving.
 
 ```toml
 [appearance]
-theme = "ember"  # ember, fern, cobalt, mallow, plain
+theme = "ember"  # ember, fern, cobalt, glacial, mallow, plain
+menu_background = "terminal"  # Glacial only, terminal or opaque
+preview = "auto"              # Glacial only, auto or off
 prompt = "auto"  # auto, compact, blocks, classic
 art = "auto"     # auto, hook, mini, custom, off
 greeting = false
@@ -67,6 +69,38 @@ to 96 columns by 48 lines. Use spaces for indentation. Try
 Mini above 52 and text only below that. Redirected output is plain text.
 See [brand](brand/) for standalone Fastfetch presets and optional Windows
 Terminal schemes. Use a dark background with Ember and a light one with Mallow.
+
+### Glacial menus
+
+Try the ice-blue prompt, mint selection and lavender key hints in a dark
+truecolor terminal. From an extracted development package, run either
+command for a disposable project. Type `exit` to leave.
+
+```sh
+BAASH_THEME=glacial sh interactive/demo.sh ./baash
+BAASH_THEME=glacial BAASH_MENU_BG=opaque sh interactive/demo.sh ./baash
+```
+
+Open **Ctrl-X n** for snippets or **Ctrl-X p** for project commands.
+Type to filter. **Tab** and **Shift-Tab** move through results. **Ctrl-O**
+toggles the preview for this menu when space permits. **Esc** restores the
+draft. **Enter** inserts the selection for editing. A second Enter runs it.
+Read-only panels such as keyboard help simply close on Enter.
+
+At 80 columns or more, the side pane shows the selected text with syntax
+colors, available context and offline help for recognized commands.
+It never runs a candidate or reads file contents for a preview. Bash Tab
+matches appear before Readline's final quoting and suffix handling.
+Long commands can wrap or end in `...`. Inspect the editable line before
+running it. Narrow windows and long completion names favor the list.
+Use `BAASH_PREVIEW=off` to start with the pane closed.
+
+For your own session use `BAASH_THEME=glacial ./baash`. The default
+`BAASH_MENU_BG=terminal` inherits your terminal background. Set
+`BAASH_MENU_BG=opaque` to paint navy behind the menu. The terminal or
+compositor controls actual opacity and blur. The optional
+[Windows Terminal scheme](brand/palettes/glacial.json) sets matching
+terminal colors. No special font or desktop integration is required.
 
 ## Project workflow
 

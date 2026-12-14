@@ -21,7 +21,7 @@ A checked box describes a capability in the baseline or a verified development b
 
 ## Delivery order
 
-**Current work** · A through F have working demonstrations. The development build also covers the follow-up batches through X06. See [measurements](RELEASE.md#history-scan-cost-and-platform-measurements) for the inconsistent warm history target. G still requires [uncoached trials](TRIAL.md). Use those observations to decide whether either separate research idea is warranted. Keep the candidate private.
+**Current work** · A through F have working demonstrations. The development build also covers the follow-up batches through X06. The [Glacial menu update](RELEASE.md#glacial-menus) extends U01. The owner accepted the [12.56 ms warm history p95](RELEASE.md#interactive-performance) for now and deferred further optimization. G still requires [uncoached trials](TRIAL.md). Use those observations to decide whether either separate research idea is warranted. Keep the candidate private.
 
 | Checkpoint | Prerequisite | Demonstration and minimum scope |
 |---|---|---|
@@ -83,7 +83,7 @@ The following batches give every remaining item a place. A checkpoint above can 
 
 ## Context and appearance
 
-- [x] **U01** Compact Ember prompt on recognized defaults, branch and exit status, approved Hook and Mini ram, custom art, optional Fastfetch, theme choices, classic prompt, `NO_COLOR` and `--plain`. Honor custom PS1.
+- [x] **U01** Compact Ember prompt on recognized defaults, branch and exit status, approved Hook and Mini ram, custom art, optional Fastfetch, theme choices, classic prompt, `NO_COLOR` and `--plain`. Honor custom PS1. [Glacial](../README.md#glacial-menus) adds optional solid panels and adaptive previews to the existing menus.
 - [x] **U02** Offer clear text indicators for local, SSH, container, virtual environment, branch and linked worktree. Show provenance for each. Let users explicitly label staging or production. Never imply an unknown environment is safe.
 - [x] **U03** Configure context-specific prompt sections, actions and suggestion sources. Resolve conflicts predictably, show the effective settings and avoid remote installation. Test colorless screens and nested sessions.
 - [x] **U04** Add an optional first-run tour and a settings preview. Let a beginner undo one setting, disable styling or leave all enhancements without rewriting shell startup files.

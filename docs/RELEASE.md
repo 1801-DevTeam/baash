@@ -1,5 +1,40 @@
 # BAASH development verification
 
+## Glacial menus
+
+Private development revision `77af3921c22d`, 14 December 2026. Ember and
+existing user prompts keep their defaults. The installed RC2 is unchanged.
+
+Run `BAASH_THEME=glacial BAASH_MENU_BG=opaque sh interactive/demo.sh ./baash`
+from the package in a truecolor terminal at least 80 columns wide.
+Press Ctrl-X n, select Find files and check that the side pane shows the
+command and insertion point. Ctrl-O hides the pane. Narrow the terminal to
+32 columns, widen it again and press Esc. The draft stays editable.
+A filter with no results displays 0/0 and offers Backspace to recover.
+Tab matches too wide for the frame use the old list or Readline pager.
+Read-only panels keep the full width. Actual window transparency remains
+under terminal and compositor control.
+
+The full regression run passed 174 cases and five tmux checks on each
+of Ubuntu WSL and the Arch bootstrap libraries. The Rust Core consumer
+also passed. The guest and paired Bash results below concern the previous
+candidate.
+
+The new PTY cases check both backgrounds, CLI and TOML settings,
+ASCII fallback, an inert command substitution, undo, disabled colors and
+the preview toggle. The tmux case checks screen cells through resizing,
+selection, empty results, UTF-8 history, insertion and interruption.
+The solid panel has a calculated 13.4:1 text contrast ratio, 7.3:1 for
+muted text and 10.5:1 for the selection. Inherited colors depend on the
+terminal backdrop.
+
+From source, run `python3 -B interactive/bench_menu.py "$bin"`.
+On Ubuntu WSL, 100 warm moves between two Git flags took 0.41 ms median
+and 0.64 ms p95 with an inherited background, 0.36 ms and 0.61 ms with
+a solid panel. This measures Tab to changed help bytes at the PTY,
+excluding menu discovery and terminal painting. The previous 12.56 ms
+history p95 was accepted for now. This update leaves that work deferred.
+
 ## Private candidate on 14 December 2026
 
 Executable from adb447f28baa on Ubuntu 26.04 WSL2 x86-64. The version
