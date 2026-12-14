@@ -63,6 +63,8 @@ with tempfile.TemporaryDirectory() as home:
         check_screen('baash$', 7)
         tm('send-keys', 'echo ', 'Tab')
         check_screen(' * alpha\n   beta\n   bravo\n   charlie\n   delta', 12)
+        tm('resize-window', '-x', '40', '-y', '24')
+        check_screen('Matches 1/6\n * alpha\n   beta\n   bravo\n   charlie\n   delta', 12)
         tm('send-keys', 'Up')
         check_screen(' * echo', 12)
         tm('send-keys', 'Down', 'b', 'v')

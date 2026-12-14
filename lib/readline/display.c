@@ -807,7 +807,7 @@ _rl_optimize_redisplay (void)
    Neither ANSI sequences nor suggestions enter rl_line_buffer. */
 const char *(*rl_baash_styles) (void) = 0;
 const char *(*rl_baash_hint) (int) = 0;
-static int hint_visible, hint_columns;
+static int hint_visible, hint_columns, menu_rows;
 
 /* Return the column count for a bounded, single-row decoration. Never
    replay control characters, partial UTF-8, directional overrides or
@@ -1312,11 +1312,12 @@ rl_redisplay (void)
     }
   /* Menu rows use Readline's existing multiline diff and cleanup. The
      editable command and cursor stay on their original screen line. */
+  menu_rows = 0;
   if (_rl_baash_menu_active ())
     {
       int row, rows, selected;
       const char *label;
-      rows = _rl_baash_menu_rows (newlines);
+      menu_rows = rows = _rl_baash_menu_rows (newlines);
       if (rows == 0)
         _rl_baash_menu_clear ();
       if (cpos_buffer_position < 0)
@@ -3616,6 +3617,19 @@ _rl_redisplay_after_sigwinch (void)
 {
   char *t;
 
+  /* Shrinking a terminal can wrap a previously single-row menu label.
+     Count those extra rows only while clearing the old display. */
+  int extra = 0, line, cells;
+  if (menu_rows && menu_rows <= _rl_vis_botlin && _rl_screenwidth > 0)
+    for (line = _rl_vis_botlin - menu_rows + 1; line <= _rl_vis_botlin; line++)
+      {
+        cells = rl_baash_width (VIS_CHARS (line), strlen (VIS_CHARS (line)));
+        if (cells > _rl_screenwidth)
+          extra += (cells - 1) / _rl_screenwidth;
+      }
+  if (extra + _rl_vis_botlin >= _rl_screenheight)
+    extra = _rl_screenheight > _rl_vis_botlin ? _rl_screenheight - _rl_vis_botlin - 1 : 0;
+
   /* A terminal can reflow the dim suffix onto rows below the cursor.
      Readline only knows about the old single row. Clear just the cells
      occupied by that overflow, without scrolling or losing the cursor. */
@@ -3637,7 +3651,9 @@ _rl_redisplay_after_sigwinch (void)
      screen line. */
   if (_rl_term_cr)
     {
+      _rl_vis_botlin += extra;
       rl_clear_visible_line ();
+      _rl_vis_botlin -= extra;
       if (_rl_last_v_pos > 0)
 	_rl_move_vert (0);
     }

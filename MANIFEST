@@ -57,6 +57,7 @@ baash.c		f
 baash.h		f
 interactive/lexer.h	f
 interactive/test.py	f
+interactive/bench.py	f
 interactive/test_resize.py	f
 RBASH		f
 AUTHORS		f
