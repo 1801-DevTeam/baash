@@ -796,3 +796,13 @@ both library sets. Run `interactive/test_engine.py` with the binary and
 sign, apostrophe and spaces, searching by label, private mode, back and
 forward, cancellation, a deleted directory and deletion after insertion.
 Bash reported the last error and pwd still returned the starting directory.
+
+### Inspect supplied streams
+
+Development build after 0d48c5fe. Run the engine suite with
+`-k test_explicit_inspection -k test_stage_measurement`. A 512 KiB binary
+stream passed unchanged. A supplied terminal escape was rendered visibly,
+a malformed second CSV row failed, and a 256 KiB plus one byte sample was
+rejected. All 41 engine tests passed on both library sets on repeat.
+One initial Arch loader run omitted the Git branch under the 5 ms lookup
+budget. Ten focused reruns passed. A delayed lookup can still return unknown.

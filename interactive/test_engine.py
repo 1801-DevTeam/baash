@@ -531,6 +531,35 @@ text="Duplicate label"
             self.assertIn(b'expected', t.send(X+b'a'))
             self.assertIn(HINT+b'xpected', t.send(CANCEL+b'echo e'))
 
+    def test_explicit_inspection(self):
+        def inspect(fmt,data,ok=True):
+            result=subprocess.run([SHELL,"--inspect",fmt],input=data,capture_output=True,
+                                  cwd=self.root,timeout=3)
+            self.assertEqual(result.returncode,0 if ok else 2,result)
+            self.assertFalse(self.base.exists())
+            return result.stdout if ok else result.stderr
+        self.assertIn(b'{"n":9007199254740993}',inspect("json",b'[{"n":9007199254740993}]'))
+        self.assertIn(b"Invalid JSON",inspect("json",b"[{",False))
+        csv=inspect("csv",b'name,notes\n"team, api","line\nbreak"\n')
+        self.assertEqual(len(csv.splitlines()),2)
+        self.assertIn(b'["team, api","line\\nbreak"]',csv)
+        self.assertIn(b"record 2",inspect("csv",b"a,b\none\n",False))
+        log=inspect("log",b"$(touch marker)\x1b[2J\n"+b"ok\n"*51)
+        self.assertNotIn(b"\x1b",log)
+        self.assertIn(b"first 50",log)
+        self.assertFalse((self.root/'marker').exists())
+        self.assertIn(b"truncated",inspect("log",b"x"*262144))
+        self.assertIn(b"256 KiB",inspect("log",b"x"*262145,False))
+        self.assertIn(b"UTF-8",inspect("log",b"\xff",False))
+
+    def test_stage_measurement(self):
+        data=bytes(range(256))*2048
+        proc=subprocess.run([SHELL,"--measure","filter"],input=data,capture_output=True,timeout=3)
+        self.assertEqual(proc.stdout,data)
+        self.assertEqual(proc.returncode,0)
+        self.assertRegex(proc.stderr,rb"^filter  524288 bytes  [0-9.]+ ms elapsed\n$")
+        self.assertIn(b'short stage name',self.cli('--measure','\n',ok=False))
+
     def test_bookmarks(self):
         self.base.mkdir()
         target=self.root/"team's files $HOME"

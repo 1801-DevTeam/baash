@@ -93,7 +93,7 @@ The following batches give every remaining item a place. A checkpoint above can 
 - [x] **O01** Ctrl-X i reports the last command's duration and up to 64 pipeline statuses. Simple stages have names and hints. Complex commands retain numeric results.
 - [x] **O02a** [Correlate parsed outer stages](RELEASE.md#parsed-pipelines) with actual statuses across groups, substitutions, aliases and functions. Show final status separately and explain `pipefail`, no matches and interrupted stages. Mark unknown mappings explicitly.
 - [x] **O02b** Retain source spans for stage navigation and distinguish the typed alias from the expanded command where available.
-- [ ] **O03** Add explicit inspection for supplied JSON, CSV and log samples, with bounded row and byte counts. Offer optional stage timing and byte measurements. Never replay a previous command just to populate a preview.
+- [x] **O03** Add explicit inspection for supplied JSON, CSV and log samples, with bounded row and byte counts. Offer optional stage timing and byte measurements. Never replay a previous command just to populate a preview.
 - [x] **O04** Preview only actions whose adapter can describe exact targets and effects. Label unsupported commands, show the active environment and require an explicit apply choice. Recheck changed targets before applying.
 - [ ] **O05** Offer explainable, dismissible pre-submit warnings for likely mistakes and sensitive input. Explain common errors after execution. Keep the original draft and require review of suggested edits. Never silently rerun or elevate.
 

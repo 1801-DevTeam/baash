@@ -5,6 +5,7 @@ mod context;
 mod edit;
 mod explain;
 mod history;
+mod inspect;
 mod navigation;
 mod predict;
 mod project;
@@ -543,6 +544,9 @@ pub unsafe extern "C" fn engine_cli(flag: *const c_char, arg: *const c_char) -> 
     catch_unwind(|| cli(string(flag), (!arg.is_null()).then(|| string(arg)))).unwrap_or(1)
 }
 fn cli(flag: &str, arg: Option<&str>) -> i32 {
+    if matches!(flag, "--inspect" | "--measure") {
+        return inspect::cli(flag, arg);
+    }
     if flag == "--events-json" {
         if arg.is_some() {
             return 2;

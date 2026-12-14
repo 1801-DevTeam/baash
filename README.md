@@ -449,3 +449,21 @@ Add up to 64 named paths to the user config and open a fresh shell.
 api = "/srv/shop/api"
 "weekly reports" = "/srv/weekly reports"
 ```
+
+### Inspect a sample or measure a live pipe
+
+```sh
+baash --inspect json < examples/script/inventory.json
+printf 'name,size\narchive,42\n' | baash --inspect csv
+printf 'ready\n' | baash --measure intake | baash --inspect log
+```
+
+Supply at most 256 KiB of UTF-8. Preview up to 50 records including the
+CSV header, with 1,024 display characters per row. JSON arrays display
+one element per row. Control characters are escaped. Preview consumes
+stdin and never fetches a command from history.
+
+Place `baash --measure NAME` at a stage boundary. It forwards bytes and
+prints the byte count and elapsed wall time to stderr at EOF. The time
+includes waits for the producer and consumer. This adds a pipeline stage,
+so allow for an extra entry in `PIPESTATUS`.
