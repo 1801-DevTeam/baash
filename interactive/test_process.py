@@ -185,7 +185,7 @@ json.write(values)""".replace("JOBS", json.dumps(jobs))
         # On macOS /usr/bin/python3 launches the developer-tools shim.
         # Measure 60 workers, without racing its first-use initialization.
         if sys.platform == "darwin":
-            src = src.replace('"python3"', json.dumps(sys.executable))
+            src = src.replace('"python3"', json.dumps(sys.executable) + ',"-S"')
         self.script(src, mode="check")
         self.assertFalse((self.root / "active").exists())
         self.assertEqual(json.loads(self.script(src)), jobs)

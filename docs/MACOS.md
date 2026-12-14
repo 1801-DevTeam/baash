@@ -43,7 +43,28 @@ At 108 columns, type `echo draft` and press Ctrl-X then n. Move with Tab, toggle
 
 ## Private Homebrew tap
 
-The accompanying baash.rb pins exactly one archive. Put that archive directly in ~/Downloads. Homebrew can discard custom environment variables. Install the matching formula from a private local tap. Keep a single active installation on PATH. The formula installs presets and examples under $(brew --prefix baash)/share/baash. To remove it use brew uninstall baash. No public tap or download endpoint is required.
+Keep `baash.rb` and its matching archive in `~/Downloads`. Homebrew runs the formula in a clean environment. A private local tap avoids a public download URL. Run from a fresh tap path, with no other BAASH on PATH.
+
+~~~sh
+(
+  set -eu
+  cd "$HOME/Downloads"
+  archive=$(sed -n 's|.*~/Downloads/\([^"]*\.tar\.gz\)".*|\1|p' baash.rb)
+  test -n "$archive"
+  shasum -a 256 -c "$archive.sha256"
+  tap="$(brew --repository)/Library/Taps/fibonoir/homebrew-private"
+  test ! -e "$tap" || { echo "Existing tap. Stop and inspect $tap."; exit 1; }
+  mkdir -p "$tap/Formula"
+  cp baash.rb "$tap/Formula/"
+  git init -q "$tap"
+  git -C "$tap" add Formula
+  git -C "$tap" -c user.name=BAASH -c user.email=local@example.invalid commit -qm "Local BAASH formula"
+  HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_ANALYTICS=1 brew install fibonoir/private/baash
+  HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_ANALYTICS=1 brew test fibonoir/private/baash
+)
+~~~
+
+Find presets and examples under `$(brew --prefix baash)/share/baash`. Remove the formula with `brew uninstall fibonoir/private/baash`. If this local tap contains only BAASH, `brew untap fibonoir/private` removes it. No network remote is set for the tap.
 
 ## Rebuild and distribution
 

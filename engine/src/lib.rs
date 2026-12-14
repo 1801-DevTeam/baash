@@ -212,13 +212,14 @@ impl Engine {
         }
         self.last = r.command.clone();
         if self.cfg.history {
-            // A first SQLite commit on a busy Intel Mac can outlast 25 ms.
-            // Keep the 3 ms lock wait and a finite end-to-end worker deadline.
+            // On Darwin a journal flush can outlast 75 ms on a busy
+            // volume. Give commits the same outer bound as a picker.
+            // The SQLite lock wait remains 3 ms. This never runs per key.
             let write = || history::store(&r, self.cfg.retention).map_err(|e| e.to_string());
             #[cfg(target_os = "cygwin")]
             let stored = write();
             #[cfg(not(target_os = "cygwin"))]
-            let stored = worker::request(if cfg!(target_os = "macos") { 75 } else { 25 }, -1, write)
+            let stored = worker::request(if cfg!(target_os = "macos") { 300 } else { 25 }, -1, write)
                 .unwrap_or_else(|_| Err("writer unavailable".into()));
             if let Err(e) = stored {
                 if !self.warned {

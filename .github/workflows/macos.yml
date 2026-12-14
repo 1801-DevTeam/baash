@@ -79,6 +79,9 @@ jobs:
         run: |
           python3 -B interactive/test_script.py "$RUNNER_TEMP/build/baash"
           python3 -B interactive/test_process.py "$RUNNER_TEMP/build/baash"
+      - name: Check 200 ordered opt-in history saves
+        if: ${{ !cancelled() }}
+        run: python3 -B macos/history-stress.py "$RUNNER_TEMP/build/baash"
       - name: Engine and editor
         if: ${{ !cancelled() }}
         timeout-minutes: 3

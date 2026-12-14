@@ -188,9 +188,18 @@ pub fn request<T: Serialize + DeserializeOwned>(
     let start = Instant::now();
     #[cfg(target_os = "macos")]
     let pending = darwin::pending();
+    // A just-finished lookup may still be leaving the kernel when
+    // typeahead submits the next command. Let it retire within the
+    // existing deadline. Never start overlapping workers or delay input.
+    #[cfg(target_os = "macos")]
+    while !retired(pending) {
+        if input >= 0 || start.elapsed() >= Duration::from_millis(ms.min(4)) {
+            return Err(Unavailable);
+        }
+        std::thread::sleep(Duration::from_micros(100));
+    }
     #[cfg(not(target_os = "macos"))]
-    let pending = RETIRING.get();
-    if !retired(pending) {
+    if !retired(RETIRING.get()) {
         return Err(Unavailable);
     }
     #[cfg(target_os = "macos")]

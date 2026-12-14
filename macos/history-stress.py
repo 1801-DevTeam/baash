@@ -32,7 +32,8 @@ for case in range(10):
                 if b"skipped" in result or b"unavailable" in result:
                     print("Warning", case, item, elapsed, result[-400:], flush=True)
         with contextlib.closing(sqlite3.connect(base / "baash/history.sqlite3")) as db:
-            rows = [r[0] for r in db.execute("SELECT command FROM commands ORDER BY id")]
+            exists = db.execute("SELECT 1 FROM sqlite_master WHERE name='commands'").fetchone()
+            rows = [r[0] for r in db.execute("SELECT command FROM commands ORDER BY id")] if exists else []
         if rows != commands:
             missing.append((case, [c for c in commands if c not in rows]))
         print("History", case, len(rows), delays, flush=True)
