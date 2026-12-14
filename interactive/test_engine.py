@@ -472,6 +472,58 @@ text="Duplicate label"
             t.submit(CANCEL+b'false')
             self.assertIn(b'type -a', t.send(X+b'n'))
 
+    def test_prediction_comparison(self):
+        self.init()
+        self.cfg.write_text('history=true\nexclude=["omit-me"]\n')
+        pkg = self.root/'api'
+        pkg.mkdir()
+        (pkg/'package.json').write_text('{}')
+        sub = pkg/'src'
+        sub.mkdir()
+        git = self.root/'.git'
+        git.mkdir()
+        (git/'HEAD').write_text('ref: refs/heads/main\n')
+        with session(**self.opts) as t:
+            t.submit(b'echo seed')
+        # Insertion order is oldest first. Equal rows differ only in branch.
+        db = sqlite3.connect(self.db)
+        self.addCleanup(db.close)
+        for word, directory, branch, status in [
+                ('target',pkg,'main',0),('target',pkg,'main',0),
+                ('target',pkg,'main',0),('branch',pkg,'main',0),
+                ('other',pkg,'topic',0),('one',sub,'topic',0),
+                ('two',sub,'topic',0),('three',sub,'topic',0),
+                ('failed',pkg,'main',0),('failed',pkg,'main',1),
+                ('omit-me',pkg,'main',0),('sibling',self.root,'main',0)]:
+            for cmd in ['true','echo '+word]:
+                db.execute("INSERT INTO commands VALUES(NULL,?,?,?,?,0,0,'seed','')",
+                           (cmd,str(directory),branch,status))
+        db.commit()
+        # Both algorithms receive the same successful package candidates.
+        recent = [row[0] for row in db.execute(
+            "SELECT command FROM commands WHERE (cwd=? OR cwd=?) AND command LIKE 'echo %' "
+            "AND command != 'echo omit-me' GROUP BY command HAVING max(status)=0 "
+            "ORDER BY max(id) DESC LIMIT 3", (str(sub),str(pkg)))]
+        self.assertEqual(recent,['echo three','echo two','echo one'])
+        with session(width=155,**self.opts) as t:
+            t.submit(b'cd '+os.fsencode(pkg))
+            t.submit(b'true')
+            for prefix in [b'',b'echo ']:
+                view=t.send(prefix+X+b'a')
+                for rejected in [b'echo failed',b'echo omit-me',b'echo sibling']:
+                    self.assertNotIn(rejected,view)
+                self.assertLess(view.index(b'echo target'),view.index(b'echo branch'))
+                self.assertLess(view.index(b'echo branch'),view.index(b'echo other'))
+                self.assertLess(view.index(b'echo other'),view.index(b'echo three'))
+                t.send(CANCEL+b'\x01\x0b')
+            self.assertIn(b'echo target',t.send(b'echo t'+X+b'a'))
+            self.assertIn(b'target', t.send(b'\r\x0c'))
+            self.assertIn(b'target\r\n',t.submit())
+            self.cli('--reset-ranking',cwd=pkg)
+            self.assertIn(b'No matching arguments',t.send(b'echo t'+X+b'a'))
+        with session('--private', **self.opts) as t:
+            self.assertNotIn(b'echo target', t.send(b'echo t'+X+b'a'))
+
     def test_prediction(self):
         with session(**self.opts) as t:
             for cmd in [b'echo start', b'echo expected', b'echo extra', b'echo start']:

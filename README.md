@@ -422,3 +422,13 @@ Duplicating a substitution will run it twice **if you submit the result**.
 Redirections, compound commands, complex parameter expansions and
 incomplete quotes can make boundaries unclear. Check the message and
 edit those lines by hand.
+
+### Review arguments from a previous run
+
+Type a prefix such as `npm test ` and press Ctrl-X then `a`. Review the
+whole matching command before running it. On an empty draft the same key
+shows what followed the previous command in a session. The last 2,048
+eligible package records contribute successful runs, directory, branch and
+recency. A latest failure removes a candidate. The menu uses the current
+session unless you opt into structured history. Inline typing still uses
+only the in-memory window.

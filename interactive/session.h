@@ -189,7 +189,7 @@ picker (int kind, int count, int key)
     engine_flag (rl_line_buffer, rl_point, append_choice);
   else if (kind != 1 || record_allowed ())
     result = engine_choices (kind == 2 && !record_allowed () ? 10 : kind,
-                             fileno (rl_instream), append_choice);
+                             fileno (rl_instream), kind == 6 ? rl_line_buffer : "", append_choice);
   if (result == -1)
     {
       /* Leave the pending key for Readline. Enter during a lookup must
@@ -213,11 +213,11 @@ picker (int kind, int count, int key)
   ok = kind == 0 || kind == 4 || kind == 5 || kind == 8 || kind == 9;
   if (!count_items)
     {
-      append_choice (result == -2 ? "Lookup unavailable. Try again." : (history_scope || kind == 8) ? "No recent history" : kind == 15 ? "No matching widgets" : kind == 6 ? "No previous sequence" : "No project commands found", "");
+      append_choice (result == -2 ? "Lookup unavailable. Try again." : (history_scope || kind == 8) ? "No recent history" : kind == 15 ? "No matching widgets" : kind == 6 ? (rl_end ? "No matching arguments" : "No previous sequence") : "No project commands found", "");
       ok = 1;
     }
   items[count_items+1] = labels[count_items+1] = 0;
-  if (rl_baash_pick (titles[kind], items, labels, count_items, ok,
+  if (rl_baash_pick (kind == 6 && rl_end ? "Arguments" : titles[kind], items, labels, count_items, ok,
                      history_scope && record_allowed () ? kind : 0))
     return 0;
   strvec_dispose (items);

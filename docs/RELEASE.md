@@ -775,3 +775,15 @@ region, a custom shortcut and one-step undo. The redirection and unfinished
 quote cases kept the original draft and showed a reason. No substitution ran
 during a refused quote change. The new scanner runs only on explicit edits,
 accepts UTF-8 lines up to 64 KiB and bounds substitution depth at 24.
+
+### Next commands and arguments
+
+Development build after 2f582851. Both library sets passed 37 engine
+PTY tests. Run `interactive/test_engine.py` with the binary and
+`-k test_prediction`. In the seeded history, recency returned three, two,
+one for the previous command and the typed prefix. The new order was
+target, branch, other. Target succeeded three times in the same directory
+on the current branch. Branch beat the newer entry from a different branch.
+This deliberately tests context, without claiming a general prediction
+accuracy. The failed, excluded and sibling entries were absent. Reset
+cleared the package results and private mode did not offer predictions.

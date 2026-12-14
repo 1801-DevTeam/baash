@@ -66,7 +66,7 @@ The following batches give every remaining item a place. A checkpoint above can 
 - [x] **P03** [Resolve worktrees](RELEASE.md#worktree-discovery) and the closest package in a monorepo. Show both repository and package roots. Keep sibling outcomes separate and fall back cleanly outside Git.
 - [x] **P04** Recognize staged, unstaged, renamed and untracked Laravel tests with safe literal paths. Discover available runners and scripts from metadata. Invalidate choices when configuration changes. Never source project files to discover actions.
 - [x] **P05** Show one plain-language ranking reason per suggestion. Compare a clean checkout, a recent edit and a failing command. Suppress stale choices and offer a reset for learned rankings.
-- [ ] **P06** Rank short sequences and argument suggestions by project, directory, branch, recency, frequency and outcome. Compare top-three results with simple recency on fixed histories. Exclude private and rejected inputs.
+- [x] **P06** Rank short sequences and argument suggestions by project, directory, branch, recency, frequency and outcome. Compare top-three results with simple recency on fixed histories. Exclude private and rejected inputs.
 - [x] **P07** Repeat targeted test discovery for JS, Rust and JVM projects using real fixtures. Permit team overrides after explicit review. Fall back to the full test suite when target mapping is uncertain.
 - [ ] **P08** Offer directory back and forward, a searchable directory stack and project bookmarks. Skip missing paths visibly and preserve the current directory when navigation fails.
 

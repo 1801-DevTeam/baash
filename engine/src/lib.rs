@@ -5,6 +5,7 @@ mod context;
 mod edit;
 mod explain;
 mod history;
+mod predict;
 mod project;
 mod script;
 mod settings;
@@ -222,7 +223,7 @@ impl Engine {
         }
         best
     }
-    fn choices(&self, kind: i32) -> Choices {
+    fn choices(&self, kind: i32, prefix: &str) -> Choices {
         match kind {
             1 | 7 | 11..=14 => {
                 let cwd = Path::new(&self.cwd);
@@ -300,29 +301,7 @@ impl Engine {
                 .cloned()
                 .map(|s| (s, String::new()))
                 .collect(),
-            6 => {
-                let mut freq = std::collections::HashMap::<&str, (usize, usize)>::new();
-                for (i, r) in self.recent.iter().enumerate() {
-                    if r.status != 0
-                        || self.last.is_empty()
-                        || !self
-                            .recent
-                            .get(i + 1)
-                            .is_some_and(|p| p.session == r.session && p.command == self.last)
-                    {
-                        continue;
-                    }
-                    let stat = freq.entry(&r.command).or_insert((0, i));
-                    stat.0 += 1;
-                }
-                let mut pairs: Vec<_> = freq.into_iter().collect();
-                pairs.sort_by_key(|(_, (n, i))| (std::cmp::Reverse(*n), *i));
-                pairs
-                    .into_iter()
-                    .take(50)
-                    .map(|(cmd, (n, _))| (cmd.to_string(), format!("followed {n}x")))
-                    .collect()
-            }
+            6 => self.predict(prefix),
             _ => KEYS
                 .lines()
                 .map(|s| (s.to_string(), String::new()))
@@ -341,7 +320,7 @@ Ctrl-X ;     Local completion widgets
 Ctrl-X x     Disable plugins for this session
 Ctrl-X d     History in this directory
 Ctrl-X n     Snippets
-Ctrl-X a     Likely next commands
+Ctrl-X a     Next command or matching arguments
 Ctrl-X i     Last pipeline status
 Ctrl-X ,/.   Move in recalled pipeline
 Ctrl-X v     Session events
@@ -523,16 +502,22 @@ pub unsafe extern "C" fn engine_flag(line: *const c_char, point: i32, cb: Emit) 
     });
 }
 #[no_mangle]
-pub extern "C" fn engine_choices(kind: i32, input: i32, cb: Emit) -> i32 {
+pub unsafe extern "C" fn engine_choices(
+    kind: i32,
+    input: i32,
+    prefix: *const c_char,
+    cb: Emit,
+) -> i32 {
+    let prefix = string(prefix);
     run(|e| {
-        let options = if matches!(kind, 2 | 3 | 7 | 8 | 10 | 12..=14) {
-            match worker::request(300, input, || e.choices(kind)) {
+        let options = if matches!(kind, 2 | 3 | 6 | 7 | 8 | 10 | 12..=14) {
+            match worker::request(300, input, || e.choices(kind, prefix)) {
                 Ok(items) => items,
                 Err(worker::Failure::Input) => return -1,
                 Err(_) => return -2,
             }
         } else {
-            e.choices(kind)
+            e.choices(kind, prefix)
         };
         for (cmd, label) in options {
             emit(cb, &cmd, &label)
