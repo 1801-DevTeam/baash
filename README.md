@@ -263,7 +263,13 @@ make -j4
 `make install` installs only `baash` with the configured prefix.
 `make uninstall` removes that binary. From the repository root,
 `sh interactive/package.sh ../baash-build/baash ../dist` creates the
-x86-64 archive and checksum using the local Cargo cache and Python 3.11+.
+private x86-64 binary and source archives with checksums. Use a clean
+checkout, a matching binary and a fresh output directory. Packaging needs
+Python 3.11+, Git and the complete locked Cargo cache. The source bundle
+includes vendored crates and their upstream notices. To build it offline,
+set `CARGO_HOME` to the absolute path of the extracted source tree’s
+`.cargo` directory and set `CARGO_NET_OFFLINE=true` before configuring.
+See [contributing and support](CONTRIBUTING.md).
 
 ## Release evidence and source
 

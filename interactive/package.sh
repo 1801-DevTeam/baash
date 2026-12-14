@@ -2,44 +2,70 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Run from the repository root with a built binary and an output directory.
 set -eu
-out=$2
-name=baash-1.0.0-rc.2-linux-x86_64
-mkdir -p "$out"
+[ "$#" = 2 ] || { echo "usage: $0 BINARY OUTPUT_DIRECTORY" >&2; exit 2; }
+revision=$(git rev-parse --verify HEAD)
+git diff --quiet HEAD -- || { echo "Commit tracked changes before packaging" >&2; exit 1; }
+base=baash-dev-$(git rev-parse --short=12 HEAD)
+name=$base-linux-x86_64
+src=$base-source
+mkdir -p "$2"
+out=$(realpath "$2")
+for file in "$name" "$src"; do
+    for ext in tar.gz tar.gz.sha256; do
+        [ ! -e "$out/$file.$ext" ] || { echo "Archive already exists in $out" >&2; exit 1; }
+    done
+done
 stage=$(mktemp -d)
 trap 'rm -rf -- "$stage"' EXIT
 dir="$stage/$name"
-mkdir -p "$dir/docs" "$dir/interactive"
+mkdir -p "$dir/docs" "$dir/interactive" "$dir/examples"
+printf '%s\n' "$revision" > "$dir/REVISION"
+git archive --prefix="$src/" --format=tar -o "$stage/tree.tar" "$revision"
+tar -C "$stage" -xf "$stage/tree.tar"
+cp "$dir/REVISION" "$stage/$src/"
+(
+    cd "$stage/$src"
+    mkdir -p .cargo
+    cargo vendor --locked --offline --versioned-dirs --manifest-path engine/Cargo.toml vendor > .cargo/config.toml
+)
 install -m 755 "$1" "$dir/baash"
 strip --strip-unneeded "$dir/baash"
-cp COPYING README.md engine/Cargo.lock "$dir"
+cp COPYING README.md CONTRIBUTING.md engine/Cargo.lock "$dir"
+cp -R examples/script "$dir/examples/"
 cp -R brand "$dir/"
 cp docs/*.md docs/*.toml "$dir/docs"
 cp interactive/project.bash interactive/demo.sh "$dir/interactive"
-python3 - "$dir" <<'PY'
-import os
+python3 - "$dir" "$stage/$src/vendor" <<'PY'
 from pathlib import Path
 import shutil
 import sys
 import tomllib
 
 dest = Path(sys.argv[1]) / 'licenses'
-root = Path(os.environ.get('CARGO_HOME', Path.home()/'.cargo')) / 'registry/src'
+root = Path(sys.argv[2])
 for package in tomllib.loads(Path('engine/Cargo.lock').read_text())['package']:
     if 'source' not in package:
         continue
     name = f"{package['name']}-{package['version']}"
-    source = next(root.glob('*/'+name), None)
-    if not source:
+    source = root/name
+    if not source.is_dir():
         raise SystemExit(f'Build with Cargo first. Missing {name}')
     folder = dest/name
     folder.mkdir(parents=True)
     metadata = tomllib.loads((source/'Cargo.toml').read_text())['package']
     (folder/'NOTICE').write_text(name+'\n'+metadata.get('license','')+'\n'
                                  +metadata.get('repository','')+'\n')
-    for f in source.iterdir():
-        if f.is_file() and f.name.lower().startswith(('license','copying','notice','copyright')):
-            shutil.copyfile(f,folder/f.name)
+    for f in source.rglob('*'):
+        if f.is_file() and f.name.lower().startswith(('license','copying','notice','copyright','authors')):
+            target = folder/f.relative_to(source)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(f,target)
 PY
-(cd "$dir" && sha256sum baash > SHA256SUMS)
-tar -C "$stage" -czf "$out/$name.tar.gz" "$name"
-(cd "$out" && sha256sum "$name.tar.gz" > "$name.tar.gz.sha256")
+(cd "$dir" && find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 sha256sum > SHA256SUMS)
+for archive in "$name" "$src"; do
+    tar -C "$stage" -czf "$stage/$archive.tar.gz" "$archive"
+    (cd "$stage" && sha256sum "$archive.tar.gz" > "$archive.tar.gz.sha256")
+done
+for archive in "$name" "$src"; do
+    cp -n "$stage/$archive.tar.gz" "$stage/$archive.tar.gz.sha256" "$out/"
+done
