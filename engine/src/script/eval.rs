@@ -27,7 +27,7 @@ fn invalid(p: usize) -> Error {
     error("B2401", p, "Invalid or out-of-range value")
 }
 impl V {
-    fn stream(it: impl Iterator<Item = Result<V>> + Send + 'static) -> V {
+    pub(super) fn stream(it: impl Iterator<Item = Result<V>> + Send + 'static) -> V {
         V::Stream(
             std::thread::current().id(),
             Arc::new(Mutex::new(Some(Box::new(it)))),
@@ -55,7 +55,7 @@ impl V {
             _ => 0,
         }
     }
-    fn text(&self, p: usize) -> Result<String> {
+    pub(super) fn text(&self, p: usize) -> Result<String> {
         Ok(match self {
             Self::Null => "null".into(),
             Self::N(n) | Self::Size(n) => n.to_string(),
@@ -73,7 +73,7 @@ impl V {
             _ => Err(invalid(p)),
         }
     }
-    fn field(&self, p: usize, key: &str) -> Result<V> {
+    pub(super) fn field(&self, p: usize, key: &str) -> Result<V> {
         if let Self::Plan(plan) = self {
             if key == "summary" {
                 return Ok(V::S(plan.summary.clone()));
@@ -556,6 +556,9 @@ impl Env {
         if name == "parallel_map" {
             return self.parallel(p, a);
         }
+        if name == "time.now" {
+            return Ok(data::now());
+        }
         if name == "read_stdin" {
             if process::worker() {
                 return Err(error("B2401", p, "Parallel tasks cannot read shared stdin"));
@@ -607,7 +610,12 @@ impl Env {
                 let V::Bytes(v) = input else {
                     return Err(invalid(p));
                 };
-                io::stdout().write_all(&v).map_err(|e| ioerr(p, e))?;
+                // The outer C main exits without Rust's normal stdout teardown.
+                // Flush here as a subsequent run() can inherit this same fd.
+                let mut out = io::stdout().lock();
+                out.write_all(&v)
+                    .and_then(|_| out.flush())
+                    .map_err(|e| ioerr(p, e))?;
                 V::Unit
             }
             "text.decode" => {
@@ -660,6 +668,60 @@ impl Env {
                 }
                 .map_err(|e| ioerr(p, e))?;
                 V::Unit
+            }
+            "time.parse" => data::parse_time(&input.text(p)?, p)?,
+            "time.format" => {
+                let V::N(n) = input else {
+                    return Err(invalid(p));
+                };
+                data::format_time(n, p)?
+            }
+            "fs.parent" => input
+                .path(p)?
+                .parent()
+                .map(|dir| V::P(dir.into()))
+                .unwrap_or(V::Null),
+            "fs.name" | "fs.extension" => {
+                let file = input.path(p)?;
+                let value = if name == "fs.name" {
+                    file.file_name()
+                } else {
+                    file.extension()
+                };
+                match value {
+                    None => V::Null,
+                    Some(s) => V::S(s.to_str().ok_or_else(|| invalid(p))?.into()),
+                }
+            }
+            "http.get" => {
+                let (mut timeout, mut max) = (0, 0);
+                for arg in &a[1..] {
+                    let Named(key, x) = &arg.1 else {
+                        return Err(invalid(p));
+                    };
+                    match (key.as_str(), self.expr(x)?) {
+                        ("timeout", V::N(n)) => timeout = n,
+                        ("max_bytes", V::Size(n)) => max = n,
+                        _ => return Err(invalid(p)),
+                    }
+                }
+                data::get(input.text(p)?, timeout, max, p)?
+            }
+            "csv.decode" => {
+                let (V::S(s), Some(Record(fields))) = (input, ty) else {
+                    return Err(invalid(p));
+                };
+                data::csv_rows(s, fields, p)?
+            }
+            "csv.write" => {
+                data::write_csv(input.rows(p)?, p)?;
+                V::Unit
+            }
+            "json.lines.decode" => {
+                let V::S(s) = input else {
+                    return Err(invalid(p));
+                };
+                data::lines(s, ty.cloned(), p)
             }
             "json.decode" => {
                 let V::S(text) = input else {

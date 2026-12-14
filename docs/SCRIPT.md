@@ -497,6 +497,32 @@ limits, so lower the concurrency for large responses. Cancellation is
 cooperative. Blocking filesystem calls and defers can delay it. Supply
 timeouts for external cleanup and avoid programs that detach themselves.
 
+### Convert records and timestamps
+
+```text
+type Entry = {file: Path, size: Size, ok: Bool, retry: Int?}
+let rows = csv.decode(read_stdin(), as: Entry)
+rows | where(.ok) | csv.write()
+```
+
+Supply a header with distinct names. Columns may appear in any order.
+Declare only the fields needed. Each declared column must be present.
+CSV supports String, Path, Bool (true or false), Int and Size (nonnegative
+bytes). An empty optional cell means null. CSV output uses record order
+and emits the header with the first row. Quote validation happens before
+iteration. A later conversion error can leave earlier output visible.
+
+Use `json.lines.decode(text, as: Row)` for one JSON value per line,
+or omit as for raw Json. Blank lines are invalid. Both decoders consume
+a bounded input string and return a stream. Only requested JSON lines
+are decoded. Use collect before writing to reject the whole input first.
+
+`time.parse("2024-03-01T00:30:00+01:00")` and `time.now()` return Int
+Unix seconds. Use whole-second RFC 3339 timestamps with an offset.
+`time.format(seconds)` emits UTC. For a Path, fs.parent returns an
+optional Path. fs.name and fs.extension return optional UTF-8 strings.
+These component operations perform no filesystem lookup.
+
 ### Read an API response
 
 ```text
@@ -512,7 +538,12 @@ fn main(url: String) {
 }
 ```
 
-This example makes an explicit network request. The API requires a timeout and response limit. Non-success HTTP responses raise an error with the status. The helper does not follow redirects or retry by default. A nullable email can stay null. Missing `active` is a data error. A local fixture can exercise the same decoder offline.
+This example makes an explicit network request. The Linux helper
+requires /usr/bin/curl and accepts HTTP or HTTPS. It disables curl
+configuration files and URL globbing. Normal proxy environment settings
+apply. URLs are process arguments and must not contain secrets. Supply
+a positive timeout and a maximum body size from 1 byte to 8 MiB.
+The response has an Int status and Bytes body. Non-success HTTP responses raise an error with the status. The helper does not follow redirects or retry by default. A nullable email can stay null. Missing `active` is a data error. A local fixture can exercise the same decoder offline.
 
 ## Modules, tests and packages
 

@@ -135,7 +135,7 @@ The following batches give every remaining item a place. A checkpoint above can 
 - [x] **L12** Provide a native test runner, assertions, temporary fixtures, a formatter and check mode. Run without external services and verify failure locations, CI statuses and formatting idempotence.
 - [x] **L13** [Bound parallel tasks](RELEASE.md#bounded-script-batches), preserve requested ordering and propagate interruption. Join children and verify cleanup, partial failures and maximum concurrency under load.
 - [x] **L14** Implement [package manifests](RELEASE.md#locked-package-verification), exact lockfiles, integrity verification and offline execution. Reject unresolved packages without surprise downloads. Test reproducibility on a clean cache populated from an approved bundle.
-- [ ] **L15** Complete typed CSV, line-delimited JSON, time, paths and opt-in HTTP helpers. Require explicit timeouts and response limits. Test against local fixtures, malformed records and unavailable services.
+- [x] **L15** Complete [typed CSV](RELEASE.md#script-data-helpers), line-delimited JSON, time, paths and opt-in HTTP helpers. Require explicit timeouts and response limits. Test against local fixtures, malformed records and unavailable services.
 - [ ] **L16** Version the language and standard library separately from the shell. Keep old examples as compatibility fixtures, document migration and ship editor diagnostics, hover help and format integration.
 - [ ] **L17** Explore a dedicated interactive Script prompt with an unmistakable mode indicator, independent history and a one-step exit. Require the same semantics as script files. Keep ordinary BAASH input in Bash mode.
 

@@ -542,3 +542,21 @@ execution before a marker command. Missing files, links, version ranges,
 remote paths, undeclared imports and attempts to import relative files
 from locked libraries were rejected. A separate 86-group comparison
 of bbd33360 against stock differed only in paths, build, banner and usage.
+
+### Script data helpers
+
+Private 062672da plus L15. Run interactive/test_script.py and
+interactive/test_process.py with the candidate. All 27 language and
+13 process cases passed under Ubuntu and Arch libraries on WSL.
+See [record conversion](SCRIPT.md#convert-records-and-timestamps).
+Tests cover reordered CSV headers, embedded quotes and newlines, bad
+sizes and quoting, missing fields, exact JSON integers beyond 2^53,
+blank lines, duplicate fields, short reads, a leap day across time zones,
+paths with spaces and missing components.
+
+A loopback service returned a four-byte body containing NUL, an oversized
+body without Content-Length, 302 and 503, and a delayed response. Checks
+made zero requests, redirects stayed unfollowed, the timeout returned
+124 and the closed port produced a transport diagnostic. The first run
+lost the four-byte body. Explicit flushing in write_stdout preserves
+unterminated bytes through C exit and before a child writes to stdout.

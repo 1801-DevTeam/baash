@@ -2,6 +2,7 @@
 //! Separate front end, entered only for a leading --script.
 mod check;
 mod cli;
+mod data;
 mod eval;
 mod json;
 mod package;

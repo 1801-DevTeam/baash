@@ -531,8 +531,8 @@ impl Env {
         })
     }
     fn call(&self, p: usize, name: &str, args: &[Expr], ty: &Option<Ty>) -> Result<Ty> {
-        if ty.is_some() && name != "json.decode" {
-            return Err(wrong(p, "Only json.decode accepts as"));
+        if ty.is_some() && !matches!(name, "json.decode" | "json.lines.decode" | "csv.decode") {
+            return Err(wrong(p, "Only decoders accept as"));
         }
         if let Some((Function(params, ret), _)) = self.vars.get(name) {
             if args.len() != params.len() {
@@ -548,6 +548,9 @@ impl Env {
         }
         if matches!(name, "run" | "cmd" | "capture") {
             return self.process(p, name, args);
+        }
+        if name == "time.now" && args.is_empty() {
+            return Ok(Int);
         }
         if name == "read_stdin" && args.is_empty() {
             return Ok(Str);
@@ -650,7 +653,47 @@ impl Env {
                 ("path".into(), Path),
                 ("size".into(), Size),
             ])),
-            ("json.decode", []) => {
+            ("time.parse", []) if t == Str => Int,
+            ("time.format", []) if t == Int => Str,
+            ("fs.name" | "fs.extension", []) if t == Path => Optional(Box::new(Str)),
+            ("fs.parent", []) if t == Path => Optional(Box::new(Path)),
+            ("http.get", [a, b]) if t == Str => {
+                let mut seen = false;
+                let mut bytes = false;
+                for option in [a, b] {
+                    match &option.1 {
+                        Named(k, x) if k == "timeout" && !seen => {
+                            expect(x.0, &Duration, &self.expr(x)?)?;
+                            seen = true;
+                        }
+                        Named(k, x) if k == "max_bytes" && !bytes => {
+                            expect(x.0, &Size, &self.expr(x)?)?;
+                            bytes = true;
+                        }
+                        _ => return Err(wrong(p, "Supply timeout and max_bytes once each")),
+                    }
+                }
+                Record(vec![("status".into(), Int), ("body".into(), Bytes)])
+            }
+            ("csv.decode", []) if t == Str => {
+                let Some(Record(fields)) = ty else {
+                    return Err(wrong(p, "CSV requires as: Row with a record type"));
+                };
+                if fields.is_empty() || fields.iter().any(|(_, t)| !data::csv_field(t)) {
+                    return Err(bad());
+                }
+                sequence(Record(fields.clone()))
+            }
+            ("csv.write", []) => {
+                let Record(fields) = t.element(p)? else {
+                    return Err(bad());
+                };
+                if fields.is_empty() || fields.iter().any(|(_, t)| !data::csv_field(t)) {
+                    return Err(bad());
+                }
+                Unit
+            }
+            ("json.decode" | "json.lines.decode", []) => {
                 expect(first.0, &Str, &t)?;
                 let t = ty.clone().unwrap_or(Json);
                 if !decodable(&t) {
@@ -659,7 +702,11 @@ impl Env {
                         "Unsupported JSON type. Use Json to preserve exact numbers",
                     ));
                 }
-                t
+                if name == "json.lines.decode" {
+                    sequence(t)
+                } else {
+                    t
+                }
             }
             ("json.write", [])
                 if !matches!(

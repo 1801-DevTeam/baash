@@ -85,13 +85,16 @@ impl Pipe {
             eof: false,
         })
     }
-    fn drain(&mut self, p: usize, total: &mut usize) -> Result<()> {
+    fn drain(&mut self, p: usize, total: &mut usize, cap: Option<usize>) -> Result<()> {
         let mut buf = [0u8; 16384];
         match self.file.read(&mut buf) {
             Ok(0) => self.eof = true,
             Ok(n) => {
                 *total += n;
-                if self.bytes.len() + n > MAX_CAPTURE || *total > LIMIT {
+                if cap.is_some_and(|max| self.bytes.len() + n > max) {
+                    return Err(error("B2301", p, "HTTP response exceeds max_bytes"));
+                }
+                if self.bytes.len() + n > cap.unwrap_or(MAX_CAPTURE) || *total > LIMIT {
                     return Err(error(
                         "B2301",
                         p,
@@ -139,6 +142,14 @@ fn code(status: ExitStatus) -> i32 {
         .unwrap_or_else(|| 128 + status.signal().unwrap_or(0))
 }
 pub(super) fn execute(stages: &[Stage], capture: bool, p: usize) -> Result<V> {
+    execute_limited(stages, capture, p, None)
+}
+pub(super) fn execute_limited(
+    stages: &[Stage],
+    capture: bool,
+    p: usize,
+    cap: Option<usize>,
+) -> Result<V> {
     let start = Instant::now();
     let deadline = stages.iter().filter_map(|s| s.timeout).min();
     let groups = worker() || capture || unsafe { libc::isatty(0) } == 0;
@@ -256,7 +267,7 @@ pub(super) fn execute(stages: &[Stage], capture: bool, p: usize) -> Result<V> {
         }
         for (fd, pipe) in fds.iter().zip(&mut pipes) {
             if fd.revents != 0 {
-                pipe.drain(p, &mut total)?
+                pipe.drain(p, &mut total, cap)?
             }
         }
     }

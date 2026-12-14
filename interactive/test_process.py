@@ -16,6 +16,11 @@ class Process(unittest.TestCase):
     invoke = test_script.Script.invoke
     script = test_script.Script.script
 
+    def test_unterminated_bytes(self):
+        write = 'write_stdout(capture("printf", "left").stdout)'
+        self.assertEqual(self.script(write), b"left")
+        self.assertEqual(self.script(write + '\nrun("printf", "right")'), b"leftright")
+
     def test_exact_arguments(self):
         src = r'''let args = ["", "a b", "line\nbreak", "*", "$HOME", "--option", "'quote'"]
 let result = capture("printf", '<%s>\n', ...args, path("new folder/log"))

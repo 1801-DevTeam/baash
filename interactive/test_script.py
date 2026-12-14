@@ -540,6 +540,146 @@ fn main() { print(status_name(true)) }"""
             b"declared packages", self.invoke("--script", "check", self.job, status=2)
         )
 
+    def test_csv_rows(self):
+        src = """type Row = {name: String, size: Size, ok: Bool, count: Int?}
+let rows = csv.decode(read_stdin(), as: Row)
+json.write(collect(rows))"""
+        payload = b'size,name,count,ok\r\n12,"a,""b""\nc",,true\r\n0,plain,5,false\r\n'
+        expected = [
+            dict(name='a,"b"\nc', size=12, ok=True, count=None),
+            dict(name="plain", size=0, ok=False, count=5),
+        ]
+        self.assertEqual(json.loads(self.script(src, data=payload)), expected)
+        output = self.script(
+            src.replace("json.write(collect(rows))", "csv.write(rows)"), data=payload
+        )
+        self.assertEqual(json.loads(self.script(src, data=output)), expected)
+        for bad in [
+            b"size,size,count,ok\n",
+            b"size,name,count\n",
+            payload + b'1,"dangling,,true',
+            payload + b'1,"a"b,,true',
+            payload + b"1,short",
+            payload + b"-1,abc,,true",
+            payload + b"3,bad,,1",
+        ]:
+            self.assertIn(b"B21", self.script(src, data=bad, status=1))
+        err = json.loads(
+            self.script(src, data=payload + b"1,x,1.5,true", status=1, machine=True)
+        )
+        self.assertEqual(err["field"], "$[2].count")
+
+    def test_json_lines(self):
+        src = """type Row = {n: Int}
+let rows = json.lines.decode(read_stdin(), as: Row)
+json.write(collect(rows))"""
+        payload = b'{"n":9007199254740993}\r\n{"n":2}\n'
+        self.assertEqual(
+            json.loads(self.script(src, data=payload)),
+            [{"n": 9007199254740993}, {"n": 2}],
+        )
+        for bad in [b"\n", b'{"n":"3"}', b'{"n":1,"n":2}', b"{"]:
+            err = self.script(src, data=payload + bad, status=1)
+            self.assertIn(b"record 3", err)
+        self.assertEqual(
+            self.script(
+                src.replace("collect(rows)", "collect(take(rows, 1))"),
+                data=payload + b"invalid",
+            ),
+            b'[{"n":9007199254740993}]\n',
+        )
+        self.assertEqual(
+            self.script(
+                "json.lines.write(json.lines.decode(read_stdin()))",
+                data=b"0.00100\nnull\n",
+            ),
+            b"0.00100\nnull\n",
+        )
+
+    def test_time_paths(self):
+        src = """print(time.format(time.parse("2024-03-01T00:30:00+01:00")))
+assert(time.now() > 0)
+let file = path("logs folder").join("archive.tar.gz")
+print(fs.parent(file) ?? path("."))
+print(fs.name(file) ?? "")
+print(fs.extension(file) ?? "")
+print(fs.name(path("/")) ?? "root")
+print(fs.extension(path(".profile")) ?? "none")"""
+        self.assertEqual(
+            self.script(src),
+            b"2024-02-29T23:30:00Z\nlogs folder\narchive.tar.gz\ngz\nroot\nnone\n",
+        )
+        for value in ["2025-02-29T12:00:00Z", "2024-01-01", "2024-01-01T00:00:00.001Z"]:
+            self.script(f'time.parse("{value}")', status=1)
+
+    def test_http_local(self):
+        import http.server
+        import threading
+        import time
+
+        seen = []
+
+        class Service(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+            def do_GET(self):
+                seen.append(self.path)
+                if self.path == "/wait":
+                    time.sleep(0.25)
+                self.send_response({"/redirect": 302, "/bad": 503}.get(self.path, 200))
+                if self.path == "/redirect":
+                    self.send_header("Location", "/hidden")
+                self.end_headers()
+                try:
+                    self.wfile.write(
+                        b"x" * 50000 if self.path == "/huge" else b"a\x00bc"
+                    )
+                except BrokenPipeError:
+                    pass
+
+        with http.server.ThreadingHTTPServer(("127.0.0.1", 0), Service) as httpd:
+            base = f"http://127.0.0.1:{httpd.server_port}"
+            code = f"""let r = http.get("{base}/ok",timeout: 2s,max_bytes: 4B)
+print(r.status)
+write_stdout(r.body)"""
+            thread = threading.Thread(
+                target=httpd.serve_forever, args=(0.01,), daemon=True
+            )
+            thread.start()
+            try:
+                self.script(code, mode="check")
+                for bad in [
+                    code.replace("timeout: 2s,", ""),
+                    code.replace(",max_bytes: 4B", ""),
+                    code.replace("2s", "2B"),
+                ]:
+                    self.script(bad, status=2)
+                for bad in [
+                    code.replace("4B", "0B"),
+                    code.replace("2s", "0s"),
+                    code.replace("http://", "file://"),
+                ]:
+                    self.script(bad, status=1)
+                self.assertEqual(seen, [])
+                self.assertEqual(self.script(code), b"200\na\x00bc")
+                for path, reason in [
+                    ("bad", b"503"),
+                    ("redirect", b"302"),
+                    ("huge", b"max_bytes"),
+                ]:
+                    self.assertIn(
+                        reason, self.script(code.replace("/ok", "/" + path), status=1)
+                    )
+                self.script(
+                    code.replace("/ok", "/wait").replace("2s", "60ms"), status=124
+                )
+                self.assertEqual(seen, ["/ok", "/bad", "/redirect", "/huge", "/wait"])
+            finally:
+                httpd.shutdown()
+                thread.join()
+        self.assertIn(b"transport", self.script(code, status=1))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
