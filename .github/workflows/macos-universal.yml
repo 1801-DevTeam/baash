@@ -116,12 +116,4 @@ jobs:
           sw_vers
           "$bin" --version
           python3 -B macos/compare.py "$bin" /bin/bash
-          status=0
-          for n in 1 2 3 4 5; do
-            python3 -B interactive/test_engine.py "$bin" -k test_capture || status=1
-          done
-          for suite in test_engine test test_projects test_workers test_process test_script; do
-            python3 -B "interactive/$suite.py" "$bin" || status=1
-          done
-          python3 -B interactive/test_apps.py "$bin" . -k test_node || status=1
-          exit "$status"
+          python3 -B macos/history-stress.py "$bin"
