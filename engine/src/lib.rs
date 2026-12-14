@@ -14,6 +14,7 @@ mod patterns;
 mod predict;
 mod project;
 mod review;
+mod runbook;
 mod script;
 mod settings;
 mod target;
@@ -981,11 +982,12 @@ pub unsafe extern "C" fn engine_tools(argc: i32, argv: *const *const c_char) -> 
             return 2;
         };
         let result = match &args[..] {
-            ["--plugin", rest @ ..] => extensions::command(rest),
+            ["--plugin", rest @ ..] => extensions::command(rest).map(|_| 0),
+            ["--runbook", rest @ ..] => runbook::command(rest),
             _ => return 2,
         };
         match result {
-            Ok(()) => 0,
+            Ok(status) => status,
             Err(e) => {
                 eprintln!("baash: {e}");
                 2

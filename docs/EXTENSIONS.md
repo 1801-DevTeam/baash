@@ -173,3 +173,38 @@ combined. The existing session limits still apply. The sample checks
 Git, Laravel, Docker Compose, Nuxt and PostgreSQL project markers.
 Discovery reads local metadata. Only running the inserted command can
 invoke a project tool or contact a service.
+
+## Reviewed runbooks
+
+Use a trusted runbook for repeated team jobs. The
+[report example](../examples/script/report.toml) checks the Script program
+before producing JSON. Put this development build on PATH for both steps.
+Run the plan first and read every executable, argument and directory.
+Use the full sha256 value as PIN with exactly the reviewed arguments.
+
+```sh
+baash --runbook plan examples/script/report.toml inventory=inventory.json
+baash --runbook run examples/script/report.toml PIN inventory=inventory.json
+```
+
+API 1 accepts up to 64 named steps, parameters and required environment
+names each. Every step supplies a fixed executable as argv[0], up to 127
+additional arguments and a directory relative to the runbook. All working
+directories must resolve inside its tree. Each `{field}` fills one argument.
+Values are nonempty strings, signed 64-bit integers, true or false, or
+relative paths without parent components. Pass each as one `name=value`.
+Use the receiving tool's end-of-options marker where appropriate.
+
+The plan includes required environment names and any that are missing.
+Environment values are inherited by the programs. Arguments are visible
+in the plan and process list, so keep private values out of them.
+The digest binds the runbook, typed inputs, resolved directories and
+argument vectors. It cannot attest to executable contents, PATH or the
+behavior of a project script. Programs run with your usual permissions.
+
+Run prints the plan and JSON outcome records to stderr. Child output
+remains on its original streams. Failure stops subsequent steps and
+returns the failed step's status. To allow an interactive retry, add
+`--ask-retry` immediately after PIN. Check any partial effects before
+typing `retry` to repeat just that step. Enter stops. Interrupts and
+statuses of 128 or higher stop unconditionally. No rollback is implied.

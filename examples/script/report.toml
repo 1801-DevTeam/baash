@@ -1,0 +1,15 @@
+api = 1
+requires = ["PATH"]
+
+[parameters]
+inventory = "path"
+
+[[steps]]
+name = "check"
+cwd = "."
+argv = ["baash", "--script", "check", "report.baax"]
+
+[[steps]]
+name = "report"
+cwd = "."
+argv = ["baash", "--script", "run", "report.baax", "--inventory", "{inventory}", "--as-json"]

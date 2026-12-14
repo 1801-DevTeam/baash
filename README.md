@@ -579,3 +579,10 @@ Start with `baash --plugin inspect docs/project-tools.toml`. Read the
 commands and copy the SHA-256 if you choose to install it. See
 [local packages and rollback](docs/EXTENSIONS.md#local-packages-and-rollback)
 for offline updates and recovery. No project installs its own extension.
+
+### Share a runbook
+
+Preview the [sample runbook](docs/EXTENSIONS.md#reviewed-runbooks) with
+`baash --runbook plan examples/script/report.toml inventory=inventory.json`.
+Review each working directory and argument. Running it requires the
+matching plan digest. Steps stop at the first failure.

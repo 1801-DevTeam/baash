@@ -778,6 +778,74 @@ git = [{group="subcommand",text="help",help="Local help"}]
             self.assertIn(cmd,cmds)
         self.assertFalse((self.root/'invoked').exists())
 
+    def test_runbook_plan(self):
+        plan=self.root/'flow.toml'
+        plan.write_text('''api=1
+requires=["BAASH_TRIAL_VAR"]
+[parameters]
+limit="int"
+ready="bool"
+message="string"
+[[steps]]
+name="prepare"
+cwd="."
+argv=["/usr/bin/touch","started"]
+[[steps]]
+name="report"
+cwd="."
+argv=["/usr/bin/printf","%s|%s|%s","{limit}","{ready}","{message}"]
+''')
+        args=['limit=004','ready=true','message=two words $(touch BAD)']
+        preview=json.loads(self.cli('--runbook','plan',plan,*args))
+        marker=self.root/'started'
+        self.assertEqual(preview['missing'],["BAASH_TRIAL_VAR"])
+        self.assertEqual(preview['steps'][1]['argv'][2:],["4","true","two words $(touch BAD)"])
+        pin=preview['sha256']
+        self.assertIn(b'No steps ran',self.cli('--runbook','run',plan,pin,*args,ok=False))
+        self.assertIn(b'Expected an integer',self.cli('--runbook','plan',plan,'limit=x',*args[1:],ok=False))
+        self.opts['BAASH_TRIAL_VAR']='never-echo-env'
+        self.assertIn(b'Plan changed', self.cli('--runbook','run',plan,pin,'limit=2',*args[1:],ok=False))
+        self.assertFalse(marker.exists())
+        out=self.cli('--runbook','run',plan,pin,*args)
+        self.assertIn(b'4|true|two words $(touch BAD)',out)
+        self.assertNotIn(b'never-echo-env',out)
+        self.assertTrue(marker.exists())
+        self.assertFalse((self.root/'BAD').exists())
+
+    def test_runbook_retry(self):
+        plan=self.root/'retry.toml'
+        plan.write_text('''api=1
+[[steps]]
+name="prerequisite"
+cwd="."
+argv=["/usr/bin/test","-f","ready"]
+[[steps]]
+name="next"
+cwd="."
+argv=["/usr/bin/touch","done"]
+''')
+        pin=json.loads(self.cli('--runbook','plan',plan))['sha256']
+        args=['--runbook','run',str(plan),pin]
+        out=self.cli(*args,ok=False)
+        self.assertIn(b'"status":1',out)
+        self.assertFalse((self.root/'done').exists())
+        with session(**self.opts) as t:
+            cmd=' '.join([SHELL,*args,'--ask-retry']).encode()
+            t.send(cmd+b'\r',until=b'Type retry')
+            self.assertFalse((self.root/'done').exists())
+            (self.root/'ready').touch()
+            out=t.send(b'retry\r',until=PROMPT)
+            self.assertIn(b'"attempt":2',out)
+            self.assertTrue((self.root/'done').exists())
+
+    def test_runbook_report(self):
+        plan=Path(__file__).resolve().parents[1]/'examples/script/report.toml'
+        (self.root/'baash').symlink_to(SHELL)
+        self.opts['PATH']=str(self.root)+':/usr/bin:/bin'
+        pin=json.loads(self.cli('--runbook','plan',plan,'inventory=inventory.json'))['sha256']
+        self.assertIn(b'nightly backup.tar',self.cli('--runbook','run',plan,pin,'inventory=inventory.json'))
+        self.assertIn(b'relative path',self.cli('--runbook','plan',plan,'inventory=../other',ok=False))
+
     def test_bookmarks(self):
         self.base.mkdir()
         target=self.root/"team's files $HOME"

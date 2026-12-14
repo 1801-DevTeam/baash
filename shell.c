@@ -473,7 +473,8 @@ main (int argc, char **argv, char **env)
   shell_environment = env;
   set_shell_name (argv[0]);
   if (!running_setuid && argc >= 2 && (strcmp (argv[1], "--script") == 0 ||
-                                        strcmp (argv[1], "--plugin") == 0)
+                                        strcmp (argv[1], "--plugin") == 0 ||
+                                        strcmp (argv[1], "--runbook") == 0)
 #if defined (RESTRICTED_SHELL)
       && !shell_is_restricted (shell_name)
 #endif

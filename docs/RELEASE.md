@@ -877,3 +877,14 @@ pin and an unmanaged file. `test_plugin_discovery_no_services` placed
 fixture runners on PATH. The project menu offered all five integrations
 and none of the runners wrote its invocation marker. The fixture checks
 discovery only. Real service operations were outside this test.
+
+### Reviewed runbook execution
+
+Development build after c83d6102. Both library sets passed all 55
+engine tests. Run `interactive/test_engine.py` with the binary and
+`-k test_runbook`. A changed input invalidated the plan. A missing
+environment name and an invalid integer prevented execution. An input
+containing spaces and dollar syntax reached printf as one literal argument.
+The first failed prerequisite stopped the next step. A separate PTY test
+provided the missing file, explicitly retried the failed step and completed
+the job. The included report processed the inventory on both library sets.
