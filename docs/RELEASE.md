@@ -75,3 +75,21 @@ bash-completion and zoxide.
   Command names and exit interpretations are hints. Bash supplies the codes.
   Optional structured scripting and a standalone multi-shell library remain
   on the roadmap. Normal Bash syntax is unchanged.
+
+## Prompt reflow
+
+Private development build from 9e725d21 plus the Readline changes, same
+Ubuntu toolchain as RC2. Build out of tree per README. Run
+`python3 -B interactive/test_resize.py /absolute/path/to/baash`.
+On RC2, shrinking the snippet picker and queuing Ctrl-G and Z together left
+`earch path` below the draft. The new build preserves `echo draftZ` once,
+at column 18, at six widths. Delayed cancellation, Ctrl-C during completion,
+wide characters and history insertion passed too. The fix clears from the
+first menu row to the end of the display on ANSI terminals.
+
+Repeated under the Arch 2026.12.01 x86-64 bootstrap loader with its libc,
+libm, libgcc and libtinfo (verified with the loader's `--list`). Point
+TERMINFO at the extracted usr/share/terminfo and wrap the binary with
+`$usr/lib/ld-linux-x86-64.so.2 --library-path "$usr/lib" /path/to/baash "$@"`.
+This tests Arch libraries with Ubuntu tmux and the WSL kernel. A native
+Arch installation remains unverified. The limits above describe RC2.

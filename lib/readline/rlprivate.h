@@ -36,6 +36,7 @@
 
 /* BAASH, 2026-12-14. Completion menu shared by the editor and display. */
 extern int _rl_baash_menu_active (void);
+extern void _rl_baash_erase_menu (void);
 extern void _rl_baash_menu_clear (void);
 extern int _rl_baash_menu_key (int);
 extern int _rl_baash_menu_rows (int);

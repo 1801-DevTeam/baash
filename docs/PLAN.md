@@ -51,7 +51,7 @@ The following batches give every remaining item a place. A checkpoint above can 
 
 - [x] **E01** Highlight commands and offer ghost text. Accept a line with Right or Ctrl-F, a word with Alt-F, or ignore it. Keep the actual input separate.
 - [x] **E02** Filter Bash Tab candidates, undo an insertion, navigate or transpose words, preserve Vi bindings and custom shortcuts. Ctrl-X ? lists actions. Ctrl-X h explains a small set of flags offline.
-- [ ] **E03** Fix the resize and cancel race. Reflow before and after the resize signal, interrupt under tmux and verify no stale row, cursor jump or duplicate input. Ctrl-L is today's workaround.
+- [x] **E03** Erase reflowed menu rows on cancellation and resize. [tmux regression](RELEASE.md#prompt-reflow) covers immediate and delayed cancellation, interruption, cursor cells and the next typed key.
 - [ ] **E04** Park a draft, run a separate lookup and restore the draft, cursor and selection. Support a session-local buffer stack and undo. Never persist parked drafts.
 - [ ] **E05** Select, move, duplicate or reorder a whole argument, jump across pipeline stages and cycle equivalent quoting. Preserve empty arguments and nested substitutions. Refuse ambiguous rewrites with a reason.
 - [ ] **E06** Expand long commands into a multiline editor. Match brackets, indent, support multiple selections and round-trip an external editor. Preserve heredoc delimiters and literal indentation. Cancel restores the original.

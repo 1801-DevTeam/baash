@@ -3611,24 +3611,33 @@ redraw_prompt (char *t)
   rl_restore_prompt();
 }
       
+/* The terminal can reflow a menu before TIOCGWINSZ or SIGWINCH
+   reflects its new size. Erase from the first menu row down, without
+   counting wrapped cells or scrolling. Leave the input and cursor
+   alone, and retire only those rows in Readline's old display. */
+void
+_rl_baash_erase_menu (void)
+{
+  int down;
+  if (menu_rows > 0 && menu_rows <= _rl_vis_botlin)
+    {
+      down = _rl_vis_botlin - menu_rows + 1 - _rl_last_v_pos;
+      if (down > 0)
+        {
+          fprintf (rl_outstream, "\0337\033[%dB\r\033[J\0338", down);
+          _rl_vis_botlin -= menu_rows;
+        }
+    }
+  menu_rows = 0;
+}
+
 /* Redisplay the current line after a SIGWINCH is received. */
 void
 _rl_redisplay_after_sigwinch (void)
 {
   char *t;
 
-  /* Shrinking a terminal can wrap a previously single-row menu label.
-     Count those extra rows only while clearing the old display. */
-  int extra = 0, line, cells;
-  if (menu_rows && menu_rows <= _rl_vis_botlin && _rl_screenwidth > 0)
-    for (line = _rl_vis_botlin - menu_rows + 1; line <= _rl_vis_botlin; line++)
-      {
-        cells = rl_baash_width (VIS_CHARS (line), strlen (VIS_CHARS (line)));
-        if (cells > _rl_screenwidth)
-          extra += (cells - 1) / _rl_screenwidth;
-      }
-  if (extra + _rl_vis_botlin >= _rl_screenheight)
-    extra = _rl_screenheight > _rl_vis_botlin ? _rl_screenheight - _rl_vis_botlin - 1 : 0;
+  _rl_baash_erase_menu ();
 
   /* A terminal can reflow the dim suffix onto rows below the cursor.
      Readline only knows about the old single row. Clear just the cells
@@ -3651,9 +3660,7 @@ _rl_redisplay_after_sigwinch (void)
      screen line. */
   if (_rl_term_cr)
     {
-      _rl_vis_botlin += extra;
       rl_clear_visible_line ();
-      _rl_vis_botlin -= extra;
       if (_rl_last_v_pos > 0)
 	_rl_move_vert (0);
     }

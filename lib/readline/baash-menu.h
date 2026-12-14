@@ -27,6 +27,8 @@ void
 _rl_baash_menu_clear (void)
 {
   char **matches = menu.matches;
+  if (matches)
+    _rl_baash_erase_menu ();
   menu.matches = 0;
   _rl_free_match_list (matches);
   _rl_free_match_list (menu.labels);

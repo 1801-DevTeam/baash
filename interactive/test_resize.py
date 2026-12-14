@@ -78,12 +78,24 @@ with tempfile.TemporaryDirectory() as home:
         if 'Matches' in tm('capture-pane', '-p'):
             raise AssertionError('Menu was left on screen after Ctrl-C')
         tm('resize-window', '-x', '80', '-y', '24')
-        time.sleep(0.15)
+        check_screen('baash$', 7)
+        for width in (42, 34, 52, 38, 42, 32):
+            tm('send-keys', 'echo draft', 'C-x', 'n')
+            check_screen("Search path", 17)
+            # tmux can reflow its grid before notifying the foreground
+            # process. Queue cancellation and the next key in that frame.
+            tm('resize-window', '-x', str(width), '-y', '24', ';',
+               'send-keys', 'C-g', 'Z')
+            check_screen('baash$ echo draftZ', 18)
+            screen = tm('capture-pane', '-p')
+            assert screen.count('echo draftZ') == 1 and 'Snippets' not in screen, screen
+            tm('send-keys', 'C-u')
+            check_screen('baash$', 7)
+            tm('resize-window', '-x', '80', '-y', '24')
+            check_screen('baash$', 7)
         tm('send-keys', 'echo draft', 'C-x', 'n')
         check_screen("Search path", 17)
         tm('resize-window', '-x', '42', '-y', '24')
-        # Wait for the resized menu, since tmux may reflow its grid
-        # several frames before delivering SIGWINCH to the application.
         check_screen(r"""   printf '%s\n' "$PATH" | tr ':' '\n'""", 17)
         tm('send-keys', 'C-g')
         check_screen('baash$ echo draft', 17)
