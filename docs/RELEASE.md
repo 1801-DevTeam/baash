@@ -248,3 +248,14 @@ then create a directory named report.txt. The first run warns and
 succeeds. The second reports B2201 at read_text and exits 1. Tests also
 verify cleanup after SIGINT, loop control and rethrow. A cleanup exit 4
 is attached to the original exit 7. A normal tool exit 130 is catchable.
+
+### Local modules
+
+Private build 96657f73, Ubuntu WSL and Arch libraries. Eleven groups
+passed in `interactive/test_script.py`. Run the absolute path to
+`examples/script/rows.baax` from outside the checkout. The module resolves
+from its importer. The nested fixture runs the same data from three
+directories. A symlink back to the entry file diagnoses an import cycle.
+A private or duplicate export fails check. An unused effectful binding
+in a dependency fails before creating a marker. Exports currently cover
+types and literal constants. Function exports depend on L09.

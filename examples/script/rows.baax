@@ -1,3 +1,5 @@
+use "./schema.baax" {minimum}
+
 let rows = [
     {name: "nightly backup.tar", size: 240MB},
     {name: "exact.tar", size: 100MB},
@@ -5,6 +7,6 @@ let rows = [
 ]
 
 rows
-    | where(.size > 100MB)
+    | where(.size > minimum)
     | sort_by(.size)
     | json.write()

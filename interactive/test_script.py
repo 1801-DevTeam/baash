@@ -150,6 +150,33 @@ r | sort_by(.a) | map(.b) | take(2) | collect() | json.write()
         self.assertIn(b"source file", self.invoke("--script", "run", "-",
                       data=b'use "./lib/data.baax" {min}', status=2))
 
+    def test_import_tree(self):
+        tree = self.root / "example folder"
+        lib = tree / "lib"
+        lib.mkdir(parents=True)
+        main = tree / "main.baax"
+        unit = lib / "row.baax"
+        base = tree / "base.baax"
+        base.write_text('export type Count = Int\nlet private_name = 42')
+        unit.write_text('use "../base.baax" {Count}\nexport type Row = {count: Count}')
+        main.write_text('use "./lib/row.baax" {Row}\n'
+                        'print(json.decode(read_stdin(), as: Row).count)')
+        for directory in (self.root, tree, lib):
+            result = subprocess.run([SHELL, "--script", "run", main], cwd=directory,
+                                    input=b'{"count":3}', capture_output=True, env=self.env, timeout=3)
+            self.assertEqual((result.returncode, result.stdout, result.stderr), (0, b"3\n", b""))
+        visited = tree / "again.baax"
+        visited.symlink_to(main)
+        base.write_text('use "./again.baax" {Row}')
+        self.assertIn(b"Import cycle", self.invoke("--script", "check", main, status=2))
+        base.write_text('export type Count = Int\nlet hidden = run("touch", "marker")')
+        self.assertIn(b"literal", self.invoke("--script", "run", main, status=2))
+        self.assertFalse((self.root / "marker").exists())
+        base.write_text('type Count = Int')
+        self.assertIn(b"Missing export Count", self.invoke("--script", "check", main, status=2))
+        base.write_text('export type Count = Int\nexport type Count = Int')
+        self.assertIn(b"Duplicate export", self.invoke("--script", "check", main, status=2))
+
     def test_terminal_error(self):
         import pty
         src = 'json.decode(read_stdin(), as: List[{size: Size}]) | json.write()'
