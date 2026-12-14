@@ -2,7 +2,7 @@
 
 **Bourne Again Again SHell** · 1.0.0-rc.2 · GNU Bash 5.3.20
 
-Say **Bah-shell** and type `baash`. The planned [BAASH Script](docs/SCRIPT.md) language uses `.baax` files. This release runs Bash scripts only.
+Say **Bah-shell** and type `baash`. RC2 runs Bash only. The development build adds an experimental [BAASH Script](docs/SCRIPT.md#try-the-development-build) subset. Select it explicitly with `baash --script run file.baax`. Normal shell input and unflagged files still use Bash.
 
 BAASH adds project commands, contextual history, snippets and pipeline
 inspection to Bash. It uses Bash's parser, execution engine, startup files
@@ -243,7 +243,7 @@ x86-64 archive and checksum using the local Cargo cache and Python 3.11+.
 
 ## Release evidence and source
 
-See the [master plan](docs/PLAN.md), [proposed BAASH Script language](docs/SCRIPT.md) and [test results and limitations](docs/RELEASE.md).
+See the [master plan](docs/PLAN.md), [BAASH Script implementation and design](docs/SCRIPT.md) and [test results and limitations](docs/RELEASE.md).
 The [native editor](baash.c), [Readline menu](lib/readline/baash-menu.h)
 and [Rust engine](engine/src/lib.rs) work together through a small C interface.
 

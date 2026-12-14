@@ -1,0 +1,179 @@
+#!/usr/bin/env python3
+"""Black-box Script tests. No test code runs in the shell's own profile."""
+# SPDX-License-Identifier: GPL-3.0-or-later
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+SHELL = Path(sys.argv.pop(1)).resolve()
+FIXTURES = Path(__file__).resolve().parents[1] / "examples/script"
+EXPECTED = b'[{"name":"build.zip","size":120000000},{"name":"nightly backup.tar","size":240000000}]\n'
+
+
+class Script(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.env = dict(PATH="/usr/bin:/bin", HOME=tmp.name, LC_ALL="C.UTF-8")
+        self.job = self.root / "job.baax"
+
+    def invoke(self, *args, data=b"", status=0):
+        proc = subprocess.run([SHELL, *args], cwd=self.root, env=self.env,
+                              input=data, capture_output=True, timeout=6)
+        self.assertEqual(proc.returncode, status, proc)
+        if not status:
+            self.assertEqual(proc.stderr, b"")
+            return proc.stdout
+        self.assertEqual(proc.stdout, b"")
+        return proc.stderr
+
+    def script(self, code, *, mode="run", machine=False, **kw):
+        self.job.write_text(code)
+        return self.invoke("--script", *(["--json"] if machine else []), mode, self.job, **kw)
+
+    def test_explicit_mode(self):
+        startup = self.root / "profile"
+        startup.write_text('echo bash-startup\n')
+        self.env["BASH_ENV"] = str(startup)
+        self.job.write_text("let x=2+3\nprintf '%s\\0' \"$x\" | cat\n")
+        self.assertEqual(self.invoke(self.job), b"bash-startup\n5\0")
+        self.assertEqual(self.invoke("-c", "shopt -s expand_aliases\nalias x='echo ok'\nx"),
+                         b"bash-startup\nok\n")
+        self.assertEqual(self.invoke("--script", "run", "-", data=b'print("ok")\r\n'), b"ok\n")
+        self.assertIn(b"B1001", self.invoke("--script", "run", self.job, status=2))
+        self.assertEqual(self.invoke("-c", 'echo "$1"', "demo", "--script"), b"bash-startup\n--script\n")
+
+    def test_whole_file(self):
+        for bad in ['print(', 'print(missing)', 'if false { print(unknown) }',
+                    'let x = 1MB + 5s', 'let x = "2" + 2', 'let a = [1, false]',
+                    'let x = 1\nif true { let x = 2 }', 'let x = 1\nx = 2',
+                    'let x = null', 'let a = []', 'break', 'files(".")',
+                    'files(".") | where(.siz > 0B) | table()', 'let d = 9999999999999999999GB']:
+            with self.subTest(bad=bad):
+                msg = self.script('print("must not run")\n' + bad, status=2)
+                self.assertIn(b"job.baax", msg)
+        self.assertEqual(self.script('print(read_text("missing"))', mode="check"), b"")
+        self.assertIn(b"B2201", self.script('print(read_text("missing"))', status=1))
+
+    def test_examples(self):
+        for name in ("rows", "inventory"):
+            script = FIXTURES / (name + ".baax")
+            self.assertEqual(self.invoke("--script", "check", script), b"")
+            (self.root / "inventory.json").write_bytes((FIXTURES / "inventory.json").read_bytes())
+            self.assertEqual(self.invoke("--script", "run", script), EXPECTED)
+        script = FIXTURES / "large.baax"
+        self.assertEqual(self.invoke("--script", "run", script), b"")
+        for name, size in [("nightly backup.tar", 240000000), ("exact.tar", 100000000),
+                           ("build.zip", 120000000), (".é猫", 130000000)]:
+            with (self.root / name).open("wb") as f:
+                f.truncate(size)
+        (self.root / "ignore").symlink_to("build.zip")
+        (self.root / "folder").mkdir()
+        self.assertEqual(self.invoke("--script", "run", script),
+                         "name\tsize\nbuild.zip\t120000000\n.é猫\t130000000\nnightly backup.tar\t240000000\n".encode())
+
+        # Identical record order and exact byte counts across all sources.
+        pipeline = ' | where(.size > 100MB) | sort_by(.size) | select("name", "size") | collect() | json.write()'
+        disk = self.script('files(".")' + pipeline)
+        self.assertIn(".é猫", disk.decode())
+        self.assertEqual(self.script('type Row = {name: String, size: Size}\n'
+                                     'json.decode(read_stdin(), as: List[Row])' + pipeline, data=disk), disk)
+        self.assertEqual(self.script('[{name: "nightly backup.tar", size: 240MB}, '
+                                     '{name: ".é猫", size: 130MB}, {name: "build.zip", size: 120MB}]'
+                                     + pipeline), disk)
+
+    def test_fields(self):
+        src = 'type Entry = {name: String, size: Size}\njson.decode(read_stdin(), as: List[Entry]) | json.write()'
+        for value in ['"hidden input"', '-1', 'null', '1.2', '18446744073709551616', 'true']:
+            data = ('[{"name":"ok","size":0},{"name":"bad","size":' + value + '}]').encode()
+            err = json.loads(self.script(src, machine=True, data=data, status=1))
+            self.assertEqual((err["code"], err["field"], err["span"]["line"]), ("B2104", "$[1].size", 2))
+            self.assertNotIn("hidden input", str(err))
+            self.assertIn("Size", err["message"])
+        self.assertIn(b"$[0].size", self.script(src, data=b'[{"name":"x"}]', status=1))
+        self.assertIn(b"120000000", self.invoke("--script", "explain", "B2104"))
+        self.assertEqual(self.script(src, data=b"[]"), b"[]\n")
+
+    def test_json(self):
+        code = "json.decode(read_stdin()) | json.write()"
+        raw = b'[null,[true,{"id":9999999999999999999999999,"ratio":1.23000000000000000001e+99}]]'
+        self.assertEqual(self.script(code, data=raw), raw + b"\n")
+        for data in [b"", b"bad", b"[] []", b'{"a":1,"a":2}', b'[{"a":0,"\\u0061":1}]']:
+            self.assertIn(b"B2101", self.script(code, data=data, status=1))
+        self.assertEqual(self.script('type User = {name: String, tag: String?}\n'
+                                     'json.decode(read_stdin(), as: List[User]) | json.write()',
+                                     data=b'[{"name":"a","extra":3}]'), b'[{"name":"a","tag":null}]\n')
+
+    def test_units_and_control(self):
+        self.assertEqual(self.script('''let name = "Valentin"
+var total: Int = 0
+for x in [1, 2, 3, 4] {
+    if x == 2 { continue }
+    total += x
+    if total >= 4 { break }
+}
+while total < 5 { total += 1 }
+let region: String? = null
+let desc = region ?? "local"
+if 100MiB > 100MB && 1m == 60s {
+    print("{name} {{ok}} {desc} {total}")
+}
+print(false && 1 / 0 == 1)'''), b"Valentin {ok} local 5\nfalse\n")
+        for expr in ["1 / 0", "9223372036854775807 + 1", "[1][4]", "1B - 2B"]:
+            self.assertIn(b"B2401", self.script(f"print({expr})", status=1))
+
+    def test_stream(self):
+        self.assertEqual(self.script('''let r = [{a: 2, b: "x"}, {a: 1, b: "a"}, {a: 1, b: "b"}]
+r | sort_by(.a) | map(.b) | take(2) | collect() | json.write()
+[{value: 1}, {value: 0}] | map(10 / .value) | take(1) | collect() | json.write()'''), b'["a","b"]\n[10]\n')
+        self.assertIn(b"consumed", self.script('let s = stream([1])\nlet x = count(s)\nprint(count(s))', status=1))
+        self.assertIn(b"B2201", self.script('files("missing") | table()', status=1))
+
+    def test_modules(self):
+        lib = self.root / "lib"
+        lib.mkdir()
+        mod = lib / "data.baax"
+        mod.write_text('export type Row = {size: Size}\nexport let min = 5B\n')
+        app = lib / "main.baax"
+        app.write_text('use "./data.baax" {Row, min}\n'
+                       'let row = json.decode(read_stdin(), as: Row)\nprint(row.size > min)')
+        self.assertEqual(self.invoke("--script", "run", app, data=b'{"size":6}'), b"true\n")
+        for bad in ['print("unsafe")', 'let x = read_text("input")', 'let x: Int = "a"',
+                    'use "./main.baax" {min}', 'type Row = {size: Int}']:
+            mod.write_text(bad)
+            self.assertIn(b"B1101", self.invoke("--script", "check", app, status=2))
+        self.assertIn(b"source file", self.invoke("--script", "run", "-",
+                      data=b'use "./lib/data.baax" {min}', status=2))
+
+    def test_terminal_error(self):
+        import pty
+        src = 'json.decode(read_stdin(), as: List[{size: Size}]) | json.write()'
+        self.job.write_text(src)
+        master, slave = pty.openpty()
+        try:
+            proc = subprocess.run([SHELL, "--script", "run", self.job],
+                                  env=dict(self.env, TERM="xterm-256color"), stderr=slave,
+                                  stdout=subprocess.PIPE, input=b'[{"size":"bad"}]', timeout=3)
+            self.assertEqual((proc.returncode, proc.stdout), (1, b""))
+            msg = os.read(master, 8192)
+            for part in (b"B2104", b"$[0].size", b"String", b"120000000", b"job.baax"):
+                self.assertIn(part, msg)
+        finally:
+            os.close(slave)
+            os.close(master)
+
+    def test_limits(self):
+        with (self.root / "huge").open("wb") as f:
+            f.truncate(64 * 1024 * 1024 + 1)
+        self.assertIn(b"B2301", self.script('print(read_text("huge"))', status=1))
+        self.assertIn(b"B2301", self.script('let big = read_stdin()\n[1,2,3] | map(big) | sort_by(big) | table()',
+                                           data=b"x" * (12 * 1024 * 1024), status=1))
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

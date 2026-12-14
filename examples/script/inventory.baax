@@ -1,0 +1,6 @@
+type Entry = {name: String, size: Size}
+
+stream(json.decode(read_text("inventory.json"), as: List[Entry]))
+    | where(.size > 100MB)
+    | sort_by(.size)
+    | json.write()

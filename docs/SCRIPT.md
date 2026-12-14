@@ -5,7 +5,48 @@
 
 BAASH is pronounced **Bah-shell**. The chosen extension for BAASH Script is **`.baax`**.
 
-> **Runtime proposal.** RC2 runs Bash. The entry points, syntax, standard library and diagnostics below describe a proposed language. These examples cannot run in the current release. The master plan is the only implementation checklist.
+## Try the development build
+
+The private development binary implements a first subset. The installed
+RC2 still runs Bash only. Examples below this section describe the full
+design, including features outside the current subset. For runnable files
+see [examples/script](../examples/script). From that directory, with
+`bin` set to the absolute path of your freshly built BAASH, run
+
+```sh
+"$bin" --script check inventory.baax
+"$bin" --script run inventory.baax
+"$bin" --script run rows.baax
+"$bin" --script run large.baax
+"$bin" --script explain B2104
+```
+
+The first command validates source without opening inventory.json. The
+next two print the same JSON report. The last report reads regular files
+in the current directory and prints tab-separated columns, escaping
+control characters. No matches produce an empty table. Pass `-` as the
+source to read a script from stdin. With a file, `read_stdin()` reads
+UTF-8 data. Put `--json` immediately after `--script` for JSON errors on
+stderr. Script input never falls back to Bash. A plain `baash file.baax`
+still selects Bash regardless of the filename.
+
+This subset includes top-level let and var, if, for, while, break and
+continue, named records, lists, nullable fields, units and interpolation.
+Shadowing is rejected. Local `use "./schema.baax" {Entry, minimum}` can
+import `export type` and literal `export let` declarations. Imported files
+are checked in full. Relative imports require a source file. File data
+paths use the invocation directory. Functions and named CLI flags in the
+longer report below are still proposals.
+
+Use `files`, `path`, `join`, `read_text`, `env.get`, `stream`, `where`,
+`map`, `take`, `select`, `count`, `sort_by`, `collect`, `table`, `print`,
+`warn`, `json.decode`, `json.write` and `json.lines.write`. Use a list for
+one JSON array. Use lines for streaming output. Raw Json retains numeric
+spellings. Typed decoding supports Int, Size, String, Bool, Json, lists,
+records and optional fields. Use Json for decimals. The source limit is
+1 MiB per file, 4 MiB across imports, 24 files deep. Inputs and individual
+materializations use a 64 MiB limit with estimated row costs. This is
+neither a process memory cap nor a sandbox. Only run trusted programs.
 
 ## The promise
 

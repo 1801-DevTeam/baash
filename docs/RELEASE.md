@@ -127,3 +127,28 @@ scan. Separate 100k SQLite lookup median/p95 7.47/8.66 ms. Ten idle shells
 per build over 60 seconds had median RSS 7,638 KiB versus 5,502 KiB stock,
 zero additional CPU ticks and zero workers at sampling. These first uses
 do not establish cold filesystem latency.
+
+## First Script report
+
+Private Ubuntu Linux x86-64 build from d02404d9 plus the Script front end.
+Same build commands as RC2 with Cargo's locked dependency versions. No
+changes to the installed RC2. Run `python3 -B interactive/test_script.py "$bin"`
+and the [development examples](SCRIPT.md#try-the-development-build).
+Ten black-box tests passed with Ubuntu and Arch libraries.
+
+The sparse-file fixture includes a hidden Unicode name, a directory,
+a symlink, spaces and an exact 100 MB boundary. The projected JSON matches
+in-memory rows and decoded data. Equal sort keys retain order. Taking one
+row avoids division by zero in a later row. Oversized input and a sort
+over the materialization budget fail with B2301. The fixture also tests
+a missing directory, duplicate keys, optional fields, nested arrays, raw
+numbers beyond binary64 precision, negative sizes and arithmetic overflow.
+
+To reproduce a field failure, copy the example inventory into a temporary
+working directory. Change the second size to the string "large" and run
+the original inventory.baax by absolute path. Expect status 1, empty stdout
+and B2104 with `$[1].size`. Plain, PTY and JSON stderr were tested. A typo
+after a print statement prevents the print and exits 2. Module cycles,
+unexported names and top-level actions in imported files fail during
+checking. Bash startup, aliases, let, byte pipes, ordinary .baax files and
+`-c` still use Bash. No Script file is interpreted without explicit opt-in.

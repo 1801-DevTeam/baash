@@ -4,6 +4,7 @@ mod context;
 mod explain;
 mod history;
 mod project;
+mod script;
 mod settings;
 mod worker;
 use history::{allowed, clean, Entry};

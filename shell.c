@@ -472,6 +472,12 @@ main (int argc, char **argv, char **env)
 
   shell_environment = env;
   set_shell_name (argv[0]);
+  if (!running_setuid && argc >= 2 && strcmp (argv[1], "--script") == 0
+#if defined (RESTRICTED_SHELL)
+      && !shell_is_restricted (shell_name)
+#endif
+      )
+    exit (engine_script (argc - 2, argv + 2));
   if (!running_setuid && argc >= 2 && argc <= 3 && strncmp (argv[1], "--", 2) == 0)
     {
       int result = engine_cli (argv[1], argc == 3 ? argv[2] : 0);

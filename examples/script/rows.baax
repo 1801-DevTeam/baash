@@ -1,0 +1,10 @@
+let rows = [
+    {name: "nightly backup.tar", size: 240MB},
+    {name: "exact.tar", size: 100MB},
+    {name: "build.zip", size: 120MB}
+]
+
+rows
+    | where(.size > 100MB)
+    | sort_by(.size)
+    | json.write()

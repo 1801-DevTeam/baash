@@ -9,7 +9,7 @@ Baseline · 14 December 2026 · Private Ubuntu WSL x86-64 candidate [1.0.0-rc.2]
 
 ## How to read this plan
 
-A checked box describes a specific capability present in the baseline. Its limits matter. Open boxes describe proposed work and its acceptance test. Only check a new box after recording the build, a reproducible example, a failure case and evidence in the release notes. Split partial work into separate rows. Keep this file as the sole progress tracker.
+A checked box describes a capability in the baseline or a verified development build. Its limits matter. Open boxes describe proposed work and its acceptance test. Only check a new box after recording the build, a reproducible example, a failure case and evidence in the release notes. Split partial work into separate rows. Keep this file as the sole progress tracker.
 
 | Start with a job | What success looks like | Where to look |
 |---|---|---|
@@ -21,7 +21,7 @@ A checked box describes a specific capability present in the baseline. Its limit
 
 ## Delivery order
 
-These are proposed checkpoints, independent of dates and version numbers. The **next** work is A and B in parallel. The language can prove its value while compatibility work continues. Each checkpoint closes on the demonstration below. Later items in the same section can ship separately.
+**Current work** · A has bounded lookups and a tested resize fix. Platform and completion checks remain. B has a [working top-level report](RELEASE.md#first-script-report) in the private development build. D can now proceed. Each checkpoint closes on the demonstration below. Later items in the same section can ship separately.
 
 | Checkpoint | Prerequisite | Demonstration and minimum scope |
 |---|---|---|
@@ -117,14 +117,14 @@ The following batches give every remaining item a place. A checkpoint above can 
 
 ## BAASH Script
 
-**Proposed language. RC2 executes Bash only.** [Read the language design](SCRIPT.md) for examples, semantics and the reasons behind each choice. This section owns all eleven original language capabilities and their supporting tools.
+**The development build includes the first report. RC2 executes Bash only.** [Read the language design](SCRIPT.md) for examples, semantics and the reasons behind each choice. This section owns all eleven original language capabilities and their supporting tools.
 
-- [ ] **L01** Select modern mode explicitly before parsing. Check the entire source and imports without running top-level code. Prove ordinary Bash files, `let`, aliases, startup, byte pipes and `-c` keep their meaning.
-- [ ] **L02** Implement lexical bindings, typed variables, inference, records, lists, nullable fields, interpolation, control flow and unit literals. Reject implicit string arithmetic, shadowing mistakes and unit mismatches with source positions.
-- [ ] **L03** Round-trip native JSON including null and nested arrays. Decode to named records with row and field errors. Distinguish invalid JSON from invalid data and refuse silent precision loss.
-- [ ] **L04** Stream records through filtering, projection and bounded consumption. Sort stably with explicit memory limits. Match output for in-memory rows, JSON and a filesystem fixture with spaces and Unicode.
-- [ ] **L05** Deliver source diagnostics with codes, spans, expected and actual types, one useful repair and offline explanations. Verify terminal, plain text and machine-readable output against fixtures.
-- [ ] **L06** Ship the minimal file, path, input and rendering functions for the first report. Test empty input, an inaccessible path, a malformed row and large data. Keep diagnostics off stdout.
+- [x] **L01** Select modern mode explicitly before parsing. Check the entire source and local type and literal imports without running top-level code. Prove ordinary Bash files, `let`, aliases, startup, byte pipes and `-c` keep their meaning.
+- [x] **L02** Implement lexical bindings, typed variables, inference, records, lists, nullable fields, interpolation, control flow and unit literals. Reject implicit string arithmetic, shadowing mistakes and unit mismatches with source positions.
+- [x] **L03** Round-trip native JSON including null and nested arrays. Decode to named records with row and field errors. Distinguish invalid JSON from invalid data and refuse silent precision loss.
+- [x] **L04** Stream records through filtering, projection and bounded consumption. Sort stably with explicit memory limits. Match output for in-memory rows, JSON and a filesystem fixture with spaces and Unicode.
+- [x] **L05** Deliver source diagnostics with codes, spans, expected and actual types, one useful repair and offline explanations. Verify terminal, plain text and machine-readable output against fixtures.
+- [x] **L06** Ship the minimal file, path, input and rendering functions for the first report. Test empty input, an inaccessible path, a malformed row and large data. Keep diagnostics off stdout.
 - [ ] **L07** Pass argument vectors to external tools, stream bytes and capture bounded output. Preserve empty arguments, newlines and tool exit codes. Test a failed middle stage, stderr pressure, timeout and Ctrl-C.
 - [ ] **L08** Implement native error propagation, typed recovery, explicit accepted statuses and scoped cleanup. Handle a missing program, no match and a real I/O error differently.
 - [ ] **L09** Implement first-class functions and closures, explicit parameters, return types and documentation. Generate CLI flags, usage and completion from a single entry signature with no code execution for help.

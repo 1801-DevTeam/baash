@@ -1,0 +1,674 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+use super::*;
+
+struct Parser<'s> {
+    tokens: Vec<(usize, &'s str, bool)>,
+    i: usize,
+    depth: usize,
+    types: HashMap<String, Ty>,
+    exports: HashMap<String, Export>,
+    chain: Vec<PathBuf>,
+    remaining: std::rc::Rc<std::cell::Cell<usize>>,
+}
+#[derive(Clone)]
+enum Export {
+    Type(Ty),
+    Constant(Stmt),
+}
+type Exports = HashMap<String, Export>;
+
+fn literal(e: &Expr) -> bool {
+    match &e.1 {
+        Nil | BoolLit(_) | Number(..) | Real(_) | Text(_) => true,
+        Object(fields) => fields.iter().all(|(_, v)| literal(v)),
+        Array(items) => items.iter().all(literal),
+        _ => false,
+    }
+}
+pub fn program(src: &str, file: &str) -> Result<Block> {
+    let chain = if file == "-" {
+        vec![]
+    } else {
+        vec![std::fs::canonicalize(file).map_err(|e| ioerr(0, e))?]
+    };
+    parse(
+        src,
+        chain,
+        std::rc::Rc::new(std::cell::Cell::new(4 * 1024 * 1024)),
+    )
+    .map(|(b, _)| b)
+}
+fn parse(
+    src: &str,
+    chain: Vec<PathBuf>,
+    remaining: std::rc::Rc<std::cell::Cell<usize>>,
+) -> Result<(Block, Exports)> {
+    remaining.set(
+        remaining
+            .get()
+            .checked_sub(src.len() + 64)
+            .ok_or_else(|| limit(0))?,
+    );
+    let mut tokens = vec![];
+    let mut nl = true;
+    let mut i = 0;
+    let b = src.as_bytes();
+    while i < b.len() {
+        let start = i;
+        let ch = b[i];
+        i += 1;
+        match ch {
+            b'\n' => {
+                nl = true;
+                continue;
+            }
+            b' ' | b'\t' | b'\r' => continue,
+            b'#' => {
+                i += src[i..].find('\n').unwrap_or(src.len() - i);
+                continue;
+            }
+            b'"' | b'\'' => loop {
+                if i >= b.len() {
+                    return Err(syntax(start, "Unclosed string"));
+                }
+                if b[i] == ch {
+                    i += 1;
+                    break;
+                }
+                if b[i] == b'\\' && ch == b'"' {
+                    i += 1
+                }
+                i += 1;
+            },
+            b'a'..=b'z' | b'A'..=b'Z' | b'_' => {
+                while i < b.len() && (b[i].is_ascii_alphanumeric() || b[i] == b'_') {
+                    i += 1
+                }
+            }
+            b'0'..=b'9' => {
+                while i < b.len() && b[i].is_ascii_digit() {
+                    i += 1
+                }
+                if b.get(i) == Some(&b'.') && b.get(i + 1).is_some_and(u8::is_ascii_digit) {
+                    i += 1;
+                    while i < b.len() && b[i].is_ascii_digit() {
+                        i += 1
+                    }
+                }
+                while i < b.len() && b[i].is_ascii_alphabetic() {
+                    i += 1
+                }
+            }
+            _ if !ch.is_ascii() => {
+                return Err(syntax(start, "Expected ASCII identifier or quoted text"))
+            }
+            _ => {
+                if matches!(
+                    src.get(start..=i),
+                    Some(
+                        "==" | "!="
+                            | "<="
+                            | ">="
+                            | "&&"
+                            | "||"
+                            | "??"
+                            | "?."
+                            | "+="
+                            | "-="
+                            | "=>"
+                            | "->"
+                    )
+                ) {
+                    i += 1
+                }
+            }
+        }
+        if tokens.len() >= 65536 {
+            return Err(limit(start));
+        }
+        tokens.push((start, &src[start..i], nl));
+        nl = false;
+    }
+    tokens.push((i, "", true));
+    let mut parser = Parser {
+        tokens,
+        chain,
+        remaining,
+        exports: HashMap::new(),
+        i: 0,
+        depth: 0,
+        types: HashMap::new(),
+    };
+    let block = parser.block(false)?;
+    Ok((block, parser.exports))
+}
+
+impl<'s> Parser<'s> {
+    fn pos(&self) -> usize {
+        self.tokens[self.i].0
+    }
+    fn peek(&self) -> &'s str {
+        self.tokens[self.i].1
+    }
+    fn pop(&mut self) -> Result<&'s str> {
+        let s = self.peek();
+        if s.is_empty() {
+            return Err(syntax(self.pos(), "Unexpected end of source"));
+        }
+        self.i += 1;
+        Ok(s)
+    }
+    fn eat(&mut self, s: &str) -> bool {
+        if self.peek() == s {
+            self.i += 1;
+            true
+        } else {
+            false
+        }
+    }
+    fn need(&mut self, s: &str) -> Result<()> {
+        if self.eat(s) {
+            Ok(())
+        } else {
+            Err(syntax(self.pos(), format!("Expected {s}")))
+        }
+    }
+    fn name(&mut self) -> Result<String> {
+        let p = self.pos();
+        let s = self.pop()?;
+        if !ident(s)
+            || matches!(
+                s,
+                "true"
+                    | "false"
+                    | "null"
+                    | "if"
+                    | "else"
+                    | "while"
+                    | "for"
+                    | "let"
+                    | "var"
+                    | "type"
+            )
+        {
+            return Err(syntax(p, "Expected a name"));
+        }
+        Ok(s.into())
+    }
+    fn enter(&mut self) -> Result<()> {
+        self.depth += 1;
+        if self.depth > 48 {
+            Err(syntax(self.pos(), "Nesting exceeds 48 levels"))
+        } else {
+            Ok(())
+        }
+    }
+    fn end(&mut self, s: &str) -> Result<bool> {
+        if self.eat(s) {
+            return Ok(true);
+        }
+        self.need(",")?;
+        Ok(self.eat(s))
+    }
+    fn ty(&mut self) -> Result<Ty> {
+        self.enter()?;
+        let p = self.pos();
+        let mut t = match self.pop()? {
+            "Bool" => Bool,
+            "Int" => Int,
+            "Float" => Float,
+            "Size" => Size,
+            "Duration" => Duration,
+            "String" => Str,
+            "Json" => Json,
+            "Path" => Path,
+            "List" => {
+                self.need("[")?;
+                let t = self.ty()?;
+                self.need("]")?;
+                List(Box::new(t))
+            }
+            "{" => {
+                let mut fields = vec![];
+                while !self.eat("}") {
+                    let k = self.name()?;
+                    self.need(":")?;
+                    if fields.iter().any(|(n, _)| n == &k) {
+                        return Err(wrong(p, "Duplicate field"));
+                    }
+                    fields.push((k, self.ty()?));
+                    if self.end("}")? {
+                        break;
+                    }
+                }
+                Record(fields)
+            }
+            n => self
+                .types
+                .get(n)
+                .ok_or_else(|| wrong(p, "Unknown type"))?
+                .clone(),
+        };
+        if self.eat("?") {
+            t = Optional(Box::new(t))
+        }
+        self.depth -= 1;
+        t.validate(p)?;
+        Ok(t)
+    }
+    fn import(&mut self, p: usize, out: &mut Block) -> Result<()> {
+        self.need("use")?;
+        let path = self.pop()?;
+        if !path.starts_with(['"', '\'']) {
+            return Err(syntax(p, "Expected a quoted relative file"));
+        }
+        let Text(rel) = string(p, path)? else {
+            return Err(syntax(p, "Import paths must be literal"));
+        };
+        if !rel.starts_with("./") && !rel.starts_with("../") {
+            return Err(wrong(
+                p,
+                "Use a relative module path starting with ./ or ../",
+            ));
+        }
+        let Some(file) = self.chain.last() else {
+            return Err(wrong(p, "Relative imports need a source file"));
+        };
+        let path = std::fs::canonicalize(
+            file.parent()
+                .unwrap_or(std::path::Path::new("."))
+                .join(&rel),
+        )
+        .map_err(|_| wrong(p, format!("Cannot resolve import {rel:?}")))?;
+        if self.chain.contains(&path) {
+            return Err(wrong(
+                p,
+                format!("Import cycle {:?} includes {path:?}", self.chain),
+            ));
+        }
+        if self.chain.len() >= 24 {
+            return Err(wrong(p, "Import chain too deep"));
+        }
+        if !path.is_file() {
+            return Err(wrong(p, "Expected a regular module file"));
+        }
+        let mut chain = self.chain.clone();
+        chain.push(path);
+        let source = read(
+            std::fs::File::open(chain.last().unwrap())
+                .map_err(|_| wrong(p, "Cannot open imported file"))?,
+            1024 * 1024,
+            p,
+        )?;
+        let exports = parse(&source, chain, self.remaining.clone())
+            .and_then(|(block, exports)| {
+                check::program(&block)?;
+                Ok(exports)
+            })
+            .map_err(|e| {
+                let line = source
+                    .get(..e.at)
+                    .unwrap_or("")
+                    .bytes()
+                    .filter(|b| *b == b'\n')
+                    .count()
+                    + 1;
+                wrong(p, format!("In {rel:?} line {line}, {}", e.message))
+            })?;
+        self.need("{")?;
+        loop {
+            let n = self.name()?;
+            match exports
+                .get(&n)
+                .ok_or_else(|| wrong(p, format!("Missing export {n}")))?
+            {
+                Export::Type(ty) => {
+                    if self.types.insert(n, ty.clone()).is_some() {
+                        return Err(wrong(p, "Duplicate type import"));
+                    }
+                }
+                Export::Constant(stmt) => out.push(stmt.clone()),
+            }
+            if self.end("}")? {
+                break;
+            }
+        }
+        Ok(())
+    }
+    fn block(&mut self, nested: bool) -> Result<Block> {
+        self.enter()?;
+        if nested {
+            self.need("{")?
+        }
+        let mut out = vec![];
+        while !self.peek().is_empty() && !(nested && self.peek() == "}") {
+            let p = self.pos();
+            let export = !nested && self.eat("export");
+            let module = !nested && self.chain.len() > 1;
+            if export && !matches!(self.peek(), "type" | "let") {
+                return Err(wrong(p, "Export a type or immutable literal"));
+            }
+            if module && !matches!(self.peek(), "type" | "let" | "use") {
+                return Err(wrong(p, "Imported modules cannot run top-level actions"));
+            }
+            match self.peek() {
+                "use" if !nested => self.import(p, &mut out)?,
+                "type" if !nested => {
+                    self.pop()?;
+                    let n = self.name()?;
+                    self.need("=")?;
+                    let t = self.ty()?;
+                    if export
+                        && self
+                            .exports
+                            .insert(n.clone(), Export::Type(t.clone()))
+                            .is_some()
+                    {
+                        return Err(wrong(p, "Duplicate export"));
+                    }
+                    if self.types.insert(n, t).is_some() {
+                        return Err(wrong(p, "Duplicate type"));
+                    }
+                }
+                "let" | "var" => {
+                    let mutable = self.pop()? == "var";
+                    let n = self.name()?;
+                    let t = if self.eat(":") {
+                        Some(self.ty()?)
+                    } else {
+                        None
+                    };
+                    self.need("=")?;
+                    let e = self.expr(0)?;
+                    if (module || export) && !literal(&e) {
+                        return Err(wrong(p, "Module constants must be literal"));
+                    }
+                    let stmt = Bind(p, n.clone(), mutable, t, e);
+                    if export
+                        && self
+                            .exports
+                            .insert(n, Export::Constant(stmt.clone()))
+                            .is_some()
+                    {
+                        return Err(wrong(p, "Duplicate export"));
+                    }
+                    out.push(stmt)
+                }
+                "for" => {
+                    self.pop()?;
+                    let n = self.name()?;
+                    self.need("in")?;
+                    out.push(For(p, n, self.expr(0)?, self.block(true)?))
+                }
+                "while" => {
+                    self.pop()?;
+                    out.push(While(self.expr(0)?, self.block(true)?))
+                }
+                "break" | "continue" => out.push(Jump(p, self.pop()? == "break")),
+                _ if matches!(self.tokens[self.i + 1].1, "=" | "+=" | "-=") => {
+                    let n = self.name()?;
+                    let op = self.pop()?;
+                    let mut e = self.expr(0)?;
+                    if op != "=" {
+                        e = Expr(
+                            p,
+                            Bin(
+                                op[..1].into(),
+                                Box::new(Expr(p, Var(n.clone()))),
+                                Box::new(e),
+                            ),
+                        )
+                    }
+                    out.push(Set(p, n, e))
+                }
+                _ => out.push(Do(self.expr(0)?)),
+            }
+            if !self.tokens[self.i].2 && self.peek() != "}" {
+                return Err(syntax(self.pos(), "Expected a newline between statements"));
+            }
+        }
+        if nested {
+            self.need("}")?
+        }
+        self.depth -= 1;
+        Ok(out)
+    }
+
+    fn expr(&mut self, min: u8) -> Result<Expr> {
+        self.enter()?;
+        let p = self.pos();
+        let tok = self.pop()?;
+        let mut e = Expr(
+            p,
+            match tok {
+                "true" | "false" => BoolLit(tok == "true"),
+                "null" => Nil,
+                "!" | "-" => Unary(tok.into(), Box::new(self.expr(10)?)),
+                "(" => {
+                    let e = self.expr(0)?;
+                    self.need(")")?;
+                    e.1
+                }
+                "[" => {
+                    let mut v = vec![];
+                    while !self.eat("]") {
+                        v.push(self.expr(0)?);
+                        if self.end("]")? {
+                            break;
+                        }
+                    }
+                    Array(v)
+                }
+                "{" => {
+                    let mut fields = vec![];
+                    while !self.eat("}") {
+                        let key = self.name()?;
+                        self.need(":")?;
+                        if fields.iter().any(|(n, _)| n == &key) {
+                            return Err(wrong(p, "Duplicate field"));
+                        }
+                        fields.push((key, self.expr(0)?));
+                        if self.end("}")? {
+                            break;
+                        }
+                    }
+                    Object(fields)
+                }
+                "if" => {
+                    let c = self.expr(0)?;
+                    let yes = self.block(true)?;
+                    let no = if self.eat("else") {
+                        self.block(true)?
+                    } else {
+                        vec![]
+                    };
+                    If(Box::new(c), yes, no)
+                }
+                "." => Field(Box::new(Expr(p, Row)), self.name()?, false),
+                s if s.starts_with(['"', '\'']) => string(p, s)?,
+                s if s.as_bytes()[0].is_ascii_digit() => number(p, s)?,
+                s if ident(s) => {
+                    let mut name = s.to_string();
+                    if matches!(s, "json" | "env") {
+                        while self.eat(".") {
+                            name.push('.');
+                            name += &self.name()?
+                        }
+                    }
+                    if self.peek() == "(" {
+                        self.call(name, None)?
+                    } else {
+                        Var(name)
+                    }
+                }
+                _ => return Err(syntax(p, "Expected an expression")),
+            },
+        );
+        for chain in 0..=96 {
+            let op = self.peek();
+            if self.tokens[self.i].2 && op != "|" {
+                break;
+            }
+            let prec = match op {
+                "|" => 1,
+                "??" => 2,
+                "||" => 3,
+                "&&" => 4,
+                "==" | "!=" => 5,
+                "<" | ">" | ">=" | "<=" => 6,
+                "+" | "-" => 7,
+                "*" | "/" | "%" => 8,
+                "." | "?." | "[" => 11,
+                _ => break,
+            };
+            if prec < min {
+                break;
+            }
+            if chain == 96 {
+                return Err(syntax(p, "Expression is too long"));
+            }
+            let at = self.pos();
+            self.pop()?;
+            e = Expr(
+                at,
+                match op {
+                    "|" => {
+                        let mut name = self.name()?;
+                        while self.eat(".") {
+                            name.push('.');
+                            name += &self.name()?
+                        }
+                        self.call(name, Some(e))?
+                    }
+                    "." | "?." => {
+                        let name = self.name()?;
+                        if self.peek() == "(" {
+                            self.call(name, Some(e))?
+                        } else {
+                            Field(Box::new(e), name, op == "?.")
+                        }
+                    }
+                    "[" => {
+                        let i = self.expr(0)?;
+                        self.need("]")?;
+                        Index(Box::new(e), Box::new(i))
+                    }
+                    _ => Bin(op.into(), Box::new(e), Box::new(self.expr(prec + 1)?)),
+                },
+            );
+        }
+        self.depth -= 1;
+        Ok(e)
+    }
+    fn call(&mut self, name: String, input: Option<Expr>) -> Result<Kind> {
+        let mut args: Vec<_> = input.into_iter().collect();
+        let mut ty = None;
+        if self.eat("(") {
+            while !self.eat(")") {
+                if self.eat("as") {
+                    self.need(":")?;
+                    ty = Some(self.ty()?);
+                    self.eat(",");
+                    self.need(")")?;
+                    break;
+                }
+                args.push(self.expr(0)?);
+                if self.end(")")? {
+                    break;
+                }
+            }
+        }
+        Ok(Call(name, args, ty))
+    }
+}
+fn ident(s: &str) -> bool {
+    !s.is_empty()
+        && !s.as_bytes()[0].is_ascii_digit()
+        && s.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_')
+}
+fn string(p: usize, s: &str) -> Result<Kind> {
+    let body = &s[1..s.len() - 1];
+    if s.starts_with('\'') {
+        return Ok(Text(body.into()));
+    }
+    let mut it = body.char_indices().peekable();
+    let mut text = String::new();
+    let mut parts = vec![];
+    while let Some((i, ch)) = it.next() {
+        let at = p + i + 1;
+        match ch {
+            '\\' => text.push(match it.next().map(|x| x.1) {
+                Some('n') => '\n',
+                Some('t') => '\t',
+                Some('"') => '"',
+                Some('\\') => '\\',
+                _ => return Err(syntax(at, "Invalid string escape")),
+            }),
+            '{' | '}' if it.peek().is_some_and(|x| x.1 == ch) => {
+                it.next();
+                text.push(ch)
+            }
+            '{' => {
+                parts.push(Expr(at, Text(std::mem::take(&mut text))));
+                let mut end = None;
+                for (j, c) in it.by_ref() {
+                    if c == '}' {
+                        end = Some(j);
+                        break;
+                    }
+                }
+                let key = &body[i + 1..end.ok_or_else(|| syntax(at, "Unclosed interpolation"))?];
+                if !key.split('.').all(ident) || key.split('.').count() > 32 || parts.len() > 64 {
+                    return Err(syntax(at, "Expected a simple interpolation path"));
+                }
+                let mut names = key.split('.');
+                let mut e = Expr(at, Var(names.next().unwrap().into()));
+                for k in names {
+                    e = Expr(at, Field(Box::new(e), k.into(), false))
+                }
+                parts.push(Expr(at, Show(Box::new(e))))
+            }
+            '}' => return Err(syntax(at, "Use }} for a literal closing brace")),
+            _ => text.push(ch),
+        }
+    }
+    let mut e = Expr(p, Text(text));
+    for x in parts.into_iter().rev() {
+        e = Expr(x.0, Bin("+".into(), Box::new(x), Box::new(e)))
+    }
+    Ok(e.1)
+}
+fn number(p: usize, s: &str) -> Result<Kind> {
+    if s.contains('.') {
+        return s
+            .parse::<f64>()
+            .ok()
+            .filter(|v| v.is_finite())
+            .map(Real)
+            .ok_or_else(|| syntax(p, "Expected a finite float"));
+    }
+    let (digits, unit) = s.split_at(s.find(|c: char| !c.is_ascii_digit()).unwrap_or(s.len()));
+    let (factor, t) = match unit {
+        "" => (1, Int),
+        "B" => (1, Size),
+        "KB" => (1000, Size),
+        "MB" => (1000000, Size),
+        "GB" => (1000000000, Size),
+        "KiB" => (1024, Size),
+        "MiB" => (1048576, Size),
+        "GiB" => (1073741824, Size),
+        "ms" => (1000000, Duration),
+        "s" => (1000000000, Duration),
+        "m" => (60000000000, Duration),
+        "h" => (3600000000000, Duration),
+        _ => return Err(syntax(p, "Unknown unit")),
+    };
+    Ok(Number(
+        digits
+            .parse::<i64>()
+            .ok()
+            .and_then(|n| n.checked_mul(factor))
+            .ok_or_else(|| wrong(p, "Integer literal out of range"))?,
+        t,
+    ))
+}
