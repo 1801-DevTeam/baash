@@ -518,7 +518,7 @@ impl<'s> Parser<'s> {
                 }
                 s if ident(s) => {
                     let mut name = s.to_string();
-                    if matches!(s, "json" | "env" | "text") {
+                    if matches!(s, "json" | "env" | "text" | "fs") {
                         while self.eat(".") {
                             name.push('.');
                             name += &self.name()?

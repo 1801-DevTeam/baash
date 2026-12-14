@@ -400,6 +400,22 @@ Codes can overlap with a tool's own result. Use the diagnostic kind and stage fo
 
 ### Preview a supported action
 
+In the development build, these two lines only inspect the target.
+
+```text
+let change = fs.plan_mkdir(path("new report"))
+print(change.summary)
+```
+
+Add `print(change.apply())` to explicitly request creation in that same
+run. The result is Created or Unchanged. A plan pins an existing parent
+directory and any observed target. The Linux implementation requests
+0700 subject to umask, rejects a final symlink and never creates missing
+parents. A concurrent rename after the identity check can move the pinned
+parent, but cannot redirect creation to its replacement. Check the host
+and effective uid. The SSH hint only reports the presence of SSH_CONNECTION.
+There is no general command preview. The CLI form below is proposed.
+
 ```text
 /// Create a report directory only when explicitly requested.
 fn main(target: Path, *, apply: Bool = false) {

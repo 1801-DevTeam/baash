@@ -4,6 +4,7 @@ mod check;
 mod eval;
 mod json;
 mod parse;
+mod plan;
 mod process;
 use serde_json::json;
 use std::{
@@ -44,6 +45,7 @@ fn error(code: &'static str, at: usize, msg: impl Into<String>) -> Error {
     Error {
         kind: match code {
             "B2201" => "Io",
+            "B2601" => "Value",
             "B2301" => "Limit",
             "B2501" => "Exit",
             "B2101" | "B2104" => "Data",
@@ -85,6 +87,7 @@ const GUIDE:&[(&str,&str)]=&[
  ("B2301","Reduce the input or use take before collecting. The materialization budget is 64 MiB."),
  ("B2401","Check the divisor, index, range or stream lifetime. Collect a stream to reuse it."),
  ("B2501","Check the failed stage, program, working directory and timeout. Use accept: [0, 1] only for expected statuses."),
+ ("B2601","Choose a directory below an existing parent. Resolve conflicts and inspect a fresh plan."),
  ("B1201","Use a supported command and check the file and arguments with baash --script --help."),
 ];
 fn fix(code: &str) -> Option<&'static str> {
@@ -103,6 +106,7 @@ enum Ty {
     Path,
     Bytes,
     Process,
+    DirectoryPlan,
     Fault,
     ErrorKind,
     Json,
@@ -151,6 +155,9 @@ impl Ty {
         }
     }
     fn field(&self, p: usize, k: &str) -> Result<Ty> {
+        if *self == DirectoryPlan && k == "summary" {
+            return Ok(Str);
+        }
         if *self == Fault {
             return match k {
                 "code" | "message" => Ok(Str),

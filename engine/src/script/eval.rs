@@ -7,6 +7,7 @@ type Rows = Box<dyn Iterator<Item = Result<V>>>;
 pub(super) enum V {
     Unit,
     Fault(Rc<Error>),
+    Plan(Rc<plan::Directory>),
     Bytes(Rc<Vec<u8>>),
     Process(Rc<Vec<process::Stage>>),
     Null,
@@ -67,6 +68,11 @@ impl V {
         }
     }
     fn field(&self, p: usize, key: &str) -> Result<V> {
+        if let Self::Plan(plan) = self {
+            if key == "summary" {
+                return Ok(V::S(plan.summary.clone()));
+            }
+        }
         if let Self::Fault(e) = self {
             return Ok(match key {
                 "code" => V::S(e.code.into()),
@@ -432,6 +438,13 @@ impl Env {
                         .map_err(|_| error("B2201", p, "Expected UTF-8 bytes"))?
                         .to_owned(),
                 )
+            }
+            "fs.plan_mkdir" => V::Plan(Rc::new(plan::Directory::preview(input.path(p)?, p)?)),
+            "apply" => {
+                let V::Plan(plan) = input else {
+                    return Err(invalid(p));
+                };
+                V::S(plan.apply(p)?)
             }
             "path" => V::P(input.path(p)?),
             "join" => V::P(input.path(p)?.join(self.expr(arg()?)?.path(p)?)),

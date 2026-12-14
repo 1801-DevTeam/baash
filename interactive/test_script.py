@@ -177,6 +177,43 @@ r | sort_by(.a) | map(.b) | take(2) | collect() | json.write()
         base.write_text('export type Count = Int\nexport type Count = Int')
         self.assertIn(b"Duplicate export", self.invoke("--script", "check", main, status=2))
 
+    def test_preview(self):
+        plan = 'let change = fs.plan_mkdir(path("new folder"))\n'
+        target = self.root / "new folder"
+        self.script(plan + 'change.apply()', mode='check')
+        msg = self.script(plan + 'print(change.summary)')
+        self.assertIn(b"host ", msg)
+        self.assertIn(b"0700", msg)
+        self.assertIn(bytes(target), msg)
+        self.assertFalse(target.exists())
+        self.assertEqual(self.script(plan+'print(change.apply())'), b"Created\n")
+        self.assertTrue(target.is_dir())
+        self.assertEqual(target.stat().st_mode & 0o077, 0)
+        self.assertEqual(self.script(plan+'print(change.apply())'), b"Unchanged\n")
+        self.assertIn(b"Unsupported preview", self.script(
+            'preview(cmd("touch", "marker"))', status=2))
+        self.assertFalse((self.root / "marker").exists())
+        (self.root / "link").symlink_to(target)
+        (self.root / "plain").write_text("unchanged")
+        for path in ("plain", "link", "new folder/.", "/", ".."):
+            self.assertIn(b"B2601", self.script(
+                f'let c = fs.plan_mkdir(path("{path}"))', status=1))
+        self.assertEqual((self.root / "plain").read_text(), "unchanged")
+        self.assertEqual(self.script('let c = fs.plan_mkdir(path("a\\nb"))\nprint(c.summary)').count(b"\n"), 1)
+
+    def test_stale_preview(self):
+        parent = self.root / "parent"
+        parent.mkdir()
+        plan = 'let change = fs.plan_mkdir(path("parent/child"))\n'
+        for mutate in ('run("mkdir", "parent/child")',
+                       'run("mv", "parent/child", "previous")\nrun("mkdir", "parent/child")',
+                       'run("mv", "parent", "old")\nrun("mkdir", "parent")'):
+            src = plan + mutate + "\nchange.apply()"
+            self.assertIn(b"B2601", self.script(src, status=1))
+        self.assertFalse((parent / "child").exists())
+        self.assertTrue((self.root / "old/child").is_dir())
+        self.assertTrue((self.root / "previous").is_dir())
+
     def test_terminal_error(self):
         import pty
         src = 'json.decode(read_stdin(), as: List[{size: Size}]) | json.write()'

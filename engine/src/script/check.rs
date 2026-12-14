@@ -97,7 +97,9 @@ impl Env {
                 Defer(e) => {
                     let mut cleanup = self.clone();
                     cleanup.loops = 0;
-                    if !matches!(e.1, Call(..)) || matches!(cleanup.expr(e)?, Stream(_) | Process) {
+                    if !matches!(e.1, Call(..))
+                        || matches!(cleanup.expr(e)?, Stream(_) | Process | DirectoryPlan)
+                    {
                         return Err(wrong(e.0, "Defer a call that performs cleanup"));
                     }
                 }
@@ -114,7 +116,7 @@ impl Env {
                         }
                     }
                     last = self.expr(e)?;
-                    if !value && matches!(last, Stream(_) | Process) {
+                    if !value && matches!(last, Stream(_) | Process | DirectoryPlan) {
                         return Err(wrong(
                             e.0,
                             "Unused stream or command. Choose an explicit sink",
@@ -365,6 +367,14 @@ impl Env {
             ("print" | "warn", []) if scalar(&t) => Unit,
             ("write_stdout", []) if t == Bytes => Unit,
             ("text.decode", []) if t == Bytes => Str,
+            ("fs.plan_mkdir", []) if t == Path => DirectoryPlan,
+            ("apply", []) if t == DirectoryPlan => Str,
+            ("preview", _) | ("fs.preview", _) => {
+                return Err(wrong(
+                    p,
+                    "Unsupported preview. Only fs.plan_mkdir(Path) can describe an exact change",
+                ))
+            }
             ("path", []) if t == Str => Path,
             ("join", [x]) if t == Path => {
                 expect(x.0, &Str, &self.expr(x)?)?;
@@ -389,7 +399,10 @@ impl Env {
                 t
             }
             ("json.write", [])
-                if !matches!(t, Stream(_) | Unit | Bytes | Process | Fault | ErrorKind) =>
+                if !matches!(
+                    t,
+                    Stream(_) | Unit | Bytes | Process | DirectoryPlan | Fault | ErrorKind
+                ) =>
             {
                 Unit
             }

@@ -259,3 +259,18 @@ directories. A symlink back to the entry file diagnoses an import cycle.
 A private or duplicate export fails check. An unused effectful binding
 in a dependency fails before creating a marker. Exports currently cover
 types and literal constants. Function exports depend on L09.
+
+### Directory preview and Bash comparison
+
+Private build from 52547a11 plus O04, Ubuntu WSL and Arch libraries.
+All 13 Script groups passed. Run the [two-line preview](SCRIPT.md#preview-a-supported-action)
+in a temporary directory, verify absence, then add the explicit apply
+call. A second run reports Unchanged. Tests replace a target, switch a
+parent and add an entry between inspection and apply. Each produces
+B2601. An unsupported program preview fails check without invoking it.
+
+The paired Bash run for 35dd7e7e completed 86 groups per build. In
+addition to paths, build, banner and usage, printf3.sub crossed a wall
+clock second between reads. Rerunning run-printf on both in the same
+isolated environment produced identical diffs, including the shared
+printf7.sub line 88 fixture difference.
