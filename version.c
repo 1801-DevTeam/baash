@@ -29,6 +29,7 @@
 #include <stdio.h>
 
 #include "version.h"
+#include "baash.h"
 #include "patchlevel.h"
 #include "conftypes.h"
 
@@ -87,6 +88,8 @@ shell_version_string (void)
 void
 show_shell_version (int extended)
 {
+  /* BAASH, 2026-12-14. Leave BASH_VERSION and BASH_VERSINFO intact. */
+  printf ("BAASH " BAASH_VERSION " (Bourne Again Again SHell)\n");
   printf (_("GNU bash, version %s (%s)\n"), shell_version_string (), MACHTYPE);
   if (extended)
     {

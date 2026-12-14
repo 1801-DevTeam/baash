@@ -50,6 +50,7 @@
 #include "builtins.h"
 #include "bashhist.h"
 #include "bashline.h"
+#include "baash.h"
 #include "execute_cmd.h"
 #include "findcmd.h"
 #include "pathexp.h"
@@ -643,6 +644,9 @@ initialize_readline (void)
     posix_readline_initialize (1);
 #endif
 
+  /* BAASH, 2026-12-14. Inspect actual bindings after reading inputrc. */
+  if (interactive_shell && !baash_vanilla)
+    baash_initialize ();
   bash_readline_initialized = 1;
 }
 

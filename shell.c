@@ -67,6 +67,7 @@ extern int get_tty_state (void);
 #endif /* JOB_CONTROL */
 
 #include "input.h"
+#include "baash.h"
 #include "execute_cmd.h"
 #include "findcmd.h"
 
@@ -218,6 +219,7 @@ static int running_setuid;
 static int debugging;			/* Do debugging things. */
 static int no_rc;			/* Don't execute ~/.bashrc */
 static int no_profile;			/* Don't execute .profile */
+int baash_vanilla; /* BAASH, 2026-12-14. Disable command line decorations. */
 static int do_version;			/* Display interesting version info. */
 static int make_login_shell;		/* Make this shell be a `-bash' shell. */
 static int want_initial_help;		/* --help option */
@@ -276,6 +278,7 @@ static const struct {
   { "restricted", Int, &restricted, (char **)0x0 },
 #endif
   { "verbose", Int, &verbose_flag, (char **)0x0 },
+  { "vanilla", Int, &baash_vanilla, (char **)0x0 },
   { "version", Int, &do_version, (char **)0x0 },
 #if defined (WORDEXP_OPTION)
   { "wordexp", Int, &wordexp_only, (char **)0x0 },
@@ -2059,6 +2062,13 @@ show_shell_usage (FILE *fp, int extra)
   int i;
   char *set_opts, *s, *t;
 
+  if (extra)
+    {
+      fputs ("BAASH " BAASH_VERSION " (Bourne Again Again SHell)\n"
+             "  Right or Ctrl-F accepts a history suggestion at the end of the line.\n"
+             "  Set BAASH_SUGGESTIONS=0 or BAASH_HIGHLIGHT=0 to disable either feature.\n"
+             "  --vanilla disables both and keeps normal Bash startup files.\n\n", fp);
+    }
   if (extra)
     fprintf (fp, _("GNU bash, version %s-(%s)\n"), shell_version_string (), MACHTYPE);
   fprintf (fp, _("Usage:\t%s [GNU long option] [option] ...\n\t%s [GNU long option] [option] script-file ...\n"),

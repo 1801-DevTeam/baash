@@ -348,6 +348,9 @@ rl_set_prompt (const char *prompt)
   return 0;
 }
   
+/* BAASH, 2026-12-14. Let the shell distinguish PS1 from read -e. */
+void (*rl_baash_start) (const char *) = 0;
+
 /* Read a line of input.  Prompt with PROMPT.  An empty PROMPT means
    none.  A return value of NULL means that EOF was encountered. */
 char *
@@ -374,6 +377,8 @@ readline (const char *prompt)
     RL_UNSETSTATE (RL_STATE_CALLBACK);
 #endif
 
+  if (rl_baash_start)
+    (*rl_baash_start) (prompt);
   rl_set_prompt (prompt);
 
   rl_initialize ();

@@ -1,0 +1,155 @@
+/* BAASH command-line editing for GNU Bash, 2026-12-14.
+   SPDX-License-Identifier: GPL-3.0-or-later */
+
+#include "config.h"
+#include "baash.h"
+
+#if defined (READLINE)
+#include "bashtypes.h"
+#include <stdio.h>
+#include <unistd.h>
+#include "bashansi.h"
+#include "shell.h"
+#include "parser.h"
+#include "bashhist.h"
+#include <readline/readline.h>
+#include <readline/history.h>
+
+#if defined (RL_BAASH)
+#include "interactive/lexer.h"
+
+extern char *current_readline_prompt;
+#define MAX_LINE 4096
+#define HISTORY_WINDOW 2000
+
+static char styles[MAX_LINE], candidate[MAX_LINE + 1];
+static int shown_prefix;
+static int enabled, highlight, suggest;
+
+static int
+is_off (const char *name)
+{
+  const char *v = get_string_value (name);
+  return v && strcmp (v, "0") == 0;
+}
+
+/* Prompt identity prevents decorations from leaking into read -e,
+   password prompts, here-documents or continuation lines. */
+static void
+start_line (const char *prompt)
+{
+  const char *term, *plain;
+
+  shown_prefix = 0;
+  enabled = 0;
+  if (!interactive || posixly_correct || prompt != current_readline_prompt ||
+      current_prompt_string != ps1_prompt || !isatty (fileno (rl_instream)) ||
+      !isatty (fileno (rl_outstream)))
+    return;
+  term = get_string_value ("TERM");
+  plain = get_string_value ("NO_COLOR");
+  if (!term || !*term || !strcmp (term, "dumb") || (plain && *plain))
+    return;
+  highlight = !is_off ("BAASH_HIGHLIGHT");
+  suggest = !is_off ("BAASH_SUGGESTIONS");
+  enabled = highlight || suggest;
+}
+
+static int
+editing (void)
+{
+  return enabled && rl_end > 0 && rl_end <= MAX_LINE &&
+    rl_display_prompt == rl_prompt && !rl_mark_active_p () &&
+    !RL_ISSTATE (RL_STATE_ISEARCH | RL_STATE_NSEARCH | RL_STATE_SEARCH |
+                 RL_STATE_COMPLETING | RL_STATE_READSTR | RL_STATE_MACROINPUT |
+                 RL_STATE_MACRODEF | RL_STATE_DONE | RL_STATE_SIGHANDLER);
+}
+
+static const char *
+line_styles (void)
+{
+  if (!highlight || !editing ())
+    return 0;
+  baash_lex (rl_line_buffer, rl_end, styles);
+  return styles;
+}
+
+static const char *
+history_hint (int columns)
+{
+  shown_prefix = 0;
+#if defined (HISTORY)
+  HIST_ENTRY **entries;
+  const char *s;
+  int i, j, limit;
+
+  if (columns <= 0 || !suggest || !editing () || !remember_on_history ||
+      rl_point != rl_end || rl_end < 2 || rl_end >= MAX_LINE ||
+      rl_line_buffer[0] == ' ' || rl_get_keymap () != emacs_standard_keymap)
+    return 0;
+
+  /* Never send control sequences, tabs, multi-line or partial commands
+     from history to the terminal. Bound both the scan and the copy. */
+  for (j = 0; j < rl_end; j++)
+    if (rl_line_buffer[j] < ' ' || rl_line_buffer[j] > '~')
+      return 0;
+  entries = history_list ();
+  if (!entries)
+    return 0;
+  limit = columns < MAX_LINE - rl_end ? rl_end + columns : MAX_LINE;
+  for (i = history_length - 1; i >= 0 && history_length - i <= HISTORY_WINDOW; i--)
+    {
+      s = entries[i]->line;
+      if (!s || strncmp (s, rl_line_buffer, rl_end) || !s[rl_end])
+        continue;
+      for (j = rl_end; j < limit && s[j] >= ' ' && s[j] <= '~'; j++)
+        ;
+      if (s[j])
+        continue;
+      memcpy (candidate, s, j + 1);
+      shown_prefix = rl_end;
+      return candidate + rl_end;
+    }
+#endif
+  return 0;
+}
+
+/* Only accept a previously displayed suffix. Never search for or execute a
+   fresh command in a key binding, even if the history changed meanwhile. */
+static int
+accept_or_forward (int count, int key)
+{
+  if (shown_prefix && rl_point == rl_end && rl_end == shown_prefix &&
+      count == 1 && !rl_explicit_arg && editing () &&
+      rl_get_keymap () == emacs_standard_keymap &&
+      !memcmp (candidate, rl_line_buffer, rl_end))
+    {
+      shown_prefix = 0;
+      rl_begin_undo_group ();
+      rl_insert_text (candidate + rl_end);
+      rl_end_undo_group ();
+      return 0;
+    }
+  return rl_forward_char (count, key);
+}
+
+void
+baash_initialize (void)
+{
+  static const char *keys[] = { "\033[C", "\033OC", "\006", 0 };
+  int i, type;
+  Keymap map = emacs_standard_keymap;
+
+  rl_baash_start = start_line;
+  rl_baash_styles = line_styles;
+  rl_baash_hint = history_hint;
+  rl_add_defun ("baash-accept-or-forward", accept_or_forward, -1);
+  for (i = 0; keys[i]; i++)
+    if (rl_function_of_keyseq (keys[i], map, &type) == rl_forward_char &&
+        type == ISFUNC)
+      rl_bind_keyseq_in_map (keys[i], accept_or_forward, map);
+}
+#else
+void baash_initialize (void) { }
+#endif /* RL_BAASH */
+#endif /* READLINE */

@@ -803,6 +803,12 @@ _rl_optimize_redisplay (void)
 			_rl_last_c_pos > wrap_offset && \
 			o_cpos < prompt_last_invisible)
 
+/* BAASH, 2026-12-14. Keep decorations in Readline's display buffers.
+   Neither ANSI sequences nor suggestions enter rl_line_buffer. */
+const char *(*rl_baash_styles) (void) = 0;
+const char *(*rl_baash_hint) (int) = 0;
+static int hint_visible;
+
 /* Basic redisplay algorithm.  See comments inline. */
 void
 rl_redisplay (void)
@@ -811,6 +817,7 @@ rl_redisplay (void)
   int inv_botlin, lb_botlin, lb_linenum, o_cpos;
   int newlines, lpos, temp, num;
   char *prompt_this_line;
+  const char *styles, *hint;
   char cur_face;
   int hl_begin, hl_end;
   int short_circuit;
@@ -1044,6 +1051,7 @@ rl_redisplay (void)
      and inv_botlin).
      It maintains an array of line breaks for display (inv_lbreaks).
      This handles expanding tabs for display and displaying meta characters. */
+  styles = (rl_baash_styles && hl_begin < 0) ? (*rl_baash_styles) () : 0;
   lb_linenum = 0;
 #if defined (HANDLE_MULTIBYTE)
   in = 0;
@@ -1065,7 +1073,9 @@ rl_redisplay (void)
   for (in = 0; in < rl_end; in++)
 #endif
     {
-      if (in == hl_begin)
+      if (styles)
+        cur_face = styles[in] ? styles[in] : FACE_NORMAL;
+      else if (in == hl_begin)
 	cur_face = FACE_STANDOUT;
       else if (in == hl_end)
 	cur_face = FACE_NORMAL;
@@ -1240,6 +1250,20 @@ rl_redisplay (void)
       else
         in++;
 #endif
+    }
+  /* Anchor the cursor before the hinted suffix. Only offer complete
+     suggestions which fit on the current line without automatic wrap. */
+  hint = 0;
+  if (rl_baash_hint)
+    hint = (*rl_baash_hint) (newlines || hl_begin >= 0 || rl_done ||
+                             _rl_horizontal_scroll_mode || rl_display_fixed
+                             ? 0 : _rl_screenwidth - lpos - 1);
+  hint_visible = hint && *hint;
+  if (hint_visible)
+    {
+      cpos_buffer_position = out;
+      lb_linenum = newlines;
+      invis_adds (&out, hint, strlen (hint), RL_BAASH_HINT);
     }
   invis_nul (&out);
   line_totbytes = out;
@@ -1715,14 +1739,22 @@ putc_face (int c, int face, char *cur_face)
   cf = *cur_face;
   if (cf != face)
     {
-      if (cf != FACE_NORMAL && cf != FACE_STANDOUT)
-	return;
-      if (face != FACE_NORMAL && face != FACE_STANDOUT)
-	return;
-      if (face == FACE_STANDOUT && cf == FACE_NORMAL)
-	_rl_region_color_on ();
-      if (face == FACE_NORMAL && cf == FACE_STANDOUT)
-	_rl_region_color_off ();
+      if (cf == FACE_STANDOUT)
+        _rl_region_color_off ();
+      else if (cf != FACE_NORMAL)
+        fputs ("\033[0m", rl_outstream);
+      switch (face)
+        {
+        case FACE_NORMAL: break;
+        case FACE_STANDOUT: _rl_region_color_on (); break;
+        case RL_BAASH_COMMAND: fputs ("\033[1;36m", rl_outstream); break;
+        case RL_BAASH_QUOTE:   fputs ("\033[32m", rl_outstream); break;
+        case RL_BAASH_VAR:     fputs ("\033[33m", rl_outstream); break;
+        case RL_BAASH_OP:      fputs ("\033[1;35m", rl_outstream); break;
+        case RL_BAASH_COMMENT: fputs ("\033[2m", rl_outstream); break;
+        case RL_BAASH_HINT:    fputs ("\033[2;3m", rl_outstream); break;
+        default: return;
+        }
       *cur_face = face;
     }
   if (c != EOF)
@@ -3432,6 +3464,12 @@ _rl_update_final (void)
   if (line_structures_initialized == 0)
     return;
 
+  /* Enter executes exactly what was typed. Clear any unaccepted hint. */
+  if (hint_visible)
+    {
+      _rl_clear_to_eol (0);
+      hint_visible = 0;
+    }
   full_lines = 0;
   /* If the cursor is the only thing on an otherwise-blank last line,
      compensate so we don't print an extra CRLF. */
