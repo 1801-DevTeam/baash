@@ -809,6 +809,50 @@ const char *(*rl_baash_styles) (void) = 0;
 const char *(*rl_baash_hint) (int) = 0;
 static int hint_visible, hint_columns;
 
+/* Return the column count for a bounded, single-row decoration. Never
+   replay control characters, partial UTF-8, directional overrides or
+   invisible formatting. A combining mark must follow a base in this span. */
+int
+rl_baash_width (const char *s, int n)
+{
+  int i, cols;
+#if defined (HANDLE_MULTIBYTE)
+  WCHAR_T wc;
+  size_t len;
+  int width;
+  mbstate_t state;
+  memset (&state, 0, sizeof (state));
+#endif
+  for (i = cols = 0; i < n; )
+    {
+      unsigned char c = s[i];
+      if (c < 32 || c == 127)
+        return -1;
+      if (c < 128)
+        {
+          i++;
+          cols++;
+          continue;
+        }
+#if defined (HANDLE_MULTIBYTE)
+      if (!_rl_utf8locale || rl_byte_oriented)
+        return -1;
+      len = MBRTOWC (&wc, s + i, n - i, &state);
+      if (len == 0 || len > (size_t)(n - i) || wc > 0x10ffff ||
+          wc == 0xad || wc == 0x34f || wc == 0x2028 || wc == 0x2029)
+        return -1;
+      width = WCWIDTH (wc);
+      if (width < 0 || (width == 0 && (!cols || !UNICODE_COMBINING_CHAR (wc))))
+        return -1;
+      cols += width;
+      i += len;
+#else
+      return -1;
+#endif
+    }
+  return cols;
+}
+
 /* Basic redisplay algorithm.  See comments inline. */
 void
 rl_redisplay (void)
@@ -1263,8 +1307,8 @@ rl_redisplay (void)
     {
       cpos_buffer_position = out;
       lb_linenum = newlines;
-      hint_columns = lpos + strlen (hint);
-      invis_adds (&out, hint, hint_columns - lpos, RL_BAASH_HINT);
+      hint_columns = lpos + rl_baash_width (hint, strlen (hint));
+      invis_adds (&out, hint, strlen (hint), RL_BAASH_HINT);
     }
   invis_nul (&out);
   line_totbytes = out;

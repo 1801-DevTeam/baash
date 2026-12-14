@@ -200,6 +200,29 @@ class Tests(unittest.TestCase):
             t.send(b'\x06')
             self.assertIn(b'ok echo f\r\n', t.submit(b'echo ok '))
 
+    def test_utf8_history(self):
+        for text, prefix in [('caffè 猫 🚲', 'caffè '), ('cafe\u0301', 'c'),
+                             ('日本語', '日'), ('κόσμος', 'κό')]:
+            with self.subTest(text=text), session(history=('echo '+text+'\n').encode()) as t:
+                out = t.send(('echo '+prefix).encode())
+                self.assertIn(HINT + text[len(prefix):].encode(), out)
+                t.send(RIGHT)
+                self.assertIn(text.encode() + b'\r\n', t.submit())
+
+    def test_utf8_width(self):
+        # 6 prompt cells, 5 for echo and a space, 4 for two double-width glyphs.
+        for width, allowed in [(15, False), (16, True)]:
+            with session(history='echo 猫猫\n'.encode(), width=width) as t:
+                self.assertEqual(HINT in t.send(b'echo '), allowed)
+
+    def test_invisible_or_invalid_history(self):
+        for suffix in [b'\x80', b'\xc0\xaf', b'\xe7\x8c', b'\x7f', b'\xc2\x9b',
+                       '\u202eabc'.encode(), '\u200b'.encode(), '\u0301'.encode()]:
+            with self.subTest(suffix=suffix), session(history=b'echo '+suffix+b'\n') as t:
+                self.assertNotIn(HINT, t.send(b'echo '))
+        with session(history='echo 猫\n'.encode(), LC_ALL='C') as t:
+            self.assertNotIn(HINT, t.send(b'echo '))
+
     def test_unicode(self):
         with session(width=24) as t:
             value = 'caffè 猫 🚲 caffè 猫 🚲'.encode()

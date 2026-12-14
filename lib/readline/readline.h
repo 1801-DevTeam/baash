@@ -627,7 +627,7 @@ extern rl_getc_func_t *rl_getc_function;
 extern rl_voidfunc_t *rl_redisplay_function;
 
 /* BAASH, 2026-12-14. Optional hooks for the bundled editor only.
-   Styles are indexed by byte. Hints contain printable single-column ASCII. */
+   Styles are indexed by byte. Hints are validated against terminal cell width. */
 #define RL_BAASH 1
 #define RL_BAASH_COMMAND 'c'
 #define RL_BAASH_QUOTE   'q'
@@ -635,6 +635,7 @@ extern rl_voidfunc_t *rl_redisplay_function;
 #define RL_BAASH_OP      'o'
 #define RL_BAASH_COMMENT '#'
 #define RL_BAASH_HINT    'h'
+extern int rl_baash_width (const char *, int);
 extern void (*rl_baash_start) (const char *);
 extern const char *(*rl_baash_styles) (void);
 extern const char *(*rl_baash_hint) (int);

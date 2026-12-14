@@ -80,7 +80,7 @@ history_hint (int columns)
 #if defined (HISTORY)
   HIST_ENTRY **entries;
   const char *s;
-  int i, j, limit;
+  int i, j, cells;
 
   shown_prefix = 0;
   if (columns <= 0 || !suggest || !editing () || !remember_on_history ||
@@ -90,21 +90,22 @@ history_hint (int columns)
 
   /* Never send control sequences, tabs, multi-line or partial commands
      from history to the terminal. Bound both the scan and the copy. */
-  for (j = 0; j < rl_end; j++)
-    if (rl_line_buffer[j] < ' ' || rl_line_buffer[j] > '~')
-      return 0;
+  if (rl_baash_width (rl_line_buffer, rl_end) < 1)
+    return 0;
   entries = history_list ();
   if (!entries)
     return 0;
-  limit = columns < MAX_LINE - rl_end ? rl_end + columns : MAX_LINE;
   for (i = history_length - 1; i >= 0 && history_length - i <= HISTORY_WINDOW; i--)
     {
       s = entries[i]->line;
       if (!s || strncmp (s, rl_line_buffer, rl_end) || !s[rl_end])
         continue;
-      for (j = rl_end; j < limit && s[j] >= ' ' && s[j] <= '~'; j++)
+      for (j = rl_end; j <= MAX_LINE && s[j]; j++)
         ;
-      if (s[j])
+      if (j > MAX_LINE)
+        continue;
+      cells = rl_baash_width (s + rl_end, j - rl_end);
+      if (cells <= 0 || cells > columns)
         continue;
       memcpy (candidate, s, j + 1);
       shown_prefix = rl_end;
