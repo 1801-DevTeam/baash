@@ -54,7 +54,10 @@ pub fn init() -> io::Result<()> {
         .create_new(true)
         .mode(0o600)
         .open(&path)?;
-    file.write_all(include_bytes!("../../docs/config.toml"))?;
+    let template = include_str!("../../docs/config.toml");
+    #[cfg(target_os = "cygwin")]
+    let template = template.replace("theme = \"ember\"", "theme = \"glacial\"");
+    file.write_all(template.as_bytes())?;
     println!(
         "Created {:?}. SQLite history is enabled for new sessions.",
         path

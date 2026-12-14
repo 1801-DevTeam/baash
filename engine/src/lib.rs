@@ -443,7 +443,13 @@ pub unsafe extern "C" fn engine_display(stock: i32, status: i32, target: *const 
                     _ => true,
                 };
         e.branch = if wants_branch {
-            worker::request(5, -1, || project::branch(Path::new(&e.cwd))).unwrap_or_default()
+            // A Windows fork copies the address space. Keep the bounded
+            // ancestor walk local to avoid one fork per prompt.
+            #[cfg(target_os = "cygwin")]
+            let branch = project::branch(Path::new(&e.cwd));
+            #[cfg(not(target_os = "cygwin"))]
+            let branch = worker::request(5, -1, || project::branch(Path::new(&e.cwd))).unwrap_or_default();
+            branch
         } else {
             String::new()
         };

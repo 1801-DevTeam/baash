@@ -10,6 +10,7 @@ use std::{
 
 // Only the synchronous editor inherits these anonymous files. Even an
 // abrupt terminal close cannot leave a named copy of the user's draft.
+#[cfg(not(target_os = "cygwin"))]
 fn scratch(bytes: &[u8]) -> io::Result<(File, String)> {
     let fd = unsafe { libc::memfd_create(c"baash-edit".as_ptr(), 0) };
     if fd < 0 {
@@ -19,6 +20,26 @@ fn scratch(bytes: &[u8]) -> io::Result<(File, String)> {
     file.write_all(bytes)?;
     file.rewind()?;
     Ok((file, format!("/proc/self/fd/{fd}")))
+}
+
+// MSYS duplicates open descriptors via /dev/fd. Remove the empty
+// scratch file before writing anything, including private drafts.
+#[cfg(target_os = "cygwin")]
+fn scratch(bytes: &[u8]) -> io::Result<(File, String)> {
+    use std::os::unix::ffi::OsStrExt;
+    let path = std::env::temp_dir().join("baash-edit-XXXXXX");
+    let mut name = CString::new(path.as_os_str().as_bytes())?.into_bytes_with_nul();
+    let fd = unsafe { libc::mkstemp(name.as_mut_ptr().cast()) };
+    if fd < 0 {
+        return Err(io::Error::last_os_error());
+    }
+    let mut file = unsafe { File::from_raw_fd(fd) };
+    if unsafe { libc::unlink(name.as_ptr().cast()) } != 0 {
+        return Err(io::Error::last_os_error());
+    }
+    file.write_all(bytes)?;
+    file.rewind()?;
+    Ok((file, format!("/dev/fd/{fd}")))
 }
 
 fn edit(input: &str, point: usize) -> io::Result<Option<String>> {

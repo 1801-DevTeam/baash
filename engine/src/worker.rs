@@ -6,7 +6,6 @@ use std::{
     cell::Cell,
     io::{Read, Write},
     os::fd::AsRawFd,
-    os::unix::net::UnixStream,
     time::{Duration, Instant},
 };
 
@@ -55,7 +54,49 @@ fn spawn(f: impl FnOnce()) -> Result<i32, Failure> {
     }
 }
 
-#[cfg(not(all(target_os = "linux", target_arch = "x86_64")))]
+// Block Bash's SIGCHLD reaper while a private picker child is
+// outstanding. Restore the exact previous mask on every return path.
+#[cfg(target_os = "cygwin")]
+struct Mask(libc::sigset_t);
+#[cfg(target_os = "cygwin")]
+impl Mask {
+    fn block() -> Result<Self, Failure> {
+        unsafe {
+            let mut set = std::mem::zeroed();
+            let mut old = std::mem::zeroed();
+            libc::sigemptyset(&mut set);
+            libc::sigaddset(&mut set, libc::SIGCHLD);
+            if libc::sigprocmask(libc::SIG_BLOCK, &set, &mut old) != 0 {
+                return Err(Unavailable);
+            }
+            Ok(Self(old))
+        }
+    }
+}
+#[cfg(target_os = "cygwin")]
+impl Drop for Mask {
+    fn drop(&mut self) {
+        unsafe { libc::sigprocmask(libc::SIG_SETMASK, &self.0, std::ptr::null_mut()); }
+    }
+}
+#[cfg(target_os = "cygwin")]
+fn spawn(f: impl FnOnce()) -> Result<i32, Failure> {
+    unsafe {
+        match libc::fork() {
+            -1 => Err(Unavailable),
+            0 => {
+                let mut all = std::mem::zeroed();
+                libc::sigfillset(&mut all);
+                libc::sigprocmask(libc::SIG_BLOCK, &all, std::ptr::null_mut());
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(f));
+                libc::_exit(0)
+            }
+            pid => Ok(pid),
+        }
+    }
+}
+
+#[cfg(not(any(target_os = "cygwin", all(target_os = "linux", target_arch = "x86_64"))))]
 fn spawn(_: impl FnOnce()) -> Result<i32, Failure> {
     Err(Unavailable)
 }
@@ -64,8 +105,11 @@ fn retired(pid: i32) -> bool {
     if pid == 0 {
         return true;
     }
-    let result =
-        unsafe { libc::waitpid(pid, std::ptr::null_mut(), libc::__WCLONE | libc::WNOHANG) };
+    #[cfg(target_os = "cygwin")]
+    let flags = libc::WNOHANG;
+    #[cfg(not(target_os = "cygwin"))]
+    let flags = libc::WNOHANG | libc::__WCLONE;
+    let result = unsafe { libc::waitpid(pid, std::ptr::null_mut(), flags) };
     result == pid
         || (result < 0 && std::io::Error::last_os_error().raw_os_error() == Some(libc::ECHILD))
 }
@@ -96,6 +140,10 @@ pub fn request<T: Serialize + DeserializeOwned>(
     input: i32,
     work: impl FnOnce() -> T,
 ) -> Result<T, Failure> {
+    #[cfg(target_os = "cygwin")]
+    let _mask = Mask::block()?;
+    #[cfg(target_os = "cygwin")]
+    let ms = ms.max(180);
     let start = Instant::now();
     if !retired(RETIRING.get()) {
         return Err(Unavailable);
@@ -103,7 +151,10 @@ pub fn request<T: Serialize + DeserializeOwned>(
     RETIRING.set(0);
     let id = GENERATION.get().wrapping_add(1);
     GENERATION.set(id);
-    let (mut reader, mut writer) = UnixStream::pair().map_err(|_| Unavailable)?;
+    #[cfg(target_os = "cygwin")]
+    let (mut reader, mut writer) = std::io::pipe().map_err(|_| Unavailable)?;
+    #[cfg(not(target_os = "cygwin"))]
+    let (mut reader, mut writer) = std::os::unix::net::UnixStream::pair().map_err(|_| Unavailable)?;
     let _child = Child(spawn(move || {
         let Ok(bytes) = serde_json::to_vec(&(id, work())) else {
             return;

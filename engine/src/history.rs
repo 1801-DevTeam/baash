@@ -89,6 +89,13 @@ fn open(write: bool) -> Result<Connection> {
             .mode(0o600)
             .open(&path)
         {
+            // Windows can inherit group ACL entries even with mode 0600.
+            // Tighten only a file we just created, before storing any data.
+            #[cfg(target_os = "cygwin")]
+            Ok(file) => {
+                use std::os::unix::fs::PermissionsExt;
+                file.set_permissions(fs::Permissions::from_mode(0o600))?;
+            }
             Err(e) if e.kind() != io::ErrorKind::AlreadyExists => return Err(e.into()),
             _ => (),
         }

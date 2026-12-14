@@ -394,6 +394,10 @@ main (int argc, char **argv, char **env)
   env = environ;
 #endif /* __OPENNT || __MVS__ */
 
+#ifdef __CYGWIN__
+  extern void baash_windows_args (int *, char ***);
+  baash_windows_args (&argc, &argv);
+#endif
   USE_VAR(argc);
   USE_VAR(argv);
   USE_VAR(env);

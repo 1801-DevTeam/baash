@@ -212,7 +212,15 @@ r | sort_by(.a) | map(.b) | take(2) | collect() | json.write()
                        'run("mv", "parent/child", "previous")\nrun("mkdir", "parent/child")',
                        'run("mv", "parent", "old")\nrun("mkdir", "parent")'):
             src = plan + mutate + "\nchange.apply()"
-            self.assertIn(b"B2601", self.script(src, status=1))
+            err = self.script(src, status=1)
+            if sys.platform in ("cygwin", "msys") and mutate.startswith('run("mv", "parent",') and b"B2501" in err:
+                # NTFS can refuse the rename itself while the parent is pinned.
+                self.assertIn(b"Permission denied", err)
+                self.assertFalse((self.root / "old").exists())
+                self.assertTrue((parent / "child").is_dir())
+                self.assertTrue((self.root / "previous").is_dir())
+                return
+            self.assertIn(b"B2601", err)
         self.assertFalse((parent / "child").exists())
         self.assertTrue((self.root / "old/child").is_dir())
         self.assertTrue((self.root / "previous").is_dir())
@@ -417,7 +425,11 @@ fn main() { print(status_name(true)) }"""
                                   env=dict(self.env, TERM="xterm-256color"), stderr=slave,
                                   stdout=subprocess.PIPE, input=b'[{"size":"bad"}]', timeout=3)
             self.assertEqual((proc.returncode, proc.stdout), (1, b""))
-            msg = os.read(master, 8192)
+            # A PTY may split a single diagnostic over several reads.
+            import select
+            msg = b""
+            while select.select([master], [], [], 0.2)[0]:
+                msg += os.read(master, 8192)
             for part in (b"B2104", b"$[0].size", b"String", b"120000000", b"job.baax"):
                 self.assertIn(part, msg)
         finally:
@@ -681,6 +693,9 @@ write_stdout(r.body)"""
             finally:
                 httpd.shutdown()
                 thread.join()
+        # Windows can retry a refused loopback connect for over 2 seconds.
+        if sys.platform in ("cygwin", "msys"):
+            code = code.replace("2s", "5s")
         self.assertIn(b"transport", self.script(code, status=1))
 
     def test_versions(self):

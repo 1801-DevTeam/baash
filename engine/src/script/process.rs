@@ -47,6 +47,10 @@ impl Drop for Running {
     fn drop(&mut self) {
         if !self.done {
             for child in &mut self.children {
+                #[cfg(target_os = "cygwin")]
+                if matches!(child.try_wait(), Ok(Some(_))) {
+                    continue; // Already reaped. Its PID can be reused.
+                }
                 if self.groups {
                     // Each child is a process group leader. No terminal or parent shell
                     // is in that group. Also close descendants holding a capture open.
@@ -223,8 +227,16 @@ pub(super) fn execute_limited(
         check()?;
         for (slot, child) in completed.iter_mut().zip(&mut running.children) {
             if !*slot {
+                // MSYS has no waitid(WNOWAIT). Reserve the group leaders
+                // until the last inherited output handle closes. try_wait
+                // caches the result for the final Child::wait below.
+                #[cfg(target_os = "cygwin")]
+                if pipes.iter().all(|pipe| pipe.eof) {
+                    *slot = child.try_wait().map_err(|e| ioerr(p, e))?.is_some();
+                }
                 // Keep each leader waitable until all pipes close. Its PID must
                 // stay reserved while cancellation can still target its group.
+                #[cfg(not(target_os = "cygwin"))]
                 unsafe {
                     let mut info = std::mem::zeroed::<libc::siginfo_t>();
                     if libc::waitid(

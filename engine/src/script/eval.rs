@@ -69,6 +69,9 @@ impl V {
     fn path(self, p: usize) -> Result<PathBuf> {
         match self {
             Self::P(v) => Ok(v),
+            #[cfg(target_os = "cygwin")]
+            Self::S(v) => Ok(v.replace('\\', "/").into()),
+            #[cfg(not(target_os = "cygwin"))]
             Self::S(v) => Ok(v.into()),
             _ => Err(invalid(p)),
         }
@@ -483,7 +486,12 @@ impl Env {
         };
         let mut bytes = 0;
         let mut push = |v: V| -> Result<()> {
-            let arg = v.path(p)?.into_os_string();
+            // Only Path values receive filesystem normalization. A String
+            // may contain literal backslashes, such as a printf format.
+            let arg = match v {
+                V::S(text) => std::ffi::OsString::from(text),
+                other => other.path(p)?.into_os_string(),
+            };
             bytes += arg.len() + 1;
             if bytes > LIMIT {
                 return Err(limit(p));

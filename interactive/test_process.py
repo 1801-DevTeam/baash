@@ -168,7 +168,9 @@ def record(delta):
         values = [int(n) for n in f]
         f.write(str((values[-1] if values else 0)+delta)+"\\n")
 record(1)
-time.sleep(0.01 if int(sys.argv[1])%3 else 0.06)
+# Give all four Windows processes time to start before the first exit.
+time.sleep(0.18 if sys.platform in ("cygwin", "msys") and int(sys.argv[1]) < 4
+           else 0.01 if int(sys.argv[1])%3 else 0.06)
 record(-1)
 print(sys.argv[1], end="")
 """)

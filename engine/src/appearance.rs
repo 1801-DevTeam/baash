@@ -25,8 +25,8 @@ pub struct Appearance {
 impl Default for Appearance {
     fn default() -> Self {
         Self {
-            theme: "ember".into(),
-            menu_background: "terminal".into(),
+            theme: if cfg!(target_os = "cygwin") { "glacial" } else { "ember" }.into(),
+            menu_background: if cfg!(target_os = "cygwin") { "opaque" } else { "terminal" }.into(),
             preview: "auto".into(),
             prompt: "auto".into(),
             art: "auto".into(),
