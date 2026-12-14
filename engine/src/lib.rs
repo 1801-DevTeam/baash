@@ -79,7 +79,7 @@ impl Engine {
             #[cfg(target_os = "cygwin")]
             let rows = read();
             #[cfg(not(target_os = "cygwin"))]
-            let rows = worker::request(20, -1, read)
+            let rows = worker::request(if cfg!(target_os = "macos") { 40 } else { 20 }, -1, read)
                 .unwrap_or_else(|_| Err("reader unavailable".into()));
             match rows {
                 Ok(rows) => recent.extend(rows.into_iter().filter(|r| allowed(&cfg, &r.command))),
@@ -212,11 +212,13 @@ impl Engine {
         }
         self.last = r.command.clone();
         if self.cfg.history {
+            // A first SQLite commit on a busy Intel Mac can outlast 25 ms.
+            // Keep the 3 ms lock wait and a finite end-to-end worker deadline.
             let write = || history::store(&r, self.cfg.retention).map_err(|e| e.to_string());
             #[cfg(target_os = "cygwin")]
             let stored = write();
             #[cfg(not(target_os = "cygwin"))]
-            let stored = worker::request(25, -1, write)
+            let stored = worker::request(if cfg!(target_os = "macos") { 75 } else { 25 }, -1, write)
                 .unwrap_or_else(|_| Err("writer unavailable".into()));
             if let Err(e) = stored {
                 if !self.warned {

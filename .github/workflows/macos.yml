@@ -17,41 +17,27 @@ jobs:
           - {runner: macos-15, arch: arm64}
           - {runner: macos-15-intel, arch: x86_64}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 18
+    timeout-minutes: 22
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
-          fetch-depth: 120
+          fetch-depth: 256
       - name: Native shell and matched upstream
         run: |
           uname -a
           sw_vers
           rustc --version
           test "$(uname -m)" = "${{ matrix.arch }}"
+          sh macos/stock.sh "$RUNNER_TEMP/stock" &
+          stock_pid=$!
           sh macos/build.sh "$RUNNER_TEMP/build"
-          sh macos/stock.sh "$RUNNER_TEMP/stock"
+          wait "$stock_pid"
       - name: Verify the private archive
         run: |
           sh macos/package.sh "$RUNNER_TEMP/build/baash" "$(uname -m)" results
           sh macos/lifecycle.sh results/*.tar.gz
           sh macos/terminal-smoke.sh "$RUNNER_TEMP/build/baash"
-      - name: Conformance and terminal checks
-        if: ${{ !cancelled() }}
-        run: |
-          bin="$RUNNER_TEMP/build/baash"
-          stock="$RUNNER_TEMP/stock/build/bash"
-          python3 -B macos/compare.py "$bin" "$stock"
-          python3 -B macos/compare.py "$bin" /bin/bash
-          cargo test --locked --release --test core --manifest-path engine/Cargo.toml --target-dir "$RUNNER_TEMP/build/rust"
-          status=0
-          for suite in test_script test_process test_engine test test_projects test_workers; do
-            python3 -B "interactive/$suite.py" "$bin" || status=1
-          done
-          python3 -B interactive/test_apps.py "$bin" . -k test_node || status=1
-          command -v tmux || brew install tmux
-          python3 -B interactive/test_resize.py "$bin" || status=1
-          exit "$status"
       - name: Benchmark native PTYs
         if: ${{ !cancelled() }}
         run: |
@@ -74,6 +60,42 @@ jobs:
           path: results/
           retention-days: 1
           if-no-files-found: error
+      - name: Conformance and terminal checks
+        if: ${{ !cancelled() }}
+        run: |
+          bin="$RUNNER_TEMP/build/baash"
+          stock="$RUNNER_TEMP/stock/build/bash"
+          python3 -B macos/compare.py "$bin" "$stock"
+          python3 -B macos/compare.py "$bin" /bin/bash
+      - name: Rust core
+        if: ${{ !cancelled() }}
+        run: |
+          export LIBGIT2_NO_PKG_CONFIG=1 PKG_CONFIG=/usr/bin/false CC=/usr/bin/clang
+          export MACOSX_DEPLOYMENT_TARGET=13.0 CFLAGS="-O2 -mmacosx-version-min=13.0"
+          cargo test --locked --release --test core --manifest-path engine/Cargo.toml --target-dir "$RUNNER_TEMP/build/rust"
+      - name: Script and process fixtures
+        if: ${{ !cancelled() }}
+        timeout-minutes: 3
+        run: |
+          python3 -B interactive/test_script.py "$RUNNER_TEMP/build/baash"
+          python3 -B interactive/test_process.py "$RUNNER_TEMP/build/baash"
+      - name: Engine and editor
+        if: ${{ !cancelled() }}
+        timeout-minutes: 3
+        run: |
+          status=0
+          for suite in test_engine test test_projects test_workers; do
+            python3 -B "interactive/$suite.py" "$RUNNER_TEMP/build/baash" || status=1
+          done
+          exit "$status"
+      - name: Developer project and terminal cells
+        if: ${{ !cancelled() }}
+        timeout-minutes: 3
+        run: |
+          bin="$RUNNER_TEMP/build/baash"
+          python3 -B interactive/test_apps.py "$bin" . -k test_node
+          command -v tmux || brew install tmux
+          python3 -B interactive/test_resize.py "$bin"
   universal:
     needs: native
     if: ${{ !cancelled() && github.repository == 'Fibonoir/baash' && github.event.repository.private }}

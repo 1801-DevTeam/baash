@@ -1,6 +1,6 @@
 # BAASH on macOS
 
-Private development builds only. Use REVISION to identify the checkout. The banner still says rc.2. See [native test evidence](RELEASE.md) for what has run on real hosts. The compiler targets macOS 13 or later. A deployment target alone cannot establish compatibility.
+Private development builds only. Use `REVISION` to identify the checkout. The banner still says rc.2. See [native test evidence](RELEASE.md) for what has run on real hosts. The compiler targets macOS 13 or later. Script plans require readable directories on macOS to pin directory identities. A deployment target alone cannot establish compatibility.
 
 ## Run alongside your current shell
 
@@ -14,20 +14,20 @@ cd "${archive%.tar.gz}" &&
 ./baash --private
 ~~~
 
-Type exit to leave. Try the report from the extracted directory.
+Type `exit` to leave. Try the report from the extracted directory.
 
 ~~~sh
 ./baash --script test examples/script/report.baax
 ./baash --script run examples/script/report.baax --inventory examples/script/inventory.json --as-json
 ~~~
 
-Use ./install.sh for ~/.local/bin/baash and ./uninstall.sh to remove that managed binary. Set BAASH_PREFIX to the same absolute prefix for both commands if you prefer another location. Neither script uses sudo, edits profiles, replaces Bash or enrolls a login shell. A receipt beside the binary protects unrelated or modified installs. To upgrade, keep the old archive and run the new installer. To roll back, run the old installer again. Keep config and history backups separately.
+Use `./install.sh` for `~/.local/bin/baash` and `./uninstall.sh` to remove that managed binary. Set `BAASH_PREFIX` to the same absolute prefix for both commands if you prefer another location. Neither script uses sudo, edits profiles, replaces Bash or enrolls a login shell. A receipt beside the binary protects unrelated or modified installs. To upgrade, keep the old archive and run the new installer. To roll back, run the old installer again. Keep config and history backups separately.
 
-Run ~/.local/bin/baash normally to read your Bash startup files. Zsh settings do not automatically carry over. An interactive Bash shell can save ~/.bash_history. SQLite history is separate and off until explicit opt-in with baash --init. Use baash --private to skip startup files and automatic history. Config and data follow XDG_CONFIG_HOME and XDG_DATA_HOME, defaulting to ~/.config/baash and ~/.local/share/baash. Use physical paths from pwd -P in reviewed project overrides.
+Run `~/.local/bin/baash` normally to read your Bash startup files. Zsh settings do not automatically carry over. An interactive Bash shell can save `~/.bash_history`. SQLite history is separate and off until explicit opt-in with `baash --init`. Use `baash --private` to skip startup files and automatic history. This also suppresses history suggestions. Config and data follow XDG_CONFIG_HOME and XDG_DATA_HOME, defaulting to ~/.config/baash and ~/.local/share/baash. Use physical paths from `pwd -P` in reviewed project overrides.
 
 ## Glacial
 
-Solid and Glass use the shared Glacial palette, mint cursor and blue selection. Glass requests 88% window opacity. Both keep menus opaque for readability, with optional BAASH_MENU_BG=terminal to inherit the terminal surface. Choose Solid for busy desktops or reduced transparency. No new font, shell integration or background service is required. Profiles change appearance and Option handling only. Start BAASH explicitly in that profile.
+The presets pair Neovim-style dark editor surfaces with icy blues inspired by Arch Linux and optional Hyprland-style transparency. Solid and Glass use the shared Glacial palette, mint cursor and blue selection. Glass requests 88% window opacity. Both keep menus opaque for readability, with optional `BAASH_MENU_BG=terminal` to inherit the terminal surface. Choose Solid for busy desktops or reduced transparency. No new font, shell integration or background service is required. Profiles set colors, window geometry or padding, and Option handling. Start BAASH explicitly in that profile.
 
 | Terminal | Opt-in setup |
 |---|---|
@@ -37,9 +37,9 @@ Solid and Glass use the shared Glacial palette, mint cursor and blue selection. 
 | Kitty | Use kitty --config /absolute/path/to/kitty.conf for one window. |
 | WezTerm | Use wezterm --config-file /absolute/path/to/wezterm.lua start for a separate session. |
 
-Keep the terminal's terminfo available to system ncurses, including across SSH. If a custom TERM has no entry, try TERM=xterm-256color ~/.local/bin/baash for that invocation. Apple Terminal uses indexed Glacial unless COLORTERM advertises truecolor or 24bit. NO_COLOR and --plain remain available.
+Keep the terminal's terminfo available to system ncurses, including across SSH. If a custom TERM has no entry, try `TERM=xterm-256color ~/.local/bin/baash` for that invocation. Apple Terminal uses indexed Glacial unless `COLORTERM` advertises `truecolor` or `24bit`. `NO_COLOR` and `--plain` remain available.
 
-At 108 columns, type echo draft and press Ctrl-X then n. Move with Tab, toggle preview with Ctrl-O, narrow to 40 columns and widen again. Ctrl-G should keep the draft. Enter inserts a menu item for review. A second Enter executes. Right or Ctrl-F accepts a suggestion. Ctrl-X then o opens the system Vim with an unlinked scratch file. F2 accepts and F3 cancels. Use Fn with the function keys on keyboards that reserve the media row, or use :BaashAccept and :BaashCancel. Interrupt sleep 20 with Ctrl-C and check echo $? for 130. Repeat with NO_COLOR=1 to check plain input.
+At 108 columns, type `echo draft` and press Ctrl-X then n. Move with Tab, toggle preview with Ctrl-O, narrow to 40 columns and widen again. Ctrl-G should keep the draft. Enter inserts a menu item for review. A second Enter executes. Right or Ctrl-F accepts a suggestion. Ctrl-X then o opens the system Vim with an unlinked scratch file. F2 accepts and F3 cancels. Use Fn with the function keys on keyboards that reserve the media row, or use :BaashAccept and :BaashCancel. Interrupt `sleep 20` with Ctrl-C and check `echo $?` for 130. Repeat with `NO_COLOR=1` to check plain input.
 
 ## Private Homebrew tap
 
@@ -47,7 +47,7 @@ The accompanying baash.rb pins exactly one archive. Put that archive in ~/Downlo
 
 ## Rebuild and distribution
 
-Use Xcode command line tools, a native Rust toolchain with Cargo, Python 3.11+ for packaging and tmux for screen checks. From the repository root run sh macos/build.sh "$PWD/../baash-build" with a clean build directory. Use a short path without spaces for building. From a vendored source archive set CARGO_HOME to its absolute .cargo directory and CARGO_NET_OFFLINE=true, and run from the source root. The build uses the system SDK libraries, bundled Readline, libgit2 and SQLite. No Homebrew runtime is intended.
+Use Xcode command line tools, a native Rust toolchain with Cargo, Python 3.11+ for packaging and tmux for screen checks. From the repository root run `sh macos/build.sh "$PWD/../baash-build"` with a clean build directory. Use a short path without spaces for building. The build directory must be outside the source tree. From a vendored source archive set `CARGO_HOME` to its absolute `.cargo` directory and `CARGO_NET_OFFLINE=true`, and run from the source root. The build uses the system SDK libraries, bundled Readline, libgit2 and SQLite. No Homebrew runtime is intended.
 
 The private binaries have ad hoc signatures for integrity testing. They have no verified publisher identity or notarization ticket. Gatekeeper can block downloaded copies. Use the reviewed source build if blocked. Leave system protections enabled. For future distribution, sign the final Mach-O with a Developer ID Application certificate, hardened runtime and secure timestamp, verify every slice and submit a supported ZIP using notarytool. Inspect the result and test a quarantined download on a separate Mac. For an installer, use Developer ID Installer and staple the ticket to the supported outer container. A raw executable cannot carry a stapled ticket. No certificate, enrollment purchase or submission is part of this private build.
 
