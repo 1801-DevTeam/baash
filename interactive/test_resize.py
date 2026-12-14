@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+"""Check the actual terminal cells across a resize. Requires tmux."""
+# SPDX-License-Identifier: GPL-3.0-or-later
+import os
+from pathlib import Path
+import shlex
+import subprocess
+import sys
+import tempfile
+import time
+
+binary = str(Path(sys.argv[1] if len(sys.argv) > 1 else './baash').resolve())
+with tempfile.TemporaryDirectory() as home:
+    sock = str(Path(home, 'socket'))
+    history = Path(home, 'history')
+    history.write_text('git diff --stat\n')
+    cmd = ['env', '-i', 'HOME=' + home, 'TERM=tmux-256color', 'PS1=baash$ ',
+           'HISTFILE=' + str(history), 'INPUTRC=/dev/null', 'PATH=/bin:/usr/bin',
+           'LC_ALL=C.UTF-8', binary, '--norc', '--noprofile', '-i']
+
+    def tm(*args):
+        return subprocess.check_output(['tmux', '-S', sock, '-f', '/dev/null', *args],
+                                       text=True, timeout=5)
+
+    def check_screen(expected, cursor=None):
+        deadline = time.monotonic() + 4
+        while time.monotonic() < deadline:
+            screen = tm('capture-pane', '-p').rstrip()
+            col = int(tm('display-message', '-p', '#{cursor_x}'))
+            if screen.endswith(expected) and (cursor is None or col == cursor):
+                return
+            time.sleep(0.03)
+        raise AssertionError((expected, cursor, screen, col))
+
+    tm('new-session', '-d', '-x', '80', '-y', '24', '-s', 'resize', shlex.join(cmd))
+    try:
+        check_screen('baash$')
+        tm('send-keys', '-l', r'printf "A\nB\nC\nD\n"')
+        tm('send-keys', 'Enter')
+        check_screen('A\nB\nC\nD\nbaash$')
+        tm('send-keys', '-l', 'git di')
+        check_screen('baash$ git diff --stat', 13)
+        tm('resize-window', '-x', '16', '-y', '24')
+        check_screen('D\nbaash$ git di', 13)
+        tm('send-keys', 'Right', 'C-u')
+        check_screen('D\nbaash$')
+        time.sleep(0.2)  # let tmux finish the first reflow before widening
+        tm('resize-window', '-x', '80', '-y', '24')
+        tm('send-keys', 'C-l')
+        check_screen('baash$')
+        time.sleep(0.1)  # let the shell finish its SIGWINCH redraw
+        tm('send-keys', '-l', 'git d')
+        check_screen('baash$ git diff --stat', 12)
+        tm('send-keys', 'Escape', 'f')
+        check_screen('baash$ git diff --stat', 15)
+        tm('send-keys', 'Right')
+        check_screen('baash$ git diff --stat', 22)
+        print('PASS: narrow resize, widening, partial and full acceptance')
+    finally:
+        tm('kill-server')

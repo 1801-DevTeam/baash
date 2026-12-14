@@ -38,6 +38,7 @@ lib/tilde	d
 m4		d
 po		d
 support		d
+interactive	d
 tests		d
 tests/misc	d
 ABOUT-NLS	f
@@ -51,6 +52,12 @@ NEWS		f
 NOTES		f
 POSIX		f
 README		f
+README.md	f
+baash.c		f
+baash.h		f
+interactive/lexer.h	f
+interactive/test.py	f
+interactive/test_resize.py	f
 RBASH		f
 AUTHORS		f
 Y2K		f
