@@ -162,6 +162,15 @@ The following batches give every remaining item a place. A checkpoint above can 
 | Cached completion p95 under 5 ms, 100k history lookup p95 under 10 ms | Begin with identical fixtures. Report cold misses separately. |
 | Idle RSS under 20 MiB and under 10 MiB extra over stock | Compare matching binaries. Track idle CPU over 60 seconds and investigate periodic wakeups. |
 
+## Standalone Windows
+
+Start at private 3542c5555551. Windows x86-64 runs alongside the Linux build. Preserve the existing Glacial controls and opt-in history. Keep packaging and test evidence in RELEASE.md.
+
+- [ ] **W01** Build the fork with bundled Readline, the same Rust engine and an app-local MSYS2 runtime. Compare ordinary Bash commands with stock MSYS Bash, including a failed pipeline.
+- [ ] **W02** Exercise Script reports, failures, subprocesses, cancellation, path conversion, a project fixture and saved history in a disposable Windows home.
+- [ ] **W03** Verify Glacial previews, keyboard editing, interruption and recovery in a Windows terminal. Measure shell startup and interactive cost separately.
+- [ ] **W04** Rebuild and extract the private package in a new location with no development tools on PATH. Verify checksums, dependencies, examples, rollback and the Linux regression check.
+
 ## Ideas to evaluate separately
 
 - [ ] **R01** Compare an optional local natural-language command draft with plain search. Require explicit invocation, understandable edits and no automatic execution. Keep remote providers off unless separately configured. Reject the feature if ordinary offline use suffers.
