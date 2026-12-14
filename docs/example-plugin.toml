@@ -1,0 +1,15 @@
+api = 1
+
+[[commands]]
+marker = "Cargo.toml"
+label = "Check formatting"
+command = "cargo fmt --check"
+
+[[snippets]]
+label = "UTC clock"
+command = "date -u +%FT%TZ"
+
+[[snippets]]
+on = "command.failure"
+label = "Find a command after an error"
+command = "type -a '{}'"

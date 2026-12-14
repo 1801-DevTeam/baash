@@ -1,0 +1,416 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+mod history;
+mod project;
+mod settings;
+use history::{allowed, clean, Entry};
+use project::Choices;
+use settings::Settings;
+use std::{
+    cell::RefCell,
+    collections::{HashSet, VecDeque},
+    ffi::{c_char, CStr, CString},
+    panic::{catch_unwind, AssertUnwindSafe},
+    path::Path,
+    time::{Instant, SystemTime, UNIX_EPOCH},
+};
+type Emit = extern "C" fn(*const c_char, *const c_char);
+fn emit(cb: Emit, cmd: &str, label: &str) {
+    if clean(cmd) && (label.is_empty() || clean(label)) {
+        if let (Ok(c), Ok(l)) = (CString::new(cmd), CString::new(label)) {
+            cb(c.as_ptr(), l.as_ptr())
+        }
+    }
+}
+fn now() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs()
+}
+struct Engine {
+    cfg: Settings,
+    recent: VecDeque<Entry>,
+    session: String,
+    cwd: String,
+    branch: String,
+    pending: Option<(Instant, Entry)>,
+    events: VecDeque<String>,
+    pipeline: String,
+    last: String,
+    triggers: Vec<&'static str>,
+    warned: bool,
+    private: bool,
+}
+impl Engine {
+    fn new(private: bool) -> Self {
+        let mut cfg = Settings::load();
+        if private {
+            cfg.history = false
+        }
+        let mut recent = VecDeque::new();
+        if cfg.history {
+            match history::query("", cfg.retention.min(2048)) {
+                Ok(rows) => recent.extend(rows.into_iter().filter(|r| allowed(&cfg, &r.command))),
+                Err(e) => cfg.warnings.push(format!("history unavailable: {e}")),
+            }
+        }
+        for warning in &cfg.warnings {
+            eprintln!("baash: {warning:?}")
+        }
+        let mut e = Self {
+            cfg,
+            recent,
+            session: format!("{}-{}", now(), std::process::id()),
+            cwd: String::new(),
+            branch: String::new(),
+            pending: None,
+            events: VecDeque::new(),
+            pipeline: String::new(),
+            last: String::new(),
+            triggers: vec!["shell.start", "prompt"],
+            warned: false,
+            private,
+        };
+        e.event("shell.start".into());
+        e
+    }
+    fn event(&mut self, s: String) {
+        if self.events.len() == 64 {
+            self.events.pop_back();
+        }
+        self.events.push_front(s)
+    }
+    fn prompt(&mut self, cwd: &str) {
+        if cwd != self.cwd {
+            if !self.cwd.is_empty() {
+                self.triggers.push("directory.change");
+                self.event("directory.change".into())
+            }
+            self.cwd = cwd.to_owned();
+            self.branch.clear();
+        }
+        self.event("prompt".into());
+    }
+    fn begin(&mut self, s: &str, record: bool) {
+        self.triggers = vec!["command.start", "prompt"];
+        self.event("command.start".into());
+        let keep = record && !self.private && allowed(&self.cfg, s);
+        if self.cfg.history && keep {
+            self.branch = project::branch(Path::new(&self.cwd))
+        }
+        self.pending = Some((
+            Instant::now(),
+            Entry {
+                command: if keep { s.into() } else { String::new() },
+                cwd: self.cwd.clone(),
+                branch: self.branch.clone(),
+                session: self.session.clone(),
+                time: now(),
+                status: 0,
+                elapsed: 0,
+                pipeline: String::new(),
+            },
+        ));
+    }
+    fn finish(&mut self, status: i32, pipeline: &str, record: bool) {
+        let Some((started, mut r)) = self.pending.take() else {
+            return;
+        };
+        r.elapsed = started.elapsed().as_millis() as u64;
+        r.status = status;
+        r.pipeline = pipeline.into();
+        self.pipeline = format!("Stages [{}]   exit {}   {}ms", pipeline, status, r.elapsed);
+        self.triggers.push("command.finish");
+        self.triggers.push(if status == 0 {
+            "command.success"
+        } else {
+            "command.failure"
+        });
+        if pipeline.contains('|') {
+            self.triggers.push("pipeline.finish");
+            self.event(format!("pipeline.finish  {pipeline}"))
+        }
+        self.event(format!("command.finish  exit {status}  {}ms", r.elapsed));
+        self.last.clear();
+        if r.command.is_empty() || !record {
+            return;
+        }
+        self.last = r.command.clone();
+        if self.cfg.history {
+            if let Err(e) = history::store(&r, self.cfg.retention) {
+                if !self.warned {
+                    eprintln!("baash: history write skipped ({:?})", e.to_string());
+                    self.warned = true
+                }
+            }
+        }
+        self.recent.push_front(r);
+        self.recent.truncate(self.cfg.retention.min(2048));
+    }
+    // Scan only the resident window. Ties resolve to the most recent entry.
+    fn best(&self, prefix: &str) -> Option<&str> {
+        let mut best = None;
+        let mut high = 0;
+        for (i, r) in self.recent.iter().enumerate() {
+            if r.status != 0 || r.command.len() <= prefix.len() || !r.command.starts_with(prefix) {
+                continue;
+            }
+            let follows = !self.last.is_empty()
+                && self
+                    .recent
+                    .get(i + 1)
+                    .is_some_and(|p| p.session == r.session && p.command == self.last);
+            let local = r.cwd == self.cwd;
+            let score = 1
+                + (local as usize) * 4
+                + (follows as usize) * 8
+                + (!self.branch.is_empty() && self.branch == r.branch) as usize;
+            if score > high {
+                best = Some(r.command.as_str());
+                high = score
+            }
+        }
+        best
+    }
+    fn choices(&self, kind: i32) -> Choices {
+        match kind {
+            1 | 7 => {
+                let mut seen = HashSet::new();
+                self.recent
+                    .iter()
+                    .filter(|r| kind == 1 || r.cwd == self.cwd)
+                    .filter(|r| seen.insert(&r.command))
+                    .map(|r| (r.command.clone(), r.label()))
+                    .collect()
+            }
+            2 | 3 => project::commands(Path::new(&self.cwd), &self.cfg, kind == 3, &self.triggers),
+            4 => vec![(
+                if self.pipeline.is_empty() {
+                    "No completed command".into()
+                } else {
+                    self.pipeline.clone()
+                },
+                String::new(),
+            )],
+            5 => self
+                .events
+                .iter()
+                .cloned()
+                .map(|s| (s, String::new()))
+                .collect(),
+            6 => {
+                let mut freq = std::collections::HashMap::<&str, (usize, usize)>::new();
+                for (i, r) in self.recent.iter().enumerate() {
+                    if r.status != 0
+                        || self.last.is_empty()
+                        || !self
+                            .recent
+                            .get(i + 1)
+                            .is_some_and(|p| p.session == r.session && p.command == self.last)
+                    {
+                        continue;
+                    }
+                    let stat = freq.entry(&r.command).or_insert((0, i));
+                    stat.0 += 1;
+                }
+                let mut pairs: Vec<_> = freq.into_iter().collect();
+                pairs.sort_by_key(|(_, (n, i))| (std::cmp::Reverse(*n), *i));
+                pairs
+                    .into_iter()
+                    .take(50)
+                    .map(|(cmd, (n, _))| (cmd.to_string(), format!("followed {n}x")))
+                    .collect()
+            }
+            _ => KEYS
+                .lines()
+                .map(|s| (s.to_string(), String::new()))
+                .collect(),
+        }
+    }
+}
+const KEYS: &str = "Ctrl-R       Search recent history
+Ctrl-X p     Project commands
+Ctrl-X d     History in this directory
+Ctrl-X n     Snippets
+Ctrl-X a     Likely next commands
+Ctrl-X i     Last pipeline status
+Ctrl-X v     Session events
+Ctrl-X ?     Keyboard help
+Ctrl-X r     Bash reverse search
+Ctrl-X b/f   Previous or next argument
+Ctrl-X t     Transpose arguments
+Right        Accept suggestion
+Alt-F        Accept next word
+Tab          Complete or move
+Enter        Insert selection
+Esc          Close menu
+Ctrl-_       Undo insertion";
+thread_local! {static CORE:RefCell<Option<Engine>>=const{RefCell::new(None)};}
+fn run<T: Default>(f: impl FnOnce(&mut Engine) -> T) -> T {
+    catch_unwind(AssertUnwindSafe(|| {
+        CORE.with(|c| c.borrow_mut().as_mut().map(f).unwrap_or_default())
+    }))
+    .unwrap_or_default()
+}
+// All input strings are NUL-terminated and borrowed only for the duration
+// of one call. C copies each result synchronously before returning.
+unsafe fn string<'a>(s: *const c_char) -> &'a str {
+    if s.is_null() {
+        ""
+    } else {
+        CStr::from_ptr(s).to_str().unwrap_or("")
+    }
+}
+#[no_mangle]
+pub unsafe extern "C" fn engine_prompt(cwd: *const c_char, private: i32) -> i32 {
+    catch_unwind(|| {
+        CORE.with(|c| {
+            let mut borrow = c.borrow_mut();
+            let e = borrow.get_or_insert_with(|| Engine::new(private != 0));
+            e.prompt(string(cwd));
+            e.cfg.highlight as i32 | (e.cfg.suggestions as i32) << 1 | (e.cfg.menus as i32) << 2
+        })
+    })
+    .unwrap_or_default()
+}
+#[no_mangle]
+pub unsafe extern "C" fn engine_begin(s: *const c_char, record: i32) {
+    run(|e| e.begin(string(s), record != 0))
+}
+#[no_mangle]
+pub unsafe extern "C" fn engine_finish(status: i32, pipeline: *const c_char, record: i32) {
+    run(|e| e.finish(status, string(pipeline), record != 0))
+}
+#[no_mangle]
+pub unsafe extern "C" fn engine_allowed(s: *const c_char) -> i32 {
+    run(|e| (!e.private && allowed(&e.cfg, string(s))) as i32)
+}
+#[no_mangle]
+pub unsafe extern "C" fn engine_hint(prefix: *const c_char, cb: Emit) {
+    run(|e| {
+        let p = string(prefix);
+        if !p.is_empty() {
+            if let Some(s) = e.best(p) {
+                emit(cb, s, "")
+            }
+        }
+    })
+}
+#[no_mangle]
+pub extern "C" fn engine_forget() {
+    run(|e| {
+        e.recent.clear();
+        e.last.clear();
+        if let Some((_, r)) = &mut e.pending {
+            r.command.clear()
+        }
+    })
+}
+#[no_mangle]
+pub extern "C" fn engine_choices(kind: i32, cb: Emit) {
+    run(|e| {
+        for (cmd, label) in e.choices(kind) {
+            emit(cb, &cmd, &label)
+        }
+    })
+}
+#[no_mangle]
+pub unsafe extern "C" fn engine_cli(flag: *const c_char, arg: *const c_char) -> i32 {
+    catch_unwind(|| cli(string(flag), (!arg.is_null()).then(|| string(arg)))).unwrap_or(1)
+}
+fn cli(flag: &str, arg: Option<&str>) -> i32 {
+    if !matches!(
+        flag,
+        "--keys" | "--doctor" | "--plugins" | "--project" | "--init" | "--search"
+    ) {
+        return -1;
+    }
+    if flag != "--search" && arg.is_some() {
+        eprintln!("baash: unexpected argument");
+        return 2;
+    }
+    if flag == "--keys" {
+        println!("{KEYS}");
+        return 0;
+    }
+    if flag == "--init" {
+        return match settings::init() {
+            Ok(()) => 0,
+            Err(e) => {
+                eprintln!("baash: setup failed ({e})");
+                1
+            }
+        };
+    }
+    let cfg = Settings::load();
+    for w in &cfg.warnings {
+        eprintln!("baash: {w:?}")
+    }
+    match flag {
+        "--doctor" | "--plugins" => {
+            if flag == "--doctor" {
+                println!("BAASH {}   Linux {}\nConfig  {:?}\nData    {:?}\nSQLite history  {}   retention {}\nHighlight  {}   Suggestions  {}   Menus  {}",
+                    env!("CARGO_PKG_VERSION"),std::env::consts::ARCH,settings::directory().join("config.toml"),settings::data(),
+                    if cfg.history{"on"}else{"off"},cfg.retention,cfg.highlight,cfg.suggestions,cfg.menus);
+                if cfg.history {
+                    if let Err(e) = history::query("", 1) {
+                        eprintln!("History error: {:?}", e.to_string());
+                        return 1;
+                    }
+                }
+                println!("Use --keys for shortcuts, --private for a session without history, --vanilla for standard editing.");
+            }
+            println!("Plugins  {} (API 1)", cfg.plugins.len());
+            for (name, p) in cfg.plugins {
+                println!(
+                    "{name:?}  {} commands  {} snippets",
+                    p.commands.len(),
+                    p.snippets.len()
+                )
+            }
+        }
+        "--project" => {
+            let Ok(cwd) = std::env::current_dir() else {
+                return 1;
+            };
+            let branch = project::branch(&cwd);
+            if clean(&branch) {
+                println!("Branch  {branch}")
+            }
+            let commands = project::commands(&cwd, &cfg, false, &["shell.start", "prompt"]);
+            if commands.is_empty() {
+                println!("No project commands found.")
+            }
+            for (s, l) in commands {
+                if clean(&s) && clean(&l) {
+                    println!("{l:16} {s}")
+                }
+            }
+        }
+        "--search" => {
+            if !cfg.history {
+                eprintln!("SQLite history is off. Use --init to opt in.");
+                return 1;
+            }
+            match history::query(arg.unwrap_or_default(), 100) {
+                Ok(rows) => {
+                    for r in rows {
+                        if allowed(&cfg, &r.command) && clean(&r.cwd) && clean(&r.label()) {
+                            println!("{}  {}  {}  {}", r.time, r.label(), r.cwd, r.command)
+                        }
+                    }
+                }
+                Err(e) => {
+                    eprintln!("History error: {:?}", e.to_string());
+                    return 1;
+                }
+            }
+        }
+        _ => unreachable!(),
+    }
+    if cfg.warnings.is_empty() {
+        0
+    } else {
+        1
+    }
+}

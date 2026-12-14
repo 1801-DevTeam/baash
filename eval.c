@@ -19,6 +19,7 @@
 */
 
 #include "config.h"
+#include "baash.h"
 
 #if defined (HAVE_UNISTD_H)
 #  ifdef _MINIX
@@ -144,6 +145,8 @@ reader_loop (void)
       (void) alloca (0);
 #endif
 
+      if (interactive && our_indirection_level == 1)
+        baash_reset ();
       if (read_command () == 0)
 	{
 	  if (interactive_shell == 0 && read_but_dont_execute)
@@ -180,7 +183,11 @@ reader_loop (void)
 	      executing = 1;
 	      stdin_redir = 0;
 
+              if (interactive && our_indirection_level == 1)
+                baash_begin ();
 	      execute_command (current_command);
+              if (interactive && our_indirection_level == 1)
+                baash_finish (last_command_exit_value);
 
 	    exec_done:
 	      QUIT;

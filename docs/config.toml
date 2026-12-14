@@ -1,0 +1,12 @@
+# Created only on explicit request with baash --init.
+history = true
+retention = 50000
+highlight = true
+suggestions = true
+menus = true
+# Case-insensitive substrings omitted from BAASH recall.
+exclude = ["my-private-command"]
+
+[[snippets]]
+label = "List recently changed files"
+command = "find . -type f -mtime -1 -print"

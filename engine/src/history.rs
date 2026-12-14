@@ -1,0 +1,163 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+use crate::settings::{data, Settings};
+use rusqlite::{params, Connection, OpenFlags};
+use std::{
+    fs::{self, OpenOptions},
+    io,
+    os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt},
+    time::Duration,
+};
+
+type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
+pub struct Entry {
+    pub command: String,
+    pub cwd: String,
+    pub branch: String,
+    pub status: i32,
+    pub elapsed: u64,
+    pub time: u64,
+    pub session: String,
+    pub pipeline: String,
+}
+impl Entry {
+    pub fn label(&self) -> String {
+        let dir = self.cwd.rsplit('/').next().unwrap_or("");
+        let state = if self.status == 0 {
+            "ok".to_string()
+        } else {
+            format!("exit {}", self.status)
+        };
+        format!("{state} {}ms {dir} {}", self.elapsed, self.branch)
+            .trim_end()
+            .to_owned()
+    }
+}
+pub fn clean(s: &str) -> bool {
+    !s.is_empty() && s.len() <= 4096 && !s.chars().any(|c| {
+        c.is_control()
+            || matches!(c,'\u{2028}'..='\u{202e}'|'\u{2066}'..='\u{2069}'|'\u{200b}'..='\u{200f}')
+    })
+}
+pub fn allowed(cfg: &Settings, s: &str) -> bool {
+    if !clean(s) || s.starts_with(' ') {
+        return false;
+    }
+    let lower = s.to_ascii_lowercase();
+    ![
+        "password",
+        "passwd",
+        "token",
+        "secret",
+        "api_key",
+        "api-key",
+        "authorization:",
+        "private key",
+        "--pass ",
+        "--password",
+        "apikey",
+        "bearer ",
+    ]
+    .iter()
+    .any(|v| lower.contains(v))
+        && !cfg
+            .exclude
+            .iter()
+            .any(|v| lower.contains(&v.to_ascii_lowercase()))
+}
+fn open(write: bool) -> Result<Connection> {
+    let dir = data();
+    if write {
+        fs::DirBuilder::new()
+            .mode(0o700)
+            .recursive(true)
+            .create(&dir)?
+    }
+    let meta = dir.symlink_metadata()?;
+    if !meta.is_dir() || meta.mode() & 0o077 != 0 || meta.uid() != unsafe { libc::geteuid() } {
+        return Err(io::Error::other("expected an owner-only BAASH data directory").into());
+    }
+    let path = dir.join("history.sqlite3");
+    if write {
+        match OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .mode(0o600)
+            .open(&path)
+        {
+            Err(e) if e.kind() != io::ErrorKind::AlreadyExists => return Err(e.into()),
+            _ => (),
+        }
+    }
+    let meta = path.symlink_metadata()?;
+    if !meta.is_file()
+        || meta.mode() & 0o077 != 0
+        || meta.nlink() != 1
+        || meta.uid() != unsafe { libc::geteuid() }
+    {
+        return Err(io::Error::other("expected a private, regular history file").into());
+    }
+    let flags = if write {
+        OpenFlags::SQLITE_OPEN_READ_WRITE
+    } else {
+        OpenFlags::SQLITE_OPEN_READ_ONLY
+    };
+    let conn = Connection::open_with_flags(path, flags | OpenFlags::SQLITE_OPEN_NOFOLLOW)?;
+    conn.busy_timeout(Duration::from_millis(3))?;
+    conn.execute_batch("PRAGMA trusted_schema=OFF;")?;
+    if !write {
+        conn.execute_batch("PRAGMA mmap_size=16777216;")?;
+    }
+    Ok(conn)
+}
+pub fn store(row: &Entry, limit: usize) -> Result<()> {
+    let mut conn = open(true)?;
+    let tx = conn.transaction()?;
+    tx.execute_batch(
+        "CREATE TABLE IF NOT EXISTS commands(
+        id INTEGER PRIMARY KEY, command TEXT NOT NULL, cwd TEXT NOT NULL, branch TEXT NOT NULL,
+        status INTEGER NOT NULL, elapsed_ms INTEGER NOT NULL, started INTEGER NOT NULL,
+        session TEXT NOT NULL, pipeline TEXT NOT NULL);",
+    )?;
+    tx.execute("INSERT INTO commands(command,cwd,branch,status,elapsed_ms,started,session,pipeline) VALUES (?,?,?,?,?,?,?,?)",
+        params![row.command,row.cwd,row.branch,row.status,row.elapsed,row.time,row.session,row.pipeline])?;
+    tx.execute(
+        "DELETE FROM commands WHERE id <= last_insert_rowid() - ?",
+        [limit],
+    )?;
+    tx.commit()?;
+    Ok(())
+}
+pub fn query(filter: &str, limit: usize) -> Result<Vec<Entry>> {
+    if !data().join("history.sqlite3").try_exists()? {
+        return Ok(vec![]);
+    }
+    let db = open(false)?;
+    let mut stmt = db.prepare(
+        "SELECT command,cwd,branch,status,elapsed_ms,started,session,pipeline FROM commands
+        WHERE (?1='' OR instr(command,?1)>0) ORDER BY id DESC LIMIT ?2",
+    )?;
+    let rows = stmt.query_map(params![filter, limit], |r| {
+        Ok(Entry {
+            command: r.get(0)?,
+            cwd: r.get(1)?,
+            branch: r.get(2)?,
+            status: r.get(3)?,
+            elapsed: r.get(4)?,
+            time: r.get(5)?,
+            session: r.get(6)?,
+            pipeline: r.get(7)?,
+        })
+    })?;
+    let mut out = vec![];
+    let mut bytes = 0;
+    for row in rows {
+        let r = row?;
+        bytes +=
+            r.command.len() + r.cwd.len() + r.branch.len() + r.pipeline.len() + r.session.len();
+        if bytes > 2 * 1024 * 1024 {
+            break;
+        }
+        out.push(r)
+    }
+    Ok(out)
+}

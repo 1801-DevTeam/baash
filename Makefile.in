@@ -630,9 +630,13 @@ LOADABLES_DIR = ${top_builddir}/examples/loadables
 .made: $(Program) bashbug $(SUPPORT_DIR)/man2html$(EXEEXT)
 	@echo "$(Program) last made for a $(Machine) running $(OS)" >.made
 
-$(Program): $(OBJECTS) $(BUILTINS_DEP) $(LIBDEP) .build
+ENGINE = rust/release/libbaash_engine.a
+$(ENGINE): $(srcdir)/engine/Cargo.toml $(srcdir)/engine/Cargo.lock $(wildcard $(srcdir)/engine/src/*.rs) $(srcdir)/docs/config.toml
+	cargo build --locked --release --manifest-path "$(srcdir)/engine/Cargo.toml" --target-dir "$(BUILD_DIR)/rust"
+
+$(Program): $(ENGINE) $(OBJECTS) $(BUILTINS_DEP) $(LIBDEP) .build
 	$(RM) $@
-	$(CC) $(BUILTINS_LDFLAGS) $(LIBRARY_LDFLAGS) $(LDFLAGS) -o $(Program) $(OBJECTS) $(LIBS)
+	$(CC) $(BUILTINS_LDFLAGS) $(LIBRARY_LDFLAGS) $(LDFLAGS) -o $(Program) $(OBJECTS) $(ENGINE) $(LIBS) -lpthread -ldl -lm
 	ls -l $(Program)
 	-$(SIZE) $(Program)
 
@@ -1094,9 +1098,10 @@ hashtest:	hashlib.c
 # to be changed
 array.o: $(srcdir)/config-top.h
 array2.o: $(srcdir)/config-top.h
-baash.o: baash.c baash.h config.h shell.h parser.h bashhist.h interactive/lexer.h
+baash.o: interactive/session.h baash.c baash.h config.h shell.h parser.h bashhist.h interactive/lexer.h
 baash.o: $(RL_LIBSRC)/readline.h $(RL_LIBSRC)/history.h
-shell.o bashline.o version.o buildversion.o: baash.h
+shell.o bashline.o version.o buildversion.o eval.o bashhist.o variables.o: baash.h
+baash.o shell.o bashhist.o: interactive/core.h
 bashhist.o: $(srcdir)/config-top.h
 shell.o: $(srcdir)/config-top.h
 input.o: $(srcdir)/config-top.h

@@ -1,0 +1,54 @@
+#!/usr/bin/env python3
+"""Measure a cold process, a worst-position match, and idle resident memory."""
+# SPDX-License-Identifier: GPL-3.0-or-later
+import json
+import pty
+import select
+import os
+from pathlib import Path
+import sqlite3
+import statistics
+import subprocess
+import sys
+import tempfile
+import time
+
+binary = str(Path(sys.argv[1]).resolve())
+with tempfile.TemporaryDirectory() as home:
+    data = Path(home, '.local/share/baash')
+    data.mkdir(mode=0o700, parents=True)
+    env = dict(HOME=home, PATH='/usr/bin:/bin', LC_ALL='C.UTF-8')
+    subprocess.run([binary, '--init'], env=env, check=True, stdout=subprocess.DEVNULL)
+    path = data / 'history.sqlite3'
+    path.touch(mode=0o600)
+    with sqlite3.connect(path) as db:
+        db.execute("""CREATE TABLE commands(id INTEGER PRIMARY KEY, command TEXT,
+            cwd TEXT, branch TEXT, status INTEGER, elapsed_ms INTEGER, started INTEGER,
+            session TEXT, pipeline TEXT)""")
+        db.executemany("INSERT INTO commands VALUES (NULL,?,'/tmp','main',0,4,1234,'bench','0')",
+            ((f'echo sample-{i:06}',) for i in range(100000)))
+    db.close()
+    env.update(TERM="xterm-256color", PS1="ready> ", INPUTRC="/dev/null")
+    pid, fd = pty.fork()
+    if pid == 0:
+        os.execve(binary, [binary, "--norc", "--noprofile", "-i"], env)
+    try:
+        output = b""
+        while b"ready> " not in output:
+            if not select.select([fd], [], [], 4)[0]:
+                raise TimeoutError(output)
+            output += os.read(fd, 65536)
+        rss = next(line for line in Path(f"/proc/{pid}/status").read_text().splitlines()
+                   if line.startswith("VmRSS:"))
+        resident_kib = int(rss.split()[1])
+    finally:
+        os.close(fd)
+        os.waitpid(pid, 0)
+    samples = []
+    for _ in range(32):
+        start = time.perf_counter_ns()
+        out = subprocess.check_output([binary,'--search','sample-000000'], env=env)
+        samples.append((time.perf_counter_ns()-start)/1e6)
+        assert out.count(b'sample-000000') == 1
+    print(json.dumps(dict(count=100000, runs=30, resident_kib=resident_kib, median_ms=statistics.median(samples[2:]),
+                          p95_ms=sorted(samples[2:])[28])))

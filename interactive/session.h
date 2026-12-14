@@ -1,0 +1,191 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+   Included by baash.c. Keep command capture separate from prompt hooks. */
+static char pending[MAX_LINE + 1];
+static int primary, capturing, running;
+static int stages[64], nstages;
+
+/* Bash may restore an empty PIPESTATUS around PROMPT_COMMAND. Snapshot
+   the integers as Bash produces them, before hooks can replace the array.
+   This path can also run during signal handling. Never allocate here. */
+void
+baash_pipeline (const int *ps, int n)
+{
+  int i;
+  if (!running)
+    return;
+  for (i = 0; i < n && i < 64; i++)
+    stages[i] = ps[i];
+  nstages = i;
+}
+
+void
+baash_reset (void)
+{
+  pending[0] = 0;
+  capturing = running = primary = 0;
+}
+
+void
+baash_capture (const char *line)
+{
+  if (!capturing && line)
+    return;
+  if (!line || *pending || strlen (line) > MAX_LINE)
+    pending[0] = 0;
+  else
+    strcpy (pending, line);
+  capturing = 0;
+}
+
+static int
+record_allowed (void)
+{
+#if defined (HISTORY)
+  const char *path = get_string_value ("HISTFILE");
+  return remember_on_history && !baash_private && !is_off ("BAASH_HISTORY") &&
+    path && *path && strcmp (path, "/dev/null");
+#else
+  return 0;
+#endif
+}
+
+void
+baash_begin (void)
+{
+  if (!primary || baash_vanilla)
+    return;
+  nstages = 0;
+  running = 1;
+  engine_begin (pending, record_allowed ());
+  pending[0] = 0;
+}
+
+void
+baash_finish (int status)
+{
+  char codes[512];
+  if (!running)
+    return;
+  running = 0;
+  codes[0] = 0;
+  {
+    int i, n = 0;
+    if (nstages == 0)
+      snprintf (codes, sizeof codes, "%d", status);
+    for (i = 0; i < nstages && n < 490; i++)
+      n += snprintf (codes + n, sizeof codes - n, "%s%d", i ? " | " : "", stages[i]);
+  }
+  engine_finish (status, codes, record_allowed ());
+}
+
+static void
+copy_hint (const char *s, const char *label)
+{
+  if (strlen (s) <= MAX_LINE)
+    strcpy (candidate, s);
+}
+
+#define CHOICES 4096
+static char **items, **labels;
+static int count_items;
+
+/* The Rust side deduplicates structured records. Also coalesce Bash's
+   original history by text, without sorting away its recency ordering. */
+static int slots[CHOICES * 2];
+static void
+append_choice (const char *s, const char *label)
+{
+  unsigned hash = 5381;
+  const unsigned char *p;
+  if (count_items >= CHOICES || strlen (s) > MAX_LINE ||
+      rl_baash_width (s, strlen (s)) < 1)
+    return;
+  for (p = (const unsigned char *)s; *p; p++)
+    hash = 33 * hash + *p;
+  hash %= CHOICES * 2;
+  while (slots[hash])
+    {
+      if (!strcmp (items[slots[hash]], s))
+        return;
+      hash = (hash + 1) % (CHOICES * 2);
+    }
+  slots[hash] = ++count_items;
+  items[count_items] = savestring (s);
+  labels[count_items] = savestring (rl_baash_width (label, strlen (label)) >= 0 ? label : "");
+}
+
+static int
+picker (int kind, int count, int key)
+{
+  static const char *titles[] = { "Keys", "History", "Project", "Snippets", "Pipeline", "Events", "Next", "Directory" };
+  int i, ok;
+  if (!rl_baash_menu_enabled || rl_get_keymap () != emacs_standard_keymap ||
+      rl_display_prompt != rl_prompt || rl_mark_active_p () || rl_explicit_arg)
+    goto fallback;
+  if ((kind == 6 || kind == 7) && !record_allowed ())
+    return rl_ding ();
+  if (kind == 1 && (!remember_on_history || baash_private))
+    goto fallback;
+  items = (char **)xmalloc ((CHOICES + 2) * sizeof (char *));
+  labels = (char **)xmalloc ((CHOICES + 2) * sizeof (char *));
+  count_items = 0;
+  memset (slots, 0, sizeof slots);
+  items[0] = savestring ("");
+  labels[0] = savestring ("");
+  if (kind != 1 || record_allowed ())
+    engine_choices (kind, append_choice);
+#if defined (HISTORY)
+  if (kind == 1)
+    {
+      HIST_ENTRY **hist = history_list ();
+      for (i = history_length - 1; hist && i >= 0 && count_items < CHOICES &&
+           history_length - i <= CHOICES; i--)
+        if (hist[i]->line && engine_allowed (hist[i]->line))
+          append_choice (hist[i]->line, "");
+    }
+#endif
+  ok = kind == 0 || kind == 4 || kind == 5;
+  if (!count_items)
+    {
+      append_choice ((kind == 1 || kind == 7) ? "No recent history" : kind == 6 ? "No previous sequence" : "No project commands found", "");
+      ok = 1;
+    }
+  items[count_items+1] = labels[count_items+1] = 0;
+  if (rl_baash_pick (titles[kind], items, labels, count_items, ok))
+    return 0;
+  strvec_dispose (items);
+  strvec_dispose (labels);
+fallback:
+  return kind == 1 ? rl_reverse_search_history (count, key) : rl_ding ();
+}
+
+#define PICK(name, n) static int name (int c, int k) { return picker (n, c, k); }
+PICK (show_keys, 0)
+PICK (recall, 1)
+PICK (project, 2)
+PICK (snippet, 3)
+PICK (pipeline, 4)
+PICK (events, 5)
+PICK (predict, 6)
+PICK (local_history, 7)
+
+static void
+bind_tools (Keymap map)
+{
+  int type;
+  if (rl_function_of_keyseq ("\022", map, &type) == rl_reverse_search_history && type == ISFUNC)
+    rl_bind_keyseq_in_map ("\022", recall, map);
+#define BIND(key, fn) rl_bind_key_if_unbound_in_map (key, fn, emacs_ctlx_keymap)
+  BIND ('?', show_keys);
+  BIND ('p', project);
+  BIND ('n', snippet);
+  BIND ('i', pipeline);
+  BIND ('v', events);
+  BIND ('a', predict);
+  BIND ('d', local_history);
+  BIND ('r', rl_reverse_search_history);
+  BIND ('t', rl_named_function ("shell-transpose-words"));
+  BIND ('b', rl_named_function ("shell-backward-word"));
+  BIND ('f', rl_named_function ("shell-forward-word"));
+#undef BIND
+}

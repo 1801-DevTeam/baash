@@ -19,6 +19,8 @@
 */
 
 #include "config.h"
+#include "baash.h"
+#include "interactive/core.h"
 
 #if defined (HISTORY)
 
@@ -351,6 +353,8 @@ load_history (void)
 void
 bash_clear_history (void)
 {
+  if (interactive && !baash_vanilla)
+    engine_forget ();
   clear_history ();
   history_lines_this_session = 0;
   /* XXX - reset history_lines_read_from_file? */
@@ -365,6 +369,8 @@ bash_delete_histent (int i)
   discard = remove_history (i);
   if (discard)
     {
+      if (interactive && !baash_vanilla)
+        engine_forget ();
       free_history_entry (discard);
       history_lines_this_session--;
     }
@@ -383,6 +389,8 @@ bash_delete_history_range (int first, int last)
   for (i = 0; discard_list[i]; i++)
     free_history_entry (discard_list[i]);
   free (discard_list);
+  if (interactive && !baash_vanilla)
+    engine_forget ();
   history_lines_this_session -= i;
 
   return 1;
@@ -761,6 +769,8 @@ maybe_add_history (char *line)
 {
   int is_comment;
 
+  if (interactive && current_command_line_count > 1)
+    baash_capture (0);
   hist_last_line_added = 0;
   is_comment = shell_comment (line);
 
@@ -780,6 +790,8 @@ maybe_add_history (char *line)
      or not we should save the first line and remember it. */
   current_command_line_comment = is_comment ? current_command_line_count : -2;
   current_command_first_line_saved = check_add_history (line, 0);
+  if (interactive && current_command_first_line_saved && hist_last_line_added)
+    baash_capture (line);
 }
 
 /* Just check LINE against HISTCONTROL and HISTIGNORE and add it to the

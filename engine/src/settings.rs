@@ -1,0 +1,157 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+use serde::Deserialize;
+use std::{
+    env,
+    fs::{self, OpenOptions},
+    io::{self, Read, Write},
+    os::unix::fs::{DirBuilderExt, OpenOptionsExt},
+    path::{Path, PathBuf},
+};
+
+pub fn location(kind: &str, fallback: &str) -> PathBuf {
+    env::var_os(kind)
+        .map(PathBuf::from)
+        .filter(|p| p.is_absolute())
+        .or_else(|| {
+            env::var_os("HOME")
+                .map(PathBuf::from)
+                .filter(|p| p.is_absolute())
+                .map(|p| p.join(fallback))
+        })
+        .unwrap_or_else(|| PathBuf::from("/dev/null"))
+        .join("baash")
+}
+pub fn directory() -> PathBuf {
+    location("XDG_CONFIG_HOME", ".config")
+}
+pub fn data() -> PathBuf {
+    location("XDG_DATA_HOME", ".local/share")
+}
+pub fn read(path: &Path) -> io::Result<String> {
+    let file = OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+        .open(path)?;
+    if !file.metadata()?.is_file() {
+        return Err(io::Error::other("expected regular file"));
+    }
+    let mut text = String::new();
+    file.take(262145).read_to_string(&mut text)?;
+    if text.len() > 262144 {
+        return Err(io::Error::other("file over 256 KiB"));
+    }
+    Ok(text)
+}
+pub fn init() -> io::Result<()> {
+    let dir = directory();
+    fs::DirBuilder::new()
+        .recursive(true)
+        .mode(0o700)
+        .create(&dir)?;
+    let path = dir.join("config.toml");
+    let mut file = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .open(&path)?;
+    file.write_all(include_bytes!("../../docs/config.toml"))?;
+    println!(
+        "Created {:?}. SQLite history is enabled for new sessions.",
+        path
+    );
+    Ok(())
+}
+#[derive(Deserialize, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Item {
+    pub label: String,
+    pub command: String,
+    pub marker: Option<String>,
+    pub on: Option<String>,
+}
+#[derive(Deserialize, Debug, Default)]
+#[serde(deny_unknown_fields)]
+pub struct Plugin {
+    pub api: u32,
+    #[serde(default)]
+    pub commands: Vec<Item>,
+    #[serde(default)]
+    pub snippets: Vec<Item>,
+}
+#[derive(Deserialize, Debug)]
+#[serde(deny_unknown_fields, default)]
+pub struct Settings {
+    pub history: bool,
+    pub retention: usize,
+    pub suggestions: bool,
+    pub highlight: bool,
+    pub menus: bool,
+    pub snippets: Vec<Item>,
+    pub exclude: Vec<String>,
+    #[serde(skip)]
+    pub plugins: Vec<(String, Plugin)>,
+    #[serde(skip)]
+    pub warnings: Vec<String>,
+}
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            history: false,
+            retention: 50000,
+            suggestions: true,
+            highlight: true,
+            menus: true,
+            snippets: vec![],
+            exclude: vec![],
+            plugins: vec![],
+            warnings: vec![],
+        }
+    }
+}
+fn parse<T: serde::de::DeserializeOwned>(p: &Path) -> io::Result<T> {
+    toml::from_str(&read(p)?).map_err(|e| {
+        io::Error::other(format!(
+            "invalid TOML near byte {}",
+            e.span().map_or(0, |s| s.start)
+        ))
+    })
+}
+impl Settings {
+    pub fn load() -> Self {
+        let dir = directory();
+        let mut cfg: Self = match parse(&dir.join("config.toml")) {
+            Ok(v) => v,
+            Err(e) if e.kind() == io::ErrorKind::NotFound => Self::default(),
+            Err(e) => Self {
+                warnings: vec![format!("config.toml: {e}")],
+                ..Self::default()
+            },
+        };
+        cfg.retention = cfg.retention.clamp(1, 1000000);
+        if env::var("BAASH_HISTORY").as_deref() == Ok("0") {
+            cfg.history = false
+        }
+        if let Ok(files) = fs::read_dir(dir.join("plugins")) {
+            let mut paths: Vec<_> = files
+                .flatten()
+                .map(|f| f.path())
+                .filter(|p| p.extension().is_some_and(|s| s == "toml"))
+                .take(32)
+                .collect();
+            paths.sort();
+            for p in paths {
+                let name = p
+                    .file_stem()
+                    .unwrap_or_default()
+                    .to_string_lossy()
+                    .to_string();
+                match parse::<Plugin>(&p) {
+                    Ok(v) if v.api == 1 => cfg.plugins.push((name, v)),
+                    Ok(_) => cfg.warnings.push(format!("{name}: expected api = 1")),
+                    Err(e) => cfg.warnings.push(format!("{name}: {e}")),
+                }
+            }
+        }
+        cfg
+    }
+}

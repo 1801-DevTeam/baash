@@ -1,0 +1,248 @@
+#!/usr/bin/env python3
+"""Exercise the native shell and engine across real, isolated PTYs."""
+# SPDX-License-Identifier: GPL-3.0-or-later
+import os
+from pathlib import Path
+import sqlite3
+import subprocess
+import tempfile
+import unittest
+from test import SHELL, HINT, PROMPT, session
+
+X = b'\x18'
+CANCEL = b'\x07'
+
+
+class Engine(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.base = self.root / 'baash'
+        self.db = self.base / 'history.sqlite3'
+        self.cfg = self.base / 'config.toml'
+        self.opts = dict(XDG_CONFIG_HOME=temp.name, XDG_DATA_HOME=temp.name)
+
+    def cli(self, *args, ok=True, cwd=None):
+        proc = subprocess.run([SHELL, *args], cwd=cwd or self.root,
+                              env=dict(HOME=str(self.root), **self.opts),
+                              capture_output=True, timeout=3)
+        self.assertEqual(proc.returncode == 0, ok, proc)
+        return proc.stdout + proc.stderr
+
+    def init(self):
+        self.cli('--init')
+
+    def rows(self):
+        self.assertTrue(self.db.is_file())
+        conn = sqlite3.connect(self.db)
+        try:
+            return conn.execute('select command,status,pipeline,branch,elapsed_ms,session,cwd from commands order by id').fetchall()
+        finally:
+            conn.close()
+
+    def test_setup(self):
+        self.assertIn(b'SQLite history  off', self.cli('--doctor'))
+        with session(**self.opts) as t:
+            t.submit(b'echo hello')
+        self.assertFalse(self.base.exists())
+        self.init()
+        self.assertIn(b'SQLite history  on', self.cli('--doctor'))
+        self.cfg.write_text('history = false\n')
+        self.cli('--init', ok=False)
+        self.assertEqual(self.cfg.read_text(), 'history = false\n')
+        self.assertIn(b'Ctrl-X', self.cli('--keys'))
+
+    def test_private(self):
+        self.init()
+        with session('--private', **self.opts) as t:
+            self.assertNotIn(HINT, t.send(b'echo f'))
+            t.submit()
+            self.assertIn(b'/dev/null', t.submit(b'echo $HISTFILE'))
+            self.assertNotIn(b'echo f', t.submit(b'history'))
+        self.assertFalse(self.db.exists())
+
+    def test_capture(self):
+        self.init()
+        (self.root / '.git').mkdir()
+        (self.root / '.git/HEAD').write_text('ref: refs/heads/feature/demo\n')
+        with session(PROMPT_COMMAND='true', **self.opts) as t:
+            t.submit(b'cd ' + os.fsencode(self.root))
+            t.submit(b'false | true')
+            self.assertIn(b'Stages [1 | 0]', t.send(X+b'i'))
+            t.send(CANCEL)
+            t.submit(b'false')
+            self.assertIn(b'exit 1', t.send(X+b'i'))
+            self.assertIn(b'command.finish', t.send(CANCEL+X+b'v'))
+        data = self.rows()
+        self.assertEqual(len(data), 3)
+        self.assertEqual(data[1][:4], ('false | true', 0, '1 | 0', 'feature/demo'))
+        self.assertEqual(data[2][:2], ('false', 1))
+        self.assertEqual(data[2][-1], str(self.root))
+        self.assertEqual(data[1][-2], data[2][-2])
+        self.assertEqual(self.db.stat().st_mode & 0o777, 0o600)
+        self.assertIn(b'false | true', self.cli('--search', 'false |'))
+        with session(history=b'', **self.opts) as t:
+            self.assertIn(b'false | true', t.send(b'\x12'))
+
+    def test_filters(self):
+        self.init()
+        with session(HISTIGNORE='echo omit', **self.opts) as t:
+            for cmd in [b'echo keep', b' echo skip', b'echo omit', b'echo TOKEN=dummy',
+                        b'echo "one\ntwo"', b'cat <<END\nhi\nEND', b'echo my-private-command',
+                        b'set +o history', b'echo hidden']:
+                t.submit(cmd)
+        self.assertEqual([r[0] for r in self.rows()], ['echo keep'])
+
+    def test_retention_and_lock(self):
+        self.init()
+        self.cfg.write_text('history = true\nretention = 2\n')
+        with session(**self.opts) as t:
+            for word in [b'one', b'two', b'three']:
+                t.submit(b'echo ' + word)
+            conn = sqlite3.connect(self.db)
+            try:
+                conn.execute('BEGIN EXCLUSIVE')
+                self.assertIn(b'write skipped', t.submit(b'echo locked'))
+            finally:
+                conn.close()
+            self.assertIn(b'recovered', t.submit(b'echo recovered'))
+        self.assertEqual([r[0] for r in self.rows()], ['echo three','echo recovered'])
+
+    def test_history_insertion(self):
+        with session(**self.opts) as t:
+            self.assertIn(b'History', t.send(b'echo original\x12'))
+            self.assertNotIn(PROMPT, t.send(b'final\r'))
+            self.assertIn(b'original\r\n', t.submit(b'\x1f'))
+            self.assertIn(b'History', t.send(b'\x12'))
+            self.assertNotIn(PROMPT, t.send(b'first\r'))
+            self.assertIn(b'first\r\n', t.submit())
+
+    def test_cancel_and_custom_binding(self):
+        with session(**self.opts) as t:
+            for key in [X+b'?', X+b'p', X+b'n', X+b'i', b'\x12']:
+                t.send(b'echo untouched'+key)
+                self.assertIn(b'untouched\r\n', t.submit(CANCEL))
+        with session(inputrc=b'"\\C-r": "echo custom"\n"\\C-xp": "echo bound"\n', **self.opts) as t:
+            self.assertIn(b'custom\r\n', t.submit(b'\x12'))
+            self.assertIn(b'bound\r\n', t.submit(X+b'p'))
+
+    def test_snippet(self):
+        self.init()
+        self.cfg.write_text('''[[snippets]]
+label = "Greeting"
+command = "echo 'hi {}!'"
+''')
+        with session(**self.opts) as t:
+            self.assertIn(b'Greeting', t.send(X+b'n'))
+            self.assertNotIn(PROMPT, t.send(b'\r'))
+            self.assertIn(b'hi world!\r\n', t.submit(b'world'))
+
+    def test_project_detection(self):
+        (self.root/'.git').mkdir()
+        (self.root/'package.json').write_text('{"scripts":{"dev":"touch RAN","-bad":"oops","x;bad":"oops"}}')
+        (self.root/'pnpm-lock.yaml').touch()
+        (self.root/'artisan').touch()
+        (self.root/'composer.json').write_text('{"scripts":{"check":"noop"}}')
+        (self.root/'compose.yml').touch()
+        (self.root/'Makefile').write_text('build: deps\n\t@touch RAN\n')
+        sub = self.root/'src'
+        sub.mkdir()
+        listing = self.cli('--project', cwd=sub)
+        for choice in [b'git status', b'pnpm run dev', b'php artisan', b'make build',
+                       b'docker compose ps', b'composer run-script check', b'cd -- ./../']:
+            self.assertIn(choice, listing)
+        self.assertNotIn(b'bad', listing)
+        with session(**self.opts) as t:
+            t.submit(b'cd '+os.fsencode(self.root))
+            self.assertIn(b'Project', t.send(X+b'p'))
+            self.assertNotIn(PROMPT, t.send(b'build\r'))
+            t.send(b'\x15')
+        self.assertFalse((self.root/'RAN').exists())
+
+    def test_malformed_and_irregular_files(self):
+        self.init()
+        self.cfg.write_text('bad = [')
+        self.assertIn(b'invalid TOML', self.cli('--doctor', ok=False))
+        self.cfg.write_text('history = true\n')
+        (self.root/'data').write_text('{"scripts":{"bypass":"ignored"}}')
+        (self.root/'package.json').symlink_to('data')
+        os.mkfifo(self.root/'Makefile')
+        self.assertNotIn(b'bypass', self.cli('--project'))
+        self.db.write_text('bad')
+        self.assertIn(b'History error', self.cli('--doctor', ok=False))
+        with session(**self.opts) as t:
+            self.assertIn(b'works\r\n', t.submit(b'echo works'))
+
+    def test_plugins(self):
+        (self.base/'plugins').mkdir(parents=True)
+        example = Path(__file__).resolve().parents[1]/'docs/example-plugin.toml'
+        (self.base/'plugins/demo.toml').write_bytes(example.read_bytes())
+        self.assertIn(b'demo', self.cli('--plugins'))
+        with session(**self.opts) as t:
+            self.assertNotIn(b'type -a', t.send(X+b'n'))
+            t.submit(CANCEL+b'false')
+            self.assertIn(b'type -a', t.send(X+b'n'))
+
+    def test_prediction(self):
+        with session(**self.opts) as t:
+            for cmd in [b'echo start', b'echo expected', b'echo extra', b'echo start']:
+                t.submit(cmd)
+            self.assertIn(b'expected', t.send(X+b'a'))
+            self.assertIn(HINT+b'xpected', t.send(CANCEL+b'echo e'))
+
+    def test_directory_priority(self):
+        with session(**self.opts) as t:
+            t.submit(b'echo local')
+            t.submit(b'cd /')
+            t.submit(b'echo later')
+            t.submit(b'cd -')
+            self.assertIn(HINT+b'ocal', t.send(b'echo l'))
+
+    def test_cache_invalidation(self):
+        with session(**self.opts) as t:
+            t.submit(b'echo gone')
+            t.submit(b'history -c')
+            self.assertNotIn(HINT, t.send(b'echo g'))
+            self.assertNotIn(b'echo gone', t.send(b'\x15\x12'))
+
+    def test_local_recall(self):
+        with session(**self.opts) as t:
+            t.submit(b'echo home')
+            t.submit(b'cd /')
+            t.submit(b'echo root')
+            result = t.send(X+b'd')
+            self.assertIn(b'echo root', result)
+            self.assertNotIn(b'echo home', result)
+
+    def test_unicode_preview_and_filter(self):
+        line = 'echo '+('猫'*30)
+        with session(width=36, history=(line+'\n').encode(), **self.opts) as t:
+            self.assertIn(b'...', t.send(b'\x12'))
+            self.assertNotIn(PROMPT, t.send(b'\r'))
+            self.assertIn(('猫'*30+'\r\n').encode(), t.submit())
+
+    @unittest.skipUnless(Path('/usr/bin/zoxide').exists() and
+                         Path('/usr/share/bash-completion/bash_completion').exists(),
+                         'requires Ubuntu bash-completion and zoxide')
+    def test_ubuntu_prompt(self):
+        with session(**self.opts) as t:
+            t.submit(b'source /usr/share/bash-completion/bash_completion')
+            t.submit(b'eval "$(zoxide init bash)"')
+            t.submit(b'cd /tmp')
+            result = t.submit(b'echo BAASH')
+            self.assertNotIn(b'__zoxide_hook', result)
+            t.submit(b'false | true')
+            self.assertIn(b'1 | 0', t.send(X+b'i'))
+            result = t.send(CANCEL+b'echo /usr/\t')
+            self.assertIn(b'Matches', result)
+            self.assertNotIn(b'paths+=', result)
+
+    def test_argument_editing(self):
+        with session(**self.opts) as t:
+            self.assertIn(b'two one\r\n', t.submit(b'echo one two'+X+b't'))
+            self.assertIn(b'one pre-two\r\n', t.submit(b'echo one two'+X+b'bpre-'))
+
+
+if __name__ == '__main__':
+    unittest.main(verbosity=2)

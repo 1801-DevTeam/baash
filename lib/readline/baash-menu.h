@@ -7,6 +7,9 @@
 int rl_baash_menu_enabled;
 static struct {
   char **matches;                 /* Owned list, including common prefix. */
+  char **labels;
+  const char *title;
+  int view;
   char filter[BAASH_FILTER_SIZE];
   int order[BAASH_MATCH_LIMIT];
   int count, total, selected, widest, length;
@@ -26,6 +29,10 @@ _rl_baash_menu_clear (void)
   char **matches = menu.matches;
   menu.matches = 0;
   _rl_free_match_list (matches);
+  _rl_free_match_list (menu.labels);
+  menu.labels = 0;
+  menu.title = 0;
+  menu.view = 0;
 }
 
 static int
@@ -49,6 +56,10 @@ filter_menu (void)
       for (j = 0; j < menu.length && *s; s++)
         if (fold_ascii (*s) == fold_ascii (menu.filter[j]))
           j++;
+      if (j < menu.length && menu.labels)
+        for (s = menu.labels[i]; j < menu.length && *s; s++)
+          if (fold_ascii (*s) == fold_ascii (menu.filter[j]))
+            j++;
       if (j == menu.length)
         menu.order[menu.count++] = i;
     }
@@ -100,6 +111,29 @@ open_menu (char **matches, int start, int end, int delimiter, char quote)
   return 1;
 }
 
+/* Both owned lists follow the Readline convention of a dummy element
+   at zero. The caller retains them if the terminal cannot show a menu. */
+int
+rl_baash_pick (const char *title, char **items, char **labels, int n, int view)
+{
+  if (!rl_baash_menu_enabled || menu.matches || n <= 0 || n > BAASH_MATCH_LIMIT ||
+      CUSTOM_REDISPLAY_FUNC () || _rl_horizontal_scroll_mode ||
+      !_rl_term_up || !*_rl_term_up || _rl_screenwidth < 32 || _rl_screenheight < 5 ||
+      RL_ISSTATE (RL_STATE_MACROINPUT | RL_STATE_MACRODEF | RL_STATE_CALLBACK))
+    return 0;
+  menu.title = title;
+  menu.matches = items;
+  menu.labels = labels;
+  menu.view = view;
+  menu.widest = menu.length = 0;
+  menu.filter[0] = 0;
+  menu.total = n;
+  menu.end = rl_point;
+  menu.start = 0;
+  filter_menu ();
+  return 1;
+}
+
 /* Return up to five candidates plus one header. A size change must
    never allow an invisible selection to be accepted. */
 int
@@ -121,26 +155,58 @@ _rl_baash_menu_row (int index, int rows, int *active)
   *active = 0;
   if (index == 0)
     {
-      label = menu.count ? "Matches" : "No matches";
+      label = menu.count ? (menu.title ? menu.title : "Matches") : "No matches";
       help = _rl_screenwidth >= 72 ? "   Type to filter   Tab move   Enter insert   Esc cancel"
              : _rl_screenwidth >= 55 ? "   Filter   Enter insert   Esc cancel" : "";
+      if (menu.title)
+        help = _rl_screenwidth < 56 ? "" :
+          (menu.view ? "   Esc close" : "   Type to filter   Enter insert   Esc cancel");
       if (menu.length)
         {
-          max_filter = MIN (menu.length, _rl_screenwidth - 15);
+          max_filter = MIN (menu.length, _rl_screenwidth - 16);
           snprintf (row, sizeof row, "%s  /%s", label,
                     menu.filter + menu.length - max_filter);
         }
       else
         snprintf (row, sizeof row, "%s %d/%d%s", label, menu.selected + 1,
                   menu.count, help);
+      if ((int)strlen (row) >= _rl_screenwidth)
+        snprintf (row, sizeof row, "%s %d/%d", label, menu.selected + 1, menu.count);
       return row;
     }
   first = (menu.selected / (rows - 1)) * (rows - 1);
   first = MIN (first, menu.count - (rows - 1));
   item = first + index - 1;
   *active = item == menu.selected;
-  snprintf (row, sizeof row, "%s%s", *active ? " * " : "   ",
-            menu.matches[menu.order[item]]);
+  if (menu.title)
+    {
+      int id = menu.order[item], n, cells, room, width;
+      const char *cmd = menu.matches[id], *detail = menu.labels[id];
+      n = strlen (cmd);
+      cells = rl_baash_width (cmd, n);
+      room = _rl_screenwidth - 5;
+      if (cells > room)
+        {
+          /* Clip a UTF-8 preview only. Insertion always yields an editable line. */
+          n = MIN (n, room - 3);
+          while (n && ((width = rl_baash_width (cmd, n)) < 0 || width > room - 3))
+            n--;
+          snprintf (row, sizeof row, "%s%.*s...", *active ? " * " : "   ", n, cmd);
+        }
+      else
+        {
+          width = rl_baash_width (detail, strlen (detail));
+          snprintf (row, sizeof row, "%s%s", *active ? " * " : "   ", cmd);
+          if (width > 0 && cells + width + 3 <= room && strlen (row) + strlen (detail) + 3 < sizeof row)
+            {
+              strcat (row, "   ");
+              strcat (row, detail);
+            }
+        }
+    }
+  else
+    snprintf (row, sizeof row, "%s%s", *active ? " * " : "   ",
+              menu.matches[menu.order[item]]);
   return row;
 }
 
@@ -151,6 +217,27 @@ insert_choice (void)
   if (!menu.count || rl_point != menu.end || menu.start > rl_point)
     return;
   match = menu.matches[menu.order[menu.selected]];
+  if (menu.title)
+    {
+      if (!menu.view)
+        {
+          rl_begin_undo_group ();
+          rl_delete_text (0, rl_end);
+          rl_point = 0;
+          rl_insert_text (match);
+          if (!strcmp (menu.title, "Snippets"))
+            {
+              char *slot = strstr (rl_line_buffer, "{}");
+              if (slot)
+                {
+                  rl_point = slot - rl_line_buffer;
+                  rl_delete_text (rl_point, rl_point + 2);
+                }
+            }
+          rl_end_undo_group ();
+        }
+      return;
+    }
   RL_SETSTATE (RL_STATE_COMPLETING);
   rl_completion_found_quote = menu.found_quote;
   rl_completion_quote_character = menu.quote_character;
@@ -196,7 +283,7 @@ _rl_baash_menu_key (int key)
     key = menu_escape ();
   if (!menu.matches)
     return 0;
-  if (key == TAB || key == CTRL ('N') || key == CTRL ('P'))
+  if ((menu.title && key == CTRL ('R')) || key == TAB || key == CTRL ('N') || key == CTRL ('P'))
     {
       if (menu.count)
         menu.selected = (menu.selected + menu.count +

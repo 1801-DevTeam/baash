@@ -89,6 +89,7 @@ def sample(binary, fish, history, library):
 
 def summary(ns):
     return {'samples': len(ns), 'median_us': round(statistics.median(ns)/1000, 2),
+            'p99_us': round(sorted(ns)[math.ceil(len(ns)*.99)-1]/1000, 2),
             'p95_us': round(sorted(ns)[math.ceil(len(ns)*.95)-1]/1000, 2)}
 
 

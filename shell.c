@@ -68,6 +68,7 @@ extern int get_tty_state (void);
 
 #include "input.h"
 #include "baash.h"
+#include "interactive/core.h"
 #include "execute_cmd.h"
 #include "findcmd.h"
 
@@ -219,6 +220,7 @@ static int running_setuid;
 static int debugging;			/* Do debugging things. */
 static int no_rc;			/* Don't execute ~/.bashrc */
 static int no_profile;			/* Don't execute .profile */
+int baash_private;
 int baash_vanilla; /* BAASH, 2026-12-14. Disable command line decorations. */
 static int do_version;			/* Display interesting version info. */
 static int make_login_shell;		/* Make this shell be a `-bash' shell. */
@@ -278,6 +280,7 @@ static const struct {
   { "restricted", Int, &restricted, (char **)0x0 },
 #endif
   { "verbose", Int, &verbose_flag, (char **)0x0 },
+  { "private", Int, &baash_private, (char **)0x0 },
   { "vanilla", Int, &baash_vanilla, (char **)0x0 },
   { "version", Int, &do_version, (char **)0x0 },
 #if defined (WORDEXP_OPTION)
@@ -468,6 +471,12 @@ main (int argc, char **argv, char **env)
 
   shell_environment = env;
   set_shell_name (argv[0]);
+  if (!running_setuid && argc >= 2 && argc <= 3 && strncmp (argv[1], "--", 2) == 0)
+    {
+      int result = engine_cli (argv[1], argc == 3 ? argv[2] : 0);
+      if (result >= 0)
+        exit (result);
+    }
 
   gettimeofday (&shellstart, 0);
   shell_start_time = shellstart.tv_sec;
@@ -476,6 +485,10 @@ main (int argc, char **argv, char **env)
 
   /* Find full word arguments first. */
   arg_index = parse_long_options (argv, arg_index, argc);
+  if (running_setuid)
+    baash_vanilla = 1;
+  if (baash_private)
+    no_rc = no_profile = 1;
   
   if (want_initial_help)
     {
@@ -810,7 +823,12 @@ main (int argc, char **argv, char **env)
       /* Don't load the history from the history file if we've already
 	 saved some lines in this session (e.g., by putting `history -s xx'
 	 into one of the startup files). */
-      if (shell_initialized == 0 && history_lines_this_session == 0)
+      if (baash_private)
+        {
+          bind_variable ("HISTFILE", "/dev/null", 0);
+          remember_on_history = enable_history_list = 0;
+        }
+      else if (shell_initialized == 0 && history_lines_this_session == 0)
 	load_history ();
 #endif /* HISTORY */
 
@@ -1008,7 +1026,7 @@ exit_shell (int s)
 #endif /* PROCESS_SUBSTITUTION */
 
 #if defined (HISTORY)
-  if (remember_on_history)
+  if (!baash_private && remember_on_history)
     maybe_save_shell_history ();
 #endif /* HISTORY */
 
@@ -2070,6 +2088,10 @@ show_shell_usage (FILE *fp, int extra)
              "  Set BAASH_SUGGESTIONS=0 or BAASH_HIGHLIGHT=0 to disable either feature.\n"
              "  Tab opens ambiguous completions. Type to filter, Enter to insert, Esc to cancel.\n"
              "  BAASH_MENU=0 keeps standard Bash completion.\n"
+             "  Ctrl-X ? shows keys. Ctrl-R searches. Ctrl-X p opens project commands.\n"
+             "  --keys, --doctor, --plugins and --project print local information.\n"
+             "  --init opts in to SQLite history. --search TEXT finds saved commands.\n"
+             "  --private skips startup files and automatic history for this session.\n"
              "  --vanilla skips BAASH enhancements and keeps normal Bash startup files.\n\n", fp);
     }
   if (extra)

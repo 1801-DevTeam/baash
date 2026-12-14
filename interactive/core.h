@@ -1,0 +1,13 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+#ifndef BAASH_CORE_H
+#define BAASH_CORE_H
+typedef void (*baash_emit) (const char *, const char *);
+extern int engine_cli (const char *, const char *);
+extern int engine_prompt (const char *, int);
+extern int engine_allowed (const char *);
+extern void engine_forget (void);
+extern void engine_begin (const char *, int);
+extern void engine_finish (int, const char *, int);
+extern void engine_hint (const char *, baash_emit);
+extern void engine_choices (int, baash_emit);
+#endif

@@ -77,6 +77,21 @@ with tempfile.TemporaryDirectory() as home:
         check_screen('baash$', 7)
         if 'Matches' in tm('capture-pane', '-p'):
             raise AssertionError('Menu was left on screen after Ctrl-C')
+        tm('resize-window', '-x', '80', '-y', '24')
+        time.sleep(0.15)
+        tm('send-keys', 'echo draft', 'C-x', 'n')
+        check_screen("Search path", 17)
+        tm('resize-window', '-x', '42', '-y', '24')
+        # Wait for the resized menu, since tmux may reflow its grid
+        # several frames before delivering SIGWINCH to the application.
+        check_screen(r"""   printf '%s\n' "$PATH" | tr ':' '\n'""", 17)
+        tm('send-keys', 'C-g')
+        check_screen('baash$ echo draft', 17)
+        tm('send-keys', 'C-u', 'C-r', 'd', 'i', 'f', 'f')
+        check_screen(' * git diff --stat', 7)
+        tm('send-keys', 'Enter')
+        check_screen('baash$ git diff --stat', 22)
+        print('PASS: snippet resize, draft restoration and history insertion')
         print('PASS: resize, UTF-8 cursor cells, menu paging, filter, insertion, interrupt')
     finally:
         tm('kill-server')

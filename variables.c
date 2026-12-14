@@ -19,6 +19,7 @@
 */
 
 #include "config.h"
+#include "baash.h"
 
 #include "bashtypes.h"
 #include "posixstat.h"
@@ -6296,6 +6297,10 @@ set_pipestatus_array (int *ps, int nproc)
   register int i;
   char *t, tbuf[INT_STRLEN_BOUND(int) + 1];
 
+  /* BAASH, 2026-12-14. Observe only, including when a prompt hook
+     temporarily leaves an array with no storage. */
+  if (interactive && !baash_vanilla)
+    baash_pipeline (ps, nproc);
   v = find_variable ("PIPESTATUS");
   if (v == 0)
     v = make_new_array_variable ("PIPESTATUS");

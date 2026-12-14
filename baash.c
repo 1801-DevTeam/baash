@@ -17,6 +17,7 @@
 
 #if defined (RL_BAASH)
 #include "interactive/lexer.h"
+#include "interactive/core.h"
 
 extern char *current_readline_prompt;
 #define MAX_LINE 4096
@@ -33,15 +34,20 @@ is_off (const char *name)
   return v && strcmp (v, "0") == 0;
 }
 
+#include "interactive/session.h"
+
 /* Prompt identity prevents decorations from leaking into read -e,
    password prompts, here-documents or continuation lines. */
 static void
 start_line (const char *prompt)
 {
   const char *term, *plain;
+  int flags;
 
   shown_prefix = 0;
   enabled = rl_baash_menu_enabled = 0;
+  if (current_command_line_count > 0 && current_prompt_string != ps1_prompt)
+    pending[0] = 0;
   if (!interactive || posixly_correct || prompt != current_readline_prompt ||
       current_prompt_string != ps1_prompt || !isatty (fileno (rl_instream)) ||
       !isatty (fileno (rl_outstream)))
@@ -50,9 +56,11 @@ start_line (const char *prompt)
   plain = get_string_value ("NO_COLOR");
   if (!term || !*term || !strcmp (term, "dumb") || (plain && *plain))
     return;
-  rl_baash_menu_enabled = !is_off ("BAASH_MENU");
-  highlight = !is_off ("BAASH_HIGHLIGHT");
-  suggest = !is_off ("BAASH_SUGGESTIONS");
+  flags = engine_prompt (get_string_value ("PWD"), baash_private);
+  primary = capturing = 1;
+  rl_baash_menu_enabled = (flags & 4) && !is_off ("BAASH_MENU");
+  highlight = (flags & 1) && !is_off ("BAASH_HIGHLIGHT");
+  suggest = !baash_private && (flags & 2) && !is_off ("BAASH_SUGGESTIONS");
   enabled = highlight || suggest;
 }
 
@@ -93,6 +101,20 @@ history_hint (int columns)
      from history to the terminal. Bound both the scan and the copy. */
   if (rl_baash_width (rl_line_buffer, rl_end) < 1)
     return 0;
+  if (record_allowed ())
+    {
+      candidate[0] = 0;
+      engine_hint (rl_line_buffer, copy_hint);
+      if (*candidate)
+        {
+          cells = rl_baash_width (candidate + rl_end, strlen (candidate) - rl_end);
+          if (cells > 0 && cells <= columns)
+            {
+              shown_prefix = rl_end;
+              return candidate + rl_end;
+            }
+        }
+    }
   entries = history_list ();
   if (!entries)
     return 0;
@@ -103,7 +125,7 @@ history_hint (int columns)
         continue;
       for (j = rl_end; j <= MAX_LINE && s[j]; j++)
         ;
-      if (j > MAX_LINE)
+      if (j > MAX_LINE || !engine_allowed (s))
         continue;
       cells = rl_baash_width (s + rl_end, j - rl_end);
       if (cells <= 0 || cells > columns)
@@ -165,6 +187,7 @@ baash_initialize (void)
   int i, type;
   Keymap map = emacs_standard_keymap;
 
+  bind_tools (map);
   rl_baash_start = start_line;
   rl_baash_styles = line_styles;
   rl_baash_hint = history_hint;
@@ -181,3 +204,11 @@ baash_initialize (void)
 void baash_initialize (void) { }
 #endif /* RL_BAASH */
 #endif /* READLINE */
+
+#if !defined (RL_BAASH)
+void baash_pipeline (const int *ps, int n) { }
+void baash_reset (void) { }
+void baash_capture (const char *s) { }
+void baash_begin (void) { }
+void baash_finish (int status) { }
+#endif

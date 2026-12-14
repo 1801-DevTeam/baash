@@ -1,61 +1,134 @@
 # BAASH
 
-**Bourne Again Again SHell** · 0.2.0 · GNU Bash 5.3.20
+**Bourne Again Again SHell** · 1.0.0-rc.1 · GNU Bash 5.3.20
 
-BAASH adds a searchable Tab menu, syntax highlighting and Unicode history
-suggestions to Bash's interactive editor. This Linux preview installs as
-`baash` alongside your usual shell. It keeps Bash's parser, execution engine,
-startup files and history format.
+BAASH adds project commands, contextual history, snippets and pipeline
+inspection to Bash. It uses Bash's parser, execution engine, startup files
+and bundled Readline. The Rust engine runs locally. No daemon or telemetry.
 
-## Try it
+## Start here
 
-### Find a completion
+In Ubuntu or WSL run `baash`. To check the version use `baash --version`.
+Bash uses `-v` for verbose input, which prints internal commands too.
+Use `set +v` to turn that off. Type `exit` to leave the shell.
 
-Start `baash`, type `echo /usr/` and press **Tab**. Type `bin` to narrow
-the list and choose `/usr/bin`. **Enter** inserts the path. Press **Enter**
-again to run the command. A unique match completes immediately. If all matches
-share more text, Tab expands that prefix first. Press Tab again for the menu.
+From PowerShell with a user installation on Ubuntu, run
 
-| While the menu is open | Action |
+```powershell
+wsl -d Ubuntu -- sh -c 'exec "$HOME/.local/bin/baash"'
+```
+
+For a guided demo in an extracted package, run
+`sh interactive/demo.sh ./baash`. From the source checkout, use the
+path to your built binary instead. The demo creates a temporary project,
+home and history, then removes them when you exit. It runs real commands.
+
+## The first five minutes
+
+1. Run `echo hello from BAASH`. Type `echo he`. Right or Ctrl-F accepts
+   the suggestion. Alt-F takes the next space-delimited word. Enter runs
+   only the text you typed or accepted. Ctrl-_ undoes an insertion.
+2. Type `echo /usr/` and press Tab. Type `bin` to filter. The first Enter
+   inserts a choice. The second executes. A unique completion inserts
+   directly. Tab expands a shared prefix before showing choices.
+3. In a project press Ctrl-X, release, then press `p`. Try filtering by
+   `test`. BAASH reads Git, npm, pnpm, Yarn, Bun, Laravel, Composer, Make,
+   Cargo and Docker Compose markers. It never sources a project file to
+   discover commands. Review the chosen line before running project code.
+4. Run `false | true`. Press Ctrl-X then `i`. The first stage failed and
+   the second succeeded. Bash normally reports the final stage's status.
+   Inspecting this view preserves your draft.
+5. Press Ctrl-R. Type part of a previous command, directory name, branch
+   or status such as `exit 1`. Ctrl-X then `d` narrows recall to this
+   directory. Press Esc to return to the line you were editing.
+
+## Shortcuts
+
+| Keys in Emacs mode | Action |
 | --- | --- |
-| Type printable ASCII | Match characters in order, ignoring ASCII case. For example, `ckt` matches `checkout`. |
-| Tab, Down or Ctrl-N | Next result |
-| Shift-Tab, Up or Ctrl-P | Previous result |
-| Backspace | Remove one filter character, or close an empty filter |
-| Enter | Insert the selected match using Bash quoting rules |
-| Esc or Ctrl-G | Close without inserting a match |
+| Ctrl-X ? | Browse keys, also available via `baash --keys` |
+| Ctrl-R | Search up to 4,096 recent choices from the engine and Bash |
+| Ctrl-X r | Original Bash reverse search |
+| Ctrl-X d | Recent structured commands in this directory |
+| Ctrl-X a | Commands that previously succeeded after the last command |
+| Ctrl-X p | Project commands |
+| Ctrl-X n | Personal and built-in snippets |
+| Ctrl-X i | Last command duration, exit code and up to 64 pipeline stages |
+| Ctrl-X v | Session events without command text |
+| Ctrl-X b, Ctrl-X f, Ctrl-X t | Move back, move forward or transpose shell arguments |
+| Tab, Down, Ctrl-N | Next choice |
+| Shift-Tab, Up, Ctrl-P | Previous choice |
+| Backspace | Erase one filter character, then close when empty |
+| Enter | Insert an editable selection or close a read-only view |
+| Esc or Ctrl-G | Close and preserve the draft |
 | Ctrl-C | Cancel the command |
 
-The menu uses the completions Bash already provides, including functions
-registered with `complete`. It shows up to five rows and preserves the
-provider's order. It falls back to Readline on constrained terminals, for
-sets over 4,096 entries or when a candidate cannot be displayed safely in
-full. Use a terminal at least 32 columns wide and five rows high. A custom
-Tab binding takes precedence. Vi mode keeps the original completion behavior.
+Menus show up to five results. Filter by typing printable ASCII characters
+in order, ignoring ASCII case. A `...` suffix marks a clipped preview.
+History, project and snippet choices replace the whole draft on acceptance.
+Tab uses existing Bash completion providers, preserving quoting and
+provider order. Custom bindings take priority. Vi mode retains its movement
+and completion keys. Use a terminal at least 32 columns wide and five rows high.
 
-### Recall a command
+## History and privacy
 
-Run `baash`, enter `echo hello from BAASH`, then type `echo he` at the
-next prompt. The rest of the line appears in dim italics if your terminal
-supports them.
+Ordinary Bash history continues to use its original file and rules.
+Directory, duration, status and command sequence metadata work in memory
+for eligible new commands. SQLite persistence starts **only if you opt in**.
+Run `baash --init` once and open a fresh session to enable it. This creates
+[config.toml](docs/config.toml) without replacing an existing file.
+There is no automatic import of previous Bash history.
 
-| Key | At the end of a line with a visible suggestion |
-| --- | --- |
-| Right or Ctrl-F | Insert the whole suggestion without running it |
-| Alt-F (or Esc then F in lowercase) | Insert through the next space-delimited word |
-| Ctrl-_ | Undo the last insertion |
-| Enter | Run only the text you typed or accepted |
+- `baash --private` skips normal startup files, loads no Bash history,
+  disables automatic history recording and bypasses SQLite. Programs you
+  launch can still save their own data.
+- `baash --doctor` shows paths, feature settings and configuration problems.
+  `baash --search TEXT` finds up to 100 newest case-sensitive substring
+  matches in SQLite. Avoid putting sensitive text in search arguments.
+- The default locations are `~/.config/baash/config.toml` and
+  `~/.local/share/baash/history.sqlite3`. Absolute XDG config and data
+  directories take precedence. Storage is **plaintext**, under an
+  owner-only data directory with a mode 0600 file. Retention defaults to
+  50,000 rows, configurable from 1 to 1,000,000.
+- Set `history = false` to disable persistence on restart. To remove the
+  store, close BAASH sessions and remove the dedicated SQLite file at the
+  data path shown by `--doctor`. Bash's `history -c` clears Bash history
+  and current recall cache only. It leaves the separate database intact.
+- BAASH skips leading-space lines, multiline commands, lines rejected by
+  Bash history controls, common sensitive patterns and configured exclusions.
+  This filter is best effort. Bash, terminal scrollback and other tools
+  have separate rules. Use private mode when needed.
+- Contextual hints use at most 2,048 recent records, favoring successful
+  sequences and the same working directory. Branch metadata is collected
+  with persistence enabled. Ordinary Bash prefix matches are a fallback.
+  Discovery runs on request. Typing requires no database or network calls.
 
-These shortcuts use Emacs editing mode. Inside a line they keep normal
-Readline movement. Existing custom bindings take priority. Vi mode keeps
-highlighting and its usual movement keys, with suggestions off.
+## Configuration and extensions
 
-## Build and install
+`baash --project` prints local choices. `baash --plugins` lists declarative
+extensions. See the [extension guide](docs/EXTENSIONS.md) and
+[example](docs/example-plugin.toml). The three feature variables
+`BAASH_SUGGESTIONS=0`, `BAASH_HIGHLIGHT=0` and `BAASH_MENU=0` change the
+editor on the next prompt. `BAASH_HISTORY=0` disables structured capture
+and recall. Native Bash history is independent.
 
-Use Linux or WSL with a C compiler, GNU Make and terminal development
-libraries. On Ubuntu the packages are `build-essential` and `libncurses-dev`.
-Keep the bundled Readline enabled. From the repository root, build outside
-the checkout.
+Use `baash --vanilla` for regular Bash editing with your normal startup files.
+Enhancements require an interactive primary terminal prompt. A nonempty
+`NO_COLOR`, `TERM=dumb` or POSIX mode skips that prompt integration.
+Run `baash --help` for invocation options.
+
+## Install or build
+
+The private Linux x86-64 archive was built on Ubuntu WSL and requires
+glibc 2.39 or later, libgcc and libtinfo.so.6. From the extracted directory
+verify `sha256sum -c SHA256SUMS`, then run `./baash`. To install alongside
+Bash, copy the binary to `~/.local/bin/baash` after saving any prior copy.
+The default login shell and Bash configuration stay unchanged.
+
+For source builds use GCC, GNU Make, libncurses development headers, Rust
+and Cargo (tested with Rust 1.93.1). Cargo fetches locked dependencies on
+the first build. Keep bundled Readline and the system allocator.
+From the private checkout use an out-of-tree build.
 
 ```sh
 mkdir -p ../baash-build
@@ -66,123 +139,18 @@ make -j4
 ./baash
 ```
 
-Type `exit` to return to the original shell. From the build directory,
-`make install` installs only `$HOME/.local/bin/baash` with that prefix.
-`make uninstall` removes it. No change to your login shell is required.
+`make install` installs only `baash` with the configured prefix.
+`make uninstall` removes that binary. From the repository root,
+`sh interactive/package.sh ../baash-build/baash ../dist` creates the
+x86-64 archive and checksum using the local Cargo cache and Python 3.11+.
 
-## Control the editor
+## Release evidence and source
 
-Set any of these variables at the prompt or in your existing Bash startup file.
-Changes take effect on the next prompt. Unset the variable to restore its default.
-
-```sh
-BAASH_SUGGESTIONS=0
-BAASH_HIGHLIGHT=0
-BAASH_MENU=0
-```
-
-Use `baash --vanilla` to skip all enhancements and the BAASH key bindings.
-This still loads the usual Bash startup files. To try it without your profile,
-Bash configuration, input bindings or saved history, run
-
-```sh
-HISTFILE=/dev/null INPUTRC=/dev/null baash --noprofile --norc
-```
-
-A nonempty `NO_COLOR`, `TERM=dumb`, POSIX mode, secondary prompts, and
-`read -e` suppress decorations. Highlighting distinguishes command positions,
-quotes, variables, operators and comments. It uses a small lexer, so
-nested expressions and unusual redirects can be coloured imperfectly.
-Colour does not indicate whether a program exists or is safe to run.
-
-### History and privacy
-
-BAASH uses the current Bash history list, including any commands loaded from
-`~/.bash_history`. It can display previous commands while you type. Disable
-suggestions before screen sharing if your history contains private information.
-History lookup stays in memory. Configured Bash completion functions can still
-run external programs when you press Tab, as in stock Bash.
-
-The editor searches the latest 2,000 entries for the most recent longer
-prefix match that fits. Suggestions require at least two input bytes,
-a printable single line and enough columns for the entire suffix. In a UTF-8
-locale, the editor measures terminal cells for accents, wide characters and
-standalone emoji. Malformed input, control characters, directional overrides
-and complex sequences with invisible joiners are excluded. Terminal fonts
-can differ in how they render emoji.
-Leading spaces and `set +o history` suppress them. The 4,096-byte decoration
-limit does not limit the commands Bash can execute. A rapid sequence of
-terminal resizes can temporarily suppress a suggestion until the next prompt.
-
-## Verification
-
-Run the following from the source directory after building as above. The
-first suite uses Python 3 and a temporary home. The second runs a private
-tmux server to inspect screen cells and cursor positions after resizing.
-
-```sh
-python3 interactive/test.py ../baash-build/baash
-python3 interactive/test_resize.py ../baash-build/baash
-```
-
-Run `make tests` from the build directory for Bash's upstream suite.
-Inspect the printed diffs even when Make returns success. The fixtures
-assume the name `bash` and GNU's original usage text. To compare behavior,
-run the same suite against stock Bash in the same environment with both
-test binaries named `bash` in separate directories. Preserve the originals.
-
-### 0.2.0 results on Ubuntu WSL, x86-64
-
-On 2026-12-14 all 33 BAASH tests and the tmux screen checks passed.
-Across 86 upstream test groups using the same executable name, the extra
-fixture differences were the BAASH version banner and the new
-`--vanilla` option. The stock and fork runs both differed from fixtures
-in `execscript`, `glob-test`, `intl`, `printf`, `read` and `test`.
-These include trap output ordering, locale availability, numeric formatting,
-timeouts and file tests. This is a comparison on one host. It does not
-establish compatibility on other platforms or terminal emulators.
-
-### Performance snapshot
-
-Measured on Ubuntu WSL, x86-64 on 2026-12-14. Lower times mean less waiting.
-
-| Shell | First prompt, median | Key echo, median | Key echo, p95 |
-| --- | ---: | ---: | ---: |
-| GNU Bash 5.3.20 | 3.22 ms | 0.192 ms | 0.327 ms |
-| BAASH 0.2.0 | 3.33 ms | 0.194 ms | 0.316 ms |
-| BAASH with 2,000 history entries and no match | 3.50 ms | 0.217 ms | 0.434 ms |
-| Fish 4.2.1 | 10.29 ms | 0.339 ms | 0.590 ms |
-
-[The benchmark](interactive/bench.py) randomizes the case order and discards
-two warm-ups per case. Each row covers 40 fresh launches and 960 keystrokes.
-It uses temporary homes without user configuration and empty histories except
-where indicated. Fish uses `--no-config` and a small prompt function. The Fish
-binary and its PCRE library came from locally extracted Ubuntu packages.
-
-Prompt timing includes PTY creation, process startup and waiting for the
-prompt marker. Key timing measures the round trip from writing a letter to
-seeing its first echo after `echo `. These measurements include OS scheduling.
-They exclude terminal painting, subsequent asynchronous updates and the cost
-of running completion providers. Small differences can vary between runs.
-
-```sh
-python3 interactive/bench.py --baash ../baash-build/baash --bash /bin/bash --fish /usr/bin/fish --runs 40
-```
-
-Omit `--fish` if unavailable. Use a stock build of the same upstream revision
-for the closest comparison.
-
-## Source and licence
+See the [plan](docs/PLAN.md) and [test results and limitations](docs/RELEASE.md).
+The [native editor](baash.c), [Readline menu](lib/readline/baash-menu.h)
+and [Rust engine](engine/src/lib.rs) work together through a small C interface.
 
 Forked on 2026-12-14 from [GNU Bash on Savannah](https://git.savannah.gnu.org/cgit/bash.git/)
-at `9c465866b7d849378369ef700cbe2965aa9691e3`. The branch `main` carries
-BAASH changes. The upstream tags retain their original meaning.
-
-- [baash.c](baash.c) handles prompt checks, history matching and key bindings.
-- [interactive/lexer.h](interactive/lexer.h) classifies input without evaluating it.
-- [Completion menu](lib/readline/baash-menu.h) filters the existing match list.
-- [Bundled Readline](lib/readline/display.c) draws styles and suggestions in
-  its display buffers. The editable line changes only on acceptance.
-
-BAASH is distributed under [GPL-3.0-or-later](COPYING). The original
-[GNU Bash README](README), notices, manuals and test suite remain in the tree.
+at `9c465866b7d849378369ef700cbe2965aa9691e3`. The original
+[GNU Bash README](README), notices, manuals and tests remain in the tree.
+BAASH is distributed under [GPL-3.0-or-later](COPYING).
