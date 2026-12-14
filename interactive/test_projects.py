@@ -16,7 +16,7 @@ class Projects(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.home = Path(tmp.name)
+        self.home = Path(tmp.name).resolve()
         self.opts = dict(XDG_CONFIG_HOME=tmp.name, XDG_DATA_HOME=tmp.name)
         self.env = dict(self.opts, HOME=tmp.name, PATH="/usr/bin:/bin", GIT_CONFIG_NOSYSTEM="1")
         self.repo = self.home / "repo"

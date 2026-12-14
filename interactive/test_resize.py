@@ -18,7 +18,11 @@ with tempfile.TemporaryDirectory() as home:
     history.write_text('git diff --stat\necho caffè 猫 🚲\n')
     cmd = ['env', '-i', 'HOME=' + home, 'TERM=tmux-256color', 'PS1=baash$ ',
            'HISTFILE=' + str(history), 'INPUTRC=/dev/null', 'PATH=/bin:/usr/bin',
-           'LC_ALL=C.UTF-8', binary, '--norc', '--noprofile', '-i']
+           'LC_ALL=en_US.UTF-8' if sys.platform == 'darwin' else 'LC_ALL=C.UTF-8', binary, '--norc', '--noprofile', '-i']
+
+    if sys.platform == "darwin":
+        cmd[cmd.index("TERM=tmux-256color")] = "TERM=xterm-256color"
+        cmd.insert(cmd.index(binary), "BAASH_THEME=ember")
 
     def tm(*args):
         return subprocess.check_output(['tmux', '-S', sock, '-f', '/dev/null', *args],
@@ -113,23 +117,24 @@ with tempfile.TemporaryDirectory() as home:
         manifest.write_text('{"scripts":{"trial":"true"}}')
         tm('send-keys', 'C-u', 'cd', 'Enter')
         check_screen('baash$', 7)
-        with manifest.open('r+') as handle:
-            old = signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGIO})
-            try:
-                fcntl.fcntl(handle, fcntl.F_SETLEASE, fcntl.F_WRLCK)
-                tm('send-keys', 'echo draft', 'Left', 'Left', 'C-x', 'p')
-                if not signal.sigtimedwait({signal.SIGIO}, 2):
-                    raise AssertionError('No manifest lookup observed')
-                tm('resize-window', '-x', '35', '-y', '18', ';',
-                   'send-keys', 'C-g', 'Z')
-                check_screen('baash$ echo draZft', 16)
-                tm('send-keys', 'Enter')
-                check_screen('draZft\nbaash$', 7)
-            finally:
-                fcntl.fcntl(handle, fcntl.F_SETLEASE, fcntl.F_UNLCK)
-                signal.sigtimedwait({signal.SIGIO}, 0)
-                signal.pthread_sigmask(signal.SIG_SETMASK, old)
-        print('PASS: pending manifest read, resize, cancel and next key')
+        if sys.platform == "linux":
+            with manifest.open('r+') as handle:
+                old = signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGIO})
+                try:
+                    fcntl.fcntl(handle, fcntl.F_SETLEASE, fcntl.F_WRLCK)
+                    tm('send-keys', 'echo draft', 'Left', 'Left', 'C-x', 'p')
+                    if not signal.sigtimedwait({signal.SIGIO}, 2):
+                        raise AssertionError('No manifest lookup observed')
+                    tm('resize-window', '-x', '35', '-y', '18', ';',
+                       'send-keys', 'C-g', 'Z')
+                    check_screen('baash$ echo draZft', 16)
+                    tm('send-keys', 'Enter')
+                    check_screen('draZft\nbaash$', 7)
+                finally:
+                    fcntl.fcntl(handle, fcntl.F_SETLEASE, fcntl.F_UNLCK)
+                    signal.sigtimedwait({signal.SIGIO}, 0)
+                    signal.pthread_sigmask(signal.SIG_SETMASK, old)
+            print('PASS: pending manifest read, resize, cancel and next key')
         tm('resize-window', '-x', '80', '-y', '24')
         tm('send-keys', '-l', r"PS1='\[\e7\e[72GRIGHT\e8\]left> '")
         tm('send-keys', 'Enter')

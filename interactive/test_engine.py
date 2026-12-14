@@ -141,6 +141,29 @@ actions=[{label="Inspect", command="echo inspect-target"}]
             self.assertIn(b"draft\r\n", t.submit())
             self.assertFalse(marker.exists())
 
+    def test_history_alias_and_leaf_links(self):
+        alias = self.root / "alias"
+        alias.symlink_to(self.root, target_is_directory=True)
+        self.init()
+        if sys.platform == "darwin":
+            self.opts.update(XDG_DATA_HOME=str(alias))
+        with session(**self.opts) as t:
+            t.submit(b"echo known")
+        self.assertIn(b"echo known", self.cli("--export-history", "known"))
+        saved = self.root / "original"
+        self.db.rename(saved)
+        self.db.symlink_to(saved)
+        before = saved.read_bytes()
+        self.cli("--export-history", "known", ok=False)
+        with session(**self.opts) as t:
+            t.submit(b"echo rejected")
+        self.assertEqual(before, saved.read_bytes())
+        self.db.unlink()
+        saved.rename(self.db)
+        self.base.rename(self.root / "moved")
+        self.base.symlink_to(self.root / "moved", target_is_directory=True)
+        self.cli("--export-history", "known", ok=False)
+
     def test_settings_preview(self):
         self.assertIn(b"Theme   glacial" if sys.platform in ("cygwin", "msys", "darwin") else b"Theme   ember", self.cli("--settings"))
         self.opts.update(BAASH_THEME="fern")
@@ -474,7 +497,7 @@ text="Duplicate label"
         path.write_text('api=1\n[[widgets]]\nkind="prompt"\ntext="$(bad)"\n')
         self.assertIn(b"invalid widget", self.cli("--plugins", ok=False))
         path.write_text('api=1\n[[widgets]]\nkind="prompt"\ntext="ops"\n')
-        if not hasattr(fcntl, "F_SETLEASE"):
+        if sys.platform != "linux" or not hasattr(fcntl, "F_SETLEASE"):
             self.skipTest("Linux file leases")
         old = signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGIO})
         try:
@@ -881,7 +904,7 @@ argv=["/usr/bin/printf","%s|%s|%s","{limit}","{ready}","{message}"]
 [[steps]]
 name="prerequisite"
 cwd="."
-argv=["/usr/bin/test","-f","ready"]
+argv=["/bin/sh","-c","test -f ready"]
 [[steps]]
 name="next"
 cwd="."

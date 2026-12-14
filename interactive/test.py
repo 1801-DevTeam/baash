@@ -339,7 +339,7 @@ class Tests(unittest.TestCase):
 
     def test_unicode_choices(self):
         with session() as t:
-            t.submit("complete -W 'caffè 猫' echo".encode())
+            t.submit("complete -o nosort -W 'caffè 猫' echo".encode())
             self.assertIn('猫'.encode(), t.send(b'echo \t'))
             t.send(b'\t\r')
             self.assertIn('猫\r\n'.encode(), t.submit())

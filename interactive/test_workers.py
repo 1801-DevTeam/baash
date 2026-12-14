@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Pause disposable Linux lookup workers and exercise cancellation."""
+"""Pause disposable lookup workers and exercise cancellation."""
 # SPDX-License-Identifier: GPL-3.0-or-later
 import contextlib
 import fcntl
+import sys
 import os
 from pathlib import Path
 import signal
@@ -48,9 +49,21 @@ class Workers(unittest.TestCase):
 
     def lookup(self, t):
         children = Path(f"/proc/{t.pid}/task/{t.pid}/children")
+        if sys.platform == "darwin":
+            import ctypes
+            proc = ctypes.CDLL("/usr/lib/libproc.dylib")
+            buf = (ctypes.c_int * 8)()
         os.write(t.fd, b"\x18p")
         deadline = time.monotonic() + 1
         while time.monotonic() < deadline:
+            if sys.platform == "darwin":
+                # This disposable shell has no other jobs. Resolve only
+                # direct children, with no external ps launch in the loop.
+                count = proc.proc_listchildpids(t.pid, buf, ctypes.sizeof(buf))
+                if count > 0 and buf[0] > 1:
+                    os.kill(buf[0], signal.SIGSTOP)
+                    return
+                continue
             kids = children.read_text().split()
             if kids:
                 pid = int(kids[0])
@@ -98,6 +111,7 @@ class Workers(unittest.TestCase):
             t.send(until=b"Lookup unavailable")
             self.assertIn(b"alive\r\n", t.submit(b"\x07echo alive"))
 
+    @unittest.skipUnless(sys.platform == "linux" and hasattr(fcntl, "F_SETLEASE"), "Linux file lease")
     def test_git_deadline(self):
         config = self.root / "baash"
         config.mkdir(mode=0o700)

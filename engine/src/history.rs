@@ -77,6 +77,12 @@ fn open(write: bool) -> Result<Connection> {
             .recursive(true)
             .create(&dir)?
     }
+    // SQLite NOFOLLOW checks the entire pathname. Darwin aliases /var
+    // and /tmp through /private. Resolve ancestors only, before checking
+    // the BAASH directory and database themselves without following links.
+    #[cfg(target_os = "macos")]
+    let dir = dir.parent().ok_or_else(|| io::Error::other("missing data root"))?
+        .canonicalize()?.join("baash");
     let meta = dir.symlink_metadata()?;
     if !meta.is_dir() || meta.mode() & 0o077 != 0 || meta.uid() != unsafe { libc::geteuid() } {
         return Err(io::Error::other("expected an owner-only BAASH data directory").into());

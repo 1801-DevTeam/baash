@@ -14,6 +14,7 @@ import select
 import signal
 import statistics
 import struct
+import sys
 import tempfile
 import termios
 import time
@@ -47,7 +48,7 @@ def sample(binary, fish, history, library):
         hist = Path(home, 'history')
         hist.write_text(history)
         env = dict(HOME=home, HISTFILE=str(hist), HISTSIZE='3000',
-                   INPUTRC='/dev/null', PATH='/usr/bin:/bin', LC_ALL='C.UTF-8',
+                   INPUTRC='/dev/null', PATH='/usr/bin:/bin', LC_ALL='en_US.UTF-8' if sys.platform == 'darwin' else 'C.UTF-8',
                    PS1=PROMPT.decode(), TERM='xterm-256color')
         args = [binary, '--noprofile', '--norc', '-i']
         if fish:

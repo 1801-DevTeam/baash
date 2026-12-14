@@ -20,7 +20,7 @@ binary = str(Path(sys.argv[1]).resolve())
 with tempfile.TemporaryDirectory() as home:
     data = Path(home, '.local/share/baash')
     data.mkdir(mode=0o700, parents=True)
-    env = dict(HOME=home, PATH='/usr/bin:/bin', LC_ALL='C.UTF-8')
+    env = dict(HOME=home, PATH='/usr/bin:/bin', LC_ALL='en_US.UTF-8' if sys.platform == 'darwin' else 'C.UTF-8')
     subprocess.run([binary, '--init'], env=env, check=True, stdout=subprocess.DEVNULL)
     path = data / 'history.sqlite3'
     path.touch(mode=0o600)
@@ -41,9 +41,8 @@ with tempfile.TemporaryDirectory() as home:
             if not select.select([fd], [], [], 4)[0]:
                 raise TimeoutError(output)
             output += os.read(fd, 65536)
-        rss = next(line for line in Path(f"/proc/{pid}/status").read_text().splitlines()
-                   if line.startswith("VmRSS:"))
-        resident_kib = int(rss.split()[1])
+        resident_kib = int(subprocess.check_output(
+            ["ps", "-o", "rss=", "-p", str(pid)]))
     finally:
         os.close(fd)
         os.waitpid(pid, 0)
@@ -51,9 +50,11 @@ with tempfile.TemporaryDirectory() as home:
     # without reading the data and keep the warm distribution separate.
     cold = []
     libc = ctypes.CDLL(None, use_errno=True)
+    pages = None
     with path.open("rb") as f:
-        os.fsync(f.fileno())
-        for _ in range(20):
+        if sys.platform == "linux":
+            os.fsync(f.fileno())
+        for _ in range(20 if sys.platform == "linux" else 0):
             os.posix_fadvise(f.fileno(), 0, 0, os.POSIX_FADV_DONTNEED)
             with mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_COPY) as mapping:
                 pages = (len(mapping)+mmap.PAGESIZE-1)//mmap.PAGESIZE

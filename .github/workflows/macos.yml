@@ -1,28 +1,59 @@
 name: Private Darwin verification
 on:
   push:
-    branches: ['macos/verify-arm']
+    branches: ['macos/verify-both']
 permissions:
   contents: read
+env:
+  HOMEBREW_NO_AUTO_UPDATE: '1'
+  HOMEBREW_NO_ANALYTICS: '1'
 jobs:
   native:
     if: github.repository == 'Fibonoir/baash' && github.event.repository.private
-    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {runner: macos-15, arch: arm64}
+          - {runner: macos-15-intel, arch: x86_64}
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
-      - run: |
+          fetch-depth: 110
+      - name: Native shell and matched upstream
+        run: |
           uname -a
           sw_vers
           rustc --version
-          test "$(uname -m)" = arm64
+          test "$(uname -m)" = "${{ matrix.arch }}"
           sh macos/build.sh "$RUNNER_TEMP/build"
-      - run: |
+          sh macos/stock.sh "$RUNNER_TEMP/stock"
+      - name: Conformance and terminal checks
+        run: |
           bin="$RUNNER_TEMP/build/baash"
+          stock="$RUNNER_TEMP/stock/build/bash"
+          python3 -B macos/compare.py "$bin" "$stock"
+          python3 -B macos/compare.py "$bin" /bin/bash
+          cargo test --locked --release --test core --manifest-path engine/Cargo.toml --target-dir "$RUNNER_TEMP/build/rust"
           status=0
-          for suite in test_script test_process test_engine test test_projects; do
+          for suite in test_script test_process test_engine test test_projects test_workers; do
             python3 -B "interactive/$suite.py" "$bin" || status=1
           done
+          python3 -B interactive/test_apps.py "$bin" . -k test_node || status=1
+          command -v tmux || brew install tmux
+          python3 -B interactive/test_resize.py "$bin" || status=1
           exit "$status"
+      - name: Benchmark native PTYs
+        if: always()
+        run: |
+          bin="$RUNNER_TEMP/build/baash"
+          stock="$RUNNER_TEMP/stock/build/bash"
+          test -x "$bin" && test -x "$stock" || exit 1
+          mkdir results
+          python3 -B interactive/bench.py --baash "$bin" --bash "$stock" | tee results/prompt.json
+          python3 -B interactive/bench_menu.py "$bin" | tee results/menu.json
+          python3 -B interactive/bench_history.py "$bin" | tee results/history.json
+        shell: bash

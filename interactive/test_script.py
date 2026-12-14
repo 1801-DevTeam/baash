@@ -410,7 +410,7 @@ fn main() { print(status_name(true)) }"""
         self.assertEqual(self.script(src), b"module ready\n")
         msg = json.loads(self.script('use "./labels.baax" {bad}\nprint(bad())',
                                      status=1, machine=True))
-        self.assertEqual((msg["file"], msg["span"]["line"]), (str(module), 6))
+        self.assertEqual((msg["file"], msg["span"]["line"]), (str(module.resolve()), 6))
         self.script('use "./labels.baax" {prefix}', status=2)
         module.write_text('export fn fail() -> Int { return "no" }')
         self.script('use "./labels.baax" {fail}', mode="check", status=2)
