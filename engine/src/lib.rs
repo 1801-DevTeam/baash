@@ -756,7 +756,8 @@ Use --tour to try a change in a disposable session.",
         }
         "--doctor" | "--plugins" => {
             if flag == "--doctor" {
-                println!("BAASH {}   Linux {}\nConfig  {:?}\nData    {:?}\nSQLite history  {}   retention {}\nHighlight  {}   Suggestions  {}   Menus  {}",
+                let platform = if cfg!(target_os = "cygwin") { "Windows (MSYS2)" } else { "Linux" };
+                println!("BAASH {}   {platform} {}\nConfig  {:?}\nData    {:?}\nSQLite history  {}   retention {}\nHighlight  {}   Suggestions  {}   Menus  {}",
                     env!("CARGO_PKG_VERSION"),std::env::consts::ARCH,settings::directory().join("config.toml"),settings::data(),
                     if cfg.history{"on"}else{"off"},cfg.retention,cfg.highlight,cfg.suggestions,cfg.menus);
                 println!(

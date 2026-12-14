@@ -49,6 +49,7 @@ with tempfile.TemporaryDirectory(prefix="baash qa é ") as d:
     print("Bash comparison",len(cases),"passed")
     args = ["", "a b", "*", "x\"y", "a'b", "line\nbreak", "$HOME", "café 猫", "a b\\", r"C:\sample dir\file"]
     assert run("-c",r'''printf '%s\0' "$@"''',"test",*args).stdout == b"".join(v.encode()+b"\0" for v in args)
+    assert b"Windows (MSYS2) x86_64" in run("--doctor").stdout
     assert b"glacial" in run("--settings").stdout
     assert b"opaque" in run("--settings").stdout
     assert b"false" in run("--settings",extra={"NO_COLOR":"1"}).stdout
@@ -56,6 +57,9 @@ with tempfile.TemporaryDirectory(prefix="baash qa é ") as d:
     assert run("-c",'cygpath -u "C:\\Windows"').stdout==b"/c/Windows\n"
     assert run("-c",'printf ok | grep ok | sed s/ok/pass/').stdout==b"pass\n"
     run("-c","set -e; for t in git curl ssh scp rsync vim jq tar gzip find diff awk; do command -v $t; done; git --version; curl --version; ssh -V; jq --version; vim --version")
+    run("-c","perl -MGDBM_File -MNDBM_File -e 1")
+    assert run("-c","make -sf -",data=b"all:\n\t@echo available\n").stdout==b"available\n"
+    run("-c","patch --version && dos2unix --version")
     assert run("-c",r'''MSYS2_ARG_CONV_EXCL='*' cmd.exe /d /c echo win32''').stdout.strip()==b"win32"
     run("-c","git init -q -b fixture")
     (home/"package.json").write_text('{"scripts":{"check":"exit 7"}}')
@@ -64,6 +68,7 @@ with tempfile.TemporaryDirectory(prefix="baash qa é ") as d:
     print("Arguments, tools and project discovery passed")
     examples = root/"examples/script"
     job = examples/"report.baax"
+    run("--script","test",r".\examples\script\report.baax",cwd=root)
     for action in ["check","test","fmt"]:
         run("--script",action,str(job),*(["--check"] if action=="fmt" else []))
     assert json.loads(run("--script","run",str(job),"--inventory",str(examples/"inventory.json"),"--as-json").stdout)==expected

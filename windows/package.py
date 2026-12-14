@@ -141,6 +141,30 @@ def stage():
     shutil.copyfile(src/'docs/WINDOWS.md',dst/'Start here.md')
     notices()
 
+def check_imports():
+    """Check all bundled PE files, including optional Perl modules."""
+    system = Path(os.environ["SystemRoot"])/"System32"
+    tools = sdk/'usr/bin'
+    env = dict(os.environ, PATH=str(tools)+';'+str(system))
+    available = {p.name.lower() for folder in (system,dst/'usr/bin') for p in folder.iterdir()}
+    paths = sorted(p for p in dst.rglob('*') if p.suffix.lower() in ('.exe','.dll'))
+    missing = set()
+    for start in range(0,len(paths),60):
+        # Relative paths keep the command line below the Windows limit.
+        batch = [p.relative_to(dst).as_posix() for p in paths[start:start+60]]
+        result = subprocess.run([tools/'objdump.exe','-p',*batch], cwd=dst, env=env,
+                                stdout=subprocess.PIPE, check=True)
+        for line in result.stdout.decode(errors='replace').splitlines():
+            if 'file format' in line:
+                current = line.split(':',1)[0]
+            if 'DLL Name:' in line:
+                dll = line.partition('DLL Name:')[2].strip().lower()
+                if dll not in available and not dll.startswith(('api-ms-win-','ext-ms-win-')):
+                    missing.add((current,dll))
+    if missing:
+        raise ValueError(f'Missing runtime dependencies: {sorted(missing)}')
+    print(f'Checked imports of {len(paths)} Windows binaries')
+
 def archive():
     dest = dst.with_suffix('.zip')
     files = sorted(p for p in dst.rglob('*') if p.is_file() and p != dst/'SHA256SUMS')
@@ -174,5 +198,6 @@ if __name__ == '__main__':
         if not args.stage_only:
             build()
         stage()
+        check_imports()
         subprocess.run([sys.executable,src/'windows/check.py',dst],check=True)
     archive()

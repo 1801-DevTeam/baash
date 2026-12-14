@@ -21,9 +21,9 @@ Glacial uses solid menus and adaptive previews. Widen the window to at least 80 
 
 Use `cd '/c/Program Files'` or `cd "$(cygpath -u 'C:\Program Files')"`. Use `cygpath -aw .` to copy a Windows path. To open the current directory in Explorer, run `explorer.exe "$(cygpath -aw .)"` if Explorer is on PATH. Use `MSYS2_ARG_CONV_EXCL='*' cmd.exe /d /c ver` for native switches that look like paths. MSYS2 can translate POSIX-looking arguments to native paths. [Path conversion](https://www.msys2.org/docs/filesystem-paths/) describes selective exclusions.
 
-The app adds its own Unix tools to this process's PATH. It includes stock Bash and sh for existing scripts, Git, SSH clients, rsync, curl, jq, find, grep, sed, awk, coreutils, archives, less, nano and Vim. Project commands still require the tools your project uses. Run `type -a git` to see which version wins. Do not add the internal usr/bin directory to the system PATH, mix runtime DLLs, or copy just the executable.
+The app adds its own Unix tools to this process's PATH. It includes stock Bash and sh for existing scripts, Git, make, patch, SSH clients, rsync, curl, jq, find, grep, sed, awk, coreutils, archives, less, nano and Vim. Project commands still require the tools your project uses. Run `type -a git` to see which version wins. Do not add the internal usr/bin directory to the system PATH, mix runtime DLLs, or copy just the executable.
 
-Bash syntax stays active for `-c`, normal input and unflagged files. Use LF for Bash files. Use `baash --script run file.baax` for BAASH Script and `baash --script prompt` for its separate prompt. See docs/SCRIPT.md for the implemented subset. Reports read data relative to the invocation directory. Imports resolve next to the importing file.
+Bash syntax stays active for `-c`, normal input and unflagged files. Use LF for Bash files. To convert a copy, run `dos2unix -n input.sh converted.sh`. Use `baash --script run file.baax` for BAASH Script and `baash --script prompt` for its separate prompt. See docs/SCRIPT.md for the implemented subset. Reports read data relative to the invocation directory. Imports resolve next to the importing file.
 
 ## Your files
 
