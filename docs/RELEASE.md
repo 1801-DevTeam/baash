@@ -620,3 +620,39 @@ two tmux checks with each WSL library set. This includes the four app
 fixtures. Both archives verified, vendored source rebuilt offline, and
 the isolated install, upgrade, rollback and uninstall passed. The paired
 86-group Bash logs differed only in paths, build, banner and usage.
+
+### Independent Linux kernels and SSH
+
+The d95408bd archive binary ran in two isolated x86-64 QEMU guests with
+stock distribution kernels. Each guest booted a small RAM filesystem
+with its distribution's dynamic loader, libraries, Bash, Python, tmux
+and OpenSSH, plus a static BusyBox init. The BAASH process ran as an
+ordinary user. TCG emulated the CPU. There was no virtual network card,
+shared host directory or host SSH listener. Each guest used its own
+loopback OpenSSH server with a fresh account and temporary keys.
+
+| Guest | Terminal stack | Direct PTY | SSH PTY |
+|---|---|---|---|
+| Ubuntu 7.0.0-48-generic | tmux 3.6, OpenSSH 10.2p1 | pass | pass |
+| Arch 7.3.8-arch1-1 | tmux 3.8a, OpenSSH 10.6p2 | pass | pass |
+
+Run `python3 -B interactive/test_resize.py "$bin"` and
+`python3 -B interactive/test.py "$bin" -k tiny_paste` in each guest.
+Repeat with a launcher in place of the binary that requests an SSH PTY
+on loopback and execs BAASH with --norc --noprofile -i. Preserve the
+fixture paths for HOME, HISTFILE and INPUTRC plus its TERM, PS1 and
+LC_ALL. The test process and the remote shell must see the same files.
+
+All four combinations passed UTF-8 cursor cells, completion paging,
+six snippet cancellation races, history insertion, and a pending project
+lookup. The latter holds a write lease until the worker requests a real
+manifest, then resizes, cancels and inserts Z inside the draft. Cursor
+column 16 and the submitted output draZft are both required. In a
+15-column terminal the 8,192-byte bracketed paste passed Vi and Emacs
+with C and C.UTF-8. Both guests ran the original file report too.
+
+The initial narrow paste assertion stopped on a redraw of PS1 before
+the command completed. Waiting for the computed length fixed that test
+on both slower terminals. These measurements cover the native kernels
+and user libraries in minimal guests. They do not measure bare hardware,
+a full desktop configuration, or packet delay on a remote network.

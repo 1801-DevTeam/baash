@@ -83,8 +83,10 @@ class Tests(unittest.TestCase):
                 ) as t:
                     data = b"v=" + b"x" * 8192
                     t.send(b"\x1b[200~" + data + b"\x1b[201~")
-                    t.submit()
-                    self.assertIn(b"8192\r\n", t.submit(b"echo ${#v}"))
+                    # A narrow terminal can repaint PS1 in the middle of
+                    # the paste. Wait for the computed length, which cannot
+                    # appear in the echoed input, before declaring success.
+                    t.send(b'\recho ${#v}\r', until=b'8192\r\n')
 
     def test_identity(self):
         out = subprocess.check_output([SHELL, '--version'])

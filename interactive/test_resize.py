@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Check the actual terminal cells across a resize. Requires tmux."""
 # SPDX-License-Identifier: GPL-3.0-or-later
+import fcntl
 import os
+import signal
 from pathlib import Path
 import shlex
 import subprocess
@@ -105,5 +107,28 @@ with tempfile.TemporaryDirectory() as home:
         check_screen('baash$ git diff --stat', 22)
         print('PASS: snippet resize, draft restoration and history insertion')
         print('PASS: resize, UTF-8 cursor cells, menu paging, filter, insertion, interrupt')
+        # Hold a real manifest read in the lookup process. This also works
+        # through a loopback SSH PTY when both ends share the fixture.
+        manifest = Path(home, 'package.json')
+        manifest.write_text('{"scripts":{"trial":"true"}}')
+        tm('send-keys', 'C-u', 'cd', 'Enter')
+        check_screen('baash$', 7)
+        with manifest.open('r+') as handle:
+            old = signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGIO})
+            try:
+                fcntl.fcntl(handle, fcntl.F_SETLEASE, fcntl.F_WRLCK)
+                tm('send-keys', 'echo draft', 'Left', 'Left', 'C-x', 'p')
+                if not signal.sigtimedwait({signal.SIGIO}, 2):
+                    raise AssertionError('No manifest lookup observed')
+                tm('resize-window', '-x', '35', '-y', '18', ';',
+                   'send-keys', 'C-g', 'Z')
+                check_screen('baash$ echo draZft', 16)
+                tm('send-keys', 'Enter')
+                check_screen('draZft\nbaash$', 7)
+            finally:
+                fcntl.fcntl(handle, fcntl.F_SETLEASE, fcntl.F_UNLCK)
+                signal.sigtimedwait({signal.SIGIO}, 0)
+                signal.pthread_sigmask(signal.SIG_SETMASK, old)
+        print('PASS: pending manifest read, resize, cancel and next key')
     finally:
         tm('kill-server')
