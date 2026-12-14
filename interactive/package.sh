@@ -35,7 +35,7 @@ cp -R examples/script "$dir/examples/"
 cp -R brand editors "$dir/"
 cp docs/*.md docs/*.toml docs/*.schema.json "$dir/docs"
 cp -R docs/measurements "$dir/docs/"
-cp interactive/project.bash interactive/demo.sh "$dir/interactive"
+cp interactive/project.bash interactive/project.zsh interactive/demo.sh "$dir/interactive"
 python3 - "$dir" "$stage/$src/vendor" <<'PY'
 from pathlib import Path
 import shutil

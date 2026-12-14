@@ -104,8 +104,8 @@ The following batches give every remaining item a place. A checkpoint above can 
 - [x] **C03a** Bound BAASH history I/O, index scans and picker replies. Test timeouts, worker backpressure and refreshing changed manifests. Flag help uses an in-memory table. Bash providers stay on the shell thread.
 - [x] **C03b** Bound additional completion work on large sets, including filter latency. Preserve Bash provider behavior. Test interrupted and failed providers.
 - [x] **C04** Extract a [versioned Rust library](RELEASE.md#standalone-core) with explicit inputs for context, history, completion and ranking. Publish fixture schemas, cancellation rules and a compatibility policy. No caller should need to link Bash.
-- [ ] **C05** Extend stock Bash and add Zsh. Test identical choices, quoting, cancellation, input restoration and explicit capability discovery. Keep a reduced widget mode where native hooks are unavailable.
-- [ ] **C06** Publish a conformance suite for adapters including missing fields, unknown API versions, unusual paths and private mode. Freeze the shared behavior before adding further adapters.
+- [x] **C05** [Extend stock Bash and add Zsh](RELEASE.md#bash-and-zsh-conformance). Test identical choices, quoting, cancellation, input restoration and explicit capability discovery. Keep a reduced widget mode where native hooks are unavailable.
+- [x] **C06** Publish a [conformance suite](CORE.md#insert-only-project-widgets) for adapters including missing fields, unknown API versions, unusual paths and private mode. Freeze the shared behavior before adding further adapters.
 - [ ] **C07** Add Fish and PowerShell adapters with native quoting and keyboard conventions. Never insert Bash-only syntax into a different shell. Document unsupported features per adapter.
 
 ## Extensions and team workflows

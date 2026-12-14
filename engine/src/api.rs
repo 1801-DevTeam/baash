@@ -73,6 +73,10 @@ impl Request {
             || !self.cwd.to_str().is_some_and(history::clean)
             || self.prefix.len() > 4096
             || self.history.len() > 2048
+            || self
+                .history
+                .iter()
+                .any(|r| !std::path::Path::new(&r.cwd).is_absolute())
             || self.candidates.len() > 3000
             || !self.candidates.iter().all(|s| history::clean(s))
             || self.candidates.iter().map(String::len).sum::<usize>() > 128 * 1024
@@ -139,7 +143,7 @@ impl Request {
 }
 
 pub fn capabilities() -> serde_json::Value {
-    serde_json::json!({"api":VERSION,"library":"baash-engine","features":["project","outcomes","completion-prefix","private"],"widgets":["bash"],"insertion":"review"})
+    serde_json::json!({"api":VERSION,"library":"baash-engine","features":["project","outcomes","completion-prefix","private"],"widgets":["bash","zsh"],"insertion":"review"})
 }
 
 pub(crate) fn stdin_query() -> i32 {
@@ -176,4 +180,45 @@ pub(crate) fn stdin_query() -> i32 {
             1
         }
     }
+}
+
+// A framed, NUL-delimited reply lets a shell reject incomplete output
+// without evaluating JSON, interpolating text or requiring another tool.
+pub(crate) fn widget(adapter: Option<&str>, private: bool) -> i32 {
+    use std::io::Write;
+    let Some(shell @ ("bash" | "zsh")) = adapter else {
+        return 2;
+    };
+    let Ok(Some(items)) = crate::worker::request(300, -1, || {
+        let mut cfg = Settings::load();
+        if shell != "bash" {
+            // Reviewed Bash fragments may use syntax unavailable in ZLE.
+            cfg.plugins.clear();
+            cfg.actions.clear();
+            cfg.test_overrides.clear();
+        }
+        let cwd = std::env::current_dir().ok()?;
+        let root = context::roots(&cwd).package;
+        let history = if !private && cfg.history {
+            history::project(root, cfg.retention.min(2048), true).unwrap_or_default()
+        } else {
+            vec![]
+        };
+        let rows = context::rows(history.iter(), root, &cfg);
+        let mut items = context::ranked(&cwd, &cfg, &["shell.start", "prompt"], &rows);
+        items.retain(|(cmd, reason)| history::clean(cmd) && history::clean(reason));
+        Some(items)
+    }) else {
+        return 1;
+    };
+    let mut out = std::io::stdout().lock();
+    let result = (|| -> std::io::Result<()> {
+        write!(out, "baash-widget-{VERSION}-{shell}\0")?;
+        for (command, reason) in items {
+            write!(out, "{command}\0{reason}\0")?;
+        }
+        write!(out, "end\0")?;
+        out.flush()
+    })();
+    i32::from(result.is_err())
 }

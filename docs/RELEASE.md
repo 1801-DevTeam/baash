@@ -722,3 +722,16 @@ A nested directory with a space, apostrophe, Unicode and literal shell
 metacharacters returned the same choices as --project-json. Supplying
 a local success changed the order. The same outcome in private mode
 or another directory did not. Invalid input left stdout empty.
+
+### Bash and Zsh conformance
+
+Private d5cbd879 plus C05 and C06. All seven test_adapters.py groups
+passed with both library sets, Bash and Zsh 5.9. The [v1 protocol](CORE.md#insert-only-project-widgets)
+matched --project-json for the unusual-path project. Ordinary mode
+ranked the saved success first, private mode preserved the initial order.
+Both editors preserved echo draft at cursor 8 across cancellation and
+an immediately queued key. Selection inserted the expected literal
+parent command without execution. A stub backend returning partial,
+empty and wrong-version fields left the input untouched. The initial
+Zsh prototype invalidated the display too early, switching terminal
+mode before Ctrl-G. Invalidating on widget exit fixed this.

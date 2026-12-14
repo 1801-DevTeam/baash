@@ -136,6 +136,19 @@ Change into a project and use the binding. Type a number and press Enter
 to insert the command, or press Enter with no number to cancel. Stock Bash
 does not contribute structured history via this adapter.
 
+For Zsh with ZLE, choose an unused key in the active keymap.
+
+```zsh
+export BAASH_BIN="$PWD/baash"
+source interactive/project.zsh
+bindkey '^Xp' baash_project
+```
+
+In either adapter set `BAASH_WIDGET_PRIVATE=1` to skip saved ranking.
+Use Ctrl-G to keep the draft. The Zsh widget leaves out user-supplied
+Bash fragments. Run `baash --capabilities` or read the [Core contract](docs/CORE.md)
+for compatibility and the Rust API.
+
 ## Try a setting
 
 `baash --tour` prints a short practice session. Preview settings with
