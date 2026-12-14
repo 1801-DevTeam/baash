@@ -675,6 +675,54 @@ git = [{group="subcommand",text="help",help="Local help"}]
             t.send(CANCEL+b'\x01\x0b')
             self.assertIn(b'No catalog entries',t.send(b'cat $DATA'+X+b'l'))
 
+    @unittest.skipUnless(Path('/usr/bin/vim').exists(), "Vim unavailable")
+    def test_external_draft(self):
+        with session(width=140, BAASH_HIGHLIGHT='0', **self.opts) as t:
+            t.send(b"echo original\x02\x02"+X+b"o",until=b"F2 return")
+            t.send(b"A trash\x1b:BaashCancel\r",until=PROMPT)
+            self.assertIn(b"originZal\r\n",t.submit(b"Z"))
+            t.send(b"echo initial"+X+b"o",until=b"F2 return")
+            t.send(b"A revised\x1b:BaashAccept\r",until=PROMPT)
+            self.assertIn(b"echo initial revised",t.send(b"\x0c"))
+            self.assertIn(b"test$ echo initial",t.send(b"\x1f\x0c"))
+            self.assertIn(b"initial\r\n",t.submit())
+            doc=b"cat <<'EOF'\n  two spaces\n\tliteral $HOME\nEOF"
+            t.send(b"\x1b[200~"+doc+b"\x1b[201~"+X+b"o",until=b"F2 return")
+            t.send(b"2GA!\x1b:BaashAccept\r",until=PROMPT)
+            self.assertIn(b"  two spaces!\r\n\tliteral $HOME\r\n",t.submit())
+
+    @unittest.skipUnless(Path('/usr/bin/vim').exists(), "Vim unavailable")
+    def test_multiple_line_marks(self):
+        with session(width=140,BAASH_HIGHLIGHT='0', **self.opts) as t:
+            text=b"echo first\necho second\necho third"
+            t.send(b"\x1b[200~"+text+b"\x1b[201~"+X+b"o",until=b"F2 return")
+            t.send(b":1BaashMark\r:3BaashMark\r:BaashIndent\r:BaashAccept\r",until=PROMPT)
+            view=t.send(b"\x0c")
+            self.assertIn(b"test$   echo first",view)
+            self.assertIn(b"  echo third",view)
+            self.assertNotIn(b"  echo second",view)
+
+    @unittest.skipUnless(Path('/usr/bin/vim').exists(), "Vim unavailable")
+    def test_mouse_and_keyboard(self):
+        for mouse in [False, True]:
+            with session(width=140, BAASH_HIGHLIGHT='0', **self.opts) as t:
+                t.send(b"echo ask"+X+b"o",until=b"F2 return")
+                if mouse:
+                    self.assertIn(b"1006",t.send(b"\x1b[17~"))
+                    t.send(b"\x1b[<0;2;1M\x1b[<0;2;1m")
+                else:
+                    t.send(b"0l")
+                t.send(b"rZ:BaashAccept\r",until=PROMPT)
+                self.assertIn(b"test$ eZho ask",t.send(b"\x0c"))
+
+    def test_narrow_combining(self):
+        for width in [15,80]:
+            with session(width=width, NO_COLOR="1", **self.opts) as t:
+                raw="猫e\u0301".encode()
+                view=t.send(b"\x1b[200~echo "+raw+b"\necho OK\x1b[201~")
+                self.assertNotIn(b"\x1b[1;36m",view)
+                self.assertIn(raw+b"\r\nOK\r\n", t.send(b"\r",until=raw+b"\r\nOK\r\n"))
+
     def test_bookmarks(self):
         self.base.mkdir()
         target=self.root/"team's files $HOME"

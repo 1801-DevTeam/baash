@@ -10,6 +10,7 @@
 #include <unistd.h>
 #include "bashansi.h"
 #include "shell.h"
+#include "flags.h"
 #include "parser.h"
 #include "execute_cmd.h"
 #include "bashhist.h"

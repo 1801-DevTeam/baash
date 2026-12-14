@@ -853,3 +853,17 @@ engine tests and seven focused Bash completion tests. The grouped
 fixture covers flags, subcommands, values, a command override, dynamic
 input and a filename with an apostrophe and space. Native Tab continues
 to call providers with their own ordering, quoting and suffix handling.
+
+### Multiline drafts and terminal input
+
+Development build after 1c4c8c8b. Each library set passed 50 engine
+tests and four tmux checks. In `test_external_draft`, Vim 9.1 returned
+a multiline heredoc with unchanged delimiter, spaces, tab and literal
+dollar expression. Cancellation restored a shifted cursor. Ctrl-_
+undid acceptance. `test_multiple_line_marks` indented two nonadjacent
+lines while leaving the middle one alone. In `test_mouse_and_keyboard`,
+the optional SGR click and keyboard motion changed the same character.
+A 15-column monochrome paste retained wide and combining characters.
+The tmux test verifies the cursor and a custom right-aligned PS1 label.
+Draft transfer now uses anonymous Linux memory files. An earlier
+scratch-file prototype could leave a file after abrupt termination.

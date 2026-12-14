@@ -555,3 +555,20 @@ git = [{group="subcommand", text="help", help="Local Git help"}]
 Groups are `subcommand`, `flag`, `value` and `path`. The catalog shows
 up to 128 matches and examines at most 512 local directory entries.
 Use Tab for quoted or dynamic input and deeper paths.
+
+### Edit a long draft in Vim
+
+On Linux with `/usr/bin/vim` and procfs, press Ctrl-X then `o` in an
+enhanced Emacs session. The isolated editor opens a wrapped view of
+the original text. Press Escape for normal mode. Use `%` on a bracket
+to find its mate. F4 marks or unmarks lines, including a visual range.
+F5 indents all marked lines by two spaces. These selections track line
+numbers, so mark after adding or deleting lines. F6 toggles mouse support.
+Use the arrow keys or Vim motions instead of clicking.
+
+F2 returns the draft to the prompt for review. F3 cancels. The named
+commands are `:BaashAccept`, `:BaashCancel`, `:BaashMark` and
+`:BaashIndent`. No automatic indentation changes heredocs. Editor
+profiles, modelines, swap and persistent undo are off. Use UTF-8 with
+LF endings up to 64 KiB. Private and restricted sessions skip the editor.
+Bash's Ctrl-X Ctrl-E keeps its usual edit-and-execute behavior.

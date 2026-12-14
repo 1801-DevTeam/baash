@@ -54,10 +54,10 @@ The following batches give every remaining item a place. A checkpoint above can 
 - [x] **E03** Erase reflowed menu rows on cancellation and resize. [tmux regression](RELEASE.md#prompt-reflow) covers immediate and delayed cancellation, interruption, cursor cells and the next typed key.
 - [x] **E04** Park a draft, run a separate lookup and restore the draft, cursor and selection. Support a session-local buffer stack and undo. Never persist parked drafts.
 - [x] **E05** Select, move, duplicate or reorder a whole argument, jump across pipeline stages and cycle equivalent quoting. Preserve empty arguments and nested substitutions. Refuse ambiguous rewrites with a reason.
-- [ ] **E06** Expand long commands into a multiline editor. Match brackets, indent, support multiple selections and round-trip an external editor. Preserve heredoc delimiters and literal indentation. Cancel restores the original.
+- [x] **E06** Expand long commands into a multiline editor. Match brackets, indent, support multiple selections and round-trip an external editor. Preserve heredoc delimiters and literal indentation. Cancel restores the original.
 - [x] **E07** Group completions by flags, values, paths and subcommands. Rank within a group, show short descriptions, explain key bindings on demand and let each command override defaults. Preserve provider quoting.
 - [x] **E08** Underline an invalid option or missing literal path, provide offline help and offer a correction for review. Leave dynamic expansions and paths on unavailable mounts unjudged.
-- [ ] **E09** Test wide and combining characters, pasted multiline text, narrow views, right prompts and optional mouse navigation. Keep an equivalent keyboard action and a readable monochrome fallback.
+- [x] **E09** Test wide and combining characters, pasted multiline text, narrow views, right prompts and optional mouse navigation. Keep an equivalent keyboard action and a readable monochrome fallback.
 
 ## Projects and prediction
 

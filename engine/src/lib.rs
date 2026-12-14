@@ -4,6 +4,7 @@ mod appearance;
 mod catalog;
 mod context;
 mod edit;
+mod editor;
 mod explain;
 mod history;
 mod inspect;
@@ -345,6 +346,7 @@ impl Engine {
 }
 const KEYS: &str = "Ctrl-R       Search recent history
 Ctrl-T/Y     In history, switch scope or refresh
+Ctrl-X o     Edit draft in Vim and return
 Ctrl-X [     Park current draft
 Ctrl-X ]     Restore draft on an empty line
 Ctrl-X p     Project commands

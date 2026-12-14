@@ -384,6 +384,40 @@ apply_edit (int start, int end, int pos, const char *text)
   rl_point = pos;
 }
 
+/* The optional editor owns the terminal until it exits. Block the Bash
+   child reaper while the synchronous editor waits for its own child. */
+static int
+open_editor (int count, int key)
+{
+  sigset_t block, previous;
+  int meta;
+#if defined (RESTRICTED_SHELL)
+  if (restricted)
+    return rl_ding ();
+#endif
+  if (!rl_baash_menu_enabled || baash_private || rl_explicit_arg ||
+      rl_get_keymap () != emacs_standard_keymap || rl_display_prompt != rl_prompt ||
+      RL_ISSTATE (RL_STATE_MACROINPUT | RL_STATE_MACRODEF))
+    return rl_ding ();
+  sigemptyset (&block);
+  sigaddset (&block, SIGCHLD);
+  if (sigprocmask (SIG_BLOCK, &block, &previous) != 0)
+    return rl_ding ();
+  meta = STREQ (rl_variable_value ("input-meta"), "on");
+  rl_crlf ();
+  if (rl_deprep_term_function)
+    (*rl_deprep_term_function) ();
+  rl_clear_signals ();
+  engine_editor (rl_line_buffer, rl_point, apply_edit);
+  if (rl_prep_term_function)
+    (*rl_prep_term_function) (meta);
+  rl_set_signals ();
+  sigprocmask (SIG_SETMASK, &previous, 0);
+  rl_on_new_line ();
+  rl_forced_update_display ();
+  return 0;
+}
+
 static int
 edit_argument (int count, int key)
 {
@@ -418,6 +452,7 @@ bind_tools (Keymap map)
     rl_bind_keyseq_in_map ("\022", recall, map);
 #define BIND(key, fn) rl_bind_key_if_unbound_in_map (key, fn, emacs_ctlx_keymap)
   BIND ('?', show_keys);
+  BIND ('o', open_editor);
   BIND ('m', edit_argument);
   BIND ('u', edit_argument);
   BIND ('q', edit_argument);
