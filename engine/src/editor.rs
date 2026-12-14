@@ -10,7 +10,7 @@ use std::{
 
 // Only the synchronous editor inherits these anonymous files. Even an
 // abrupt terminal close cannot leave a named copy of the user's draft.
-#[cfg(not(target_os = "cygwin"))]
+#[cfg(not(any(target_os = "cygwin", target_os = "macos")))]
 fn scratch(bytes: &[u8]) -> io::Result<(File, String)> {
     let fd = unsafe { libc::memfd_create(c"baash-edit".as_ptr(), 0) };
     if fd < 0 {
@@ -22,9 +22,9 @@ fn scratch(bytes: &[u8]) -> io::Result<(File, String)> {
     Ok((file, format!("/proc/self/fd/{fd}")))
 }
 
-// MSYS duplicates open descriptors via /dev/fd. Remove the empty
+// Darwin and MSYS duplicate open descriptors via /dev/fd. Remove the empty
 // scratch file before writing anything, including private drafts.
-#[cfg(target_os = "cygwin")]
+#[cfg(any(target_os = "cygwin", target_os = "macos"))]
 fn scratch(bytes: &[u8]) -> io::Result<(File, String)> {
     use std::os::unix::ffi::OsStrExt;
     let path = std::env::temp_dir().join("baash-edit-XXXXXX");
@@ -61,7 +61,7 @@ fn edit(input: &str, point: usize) -> io::Result<Option<String>> {
         .env("BAASH_EDIT_RESULT", dest)
         .env("PATH", "/usr/bin:/bin")
         .env("TERM", std::env::var("TERM").unwrap_or_default())
-        .env("LC_ALL", "C.UTF-8")
+        .env("LC_ALL", if cfg!(target_os = "macos") { "en_US.UTF-8" } else { "C.UTF-8" })
         .args([
             "-Nu",
             "NONE",

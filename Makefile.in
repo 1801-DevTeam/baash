@@ -637,13 +637,17 @@ windows-argv.o: $(srcdir)/windows/argv.c
 	$(CC) $(CFLAGS) -c $< -o $@
 endif
 
+ifneq (,$(filter darwin%,$(OS)))
+DARWIN_LIBS = -lz -liconv -framework Security -framework CoreFoundation -framework SystemConfiguration
+endif
+
 ENGINE = rust/release/libbaash_engine.a
 $(ENGINE): $(srcdir)/engine/Cargo.toml $(srcdir)/engine/Cargo.lock $(wildcard $(srcdir)/engine/src/*.rs) $(wildcard $(srcdir)/engine/src/*/*.rs) $(srcdir)/docs/config.toml $(srcdir)/docs/events-v1.json $(srcdir)/engine/src/editor.vim $(wildcard $(srcdir)/brand/*.jsonc)
 	cargo build --locked --release --manifest-path "$(srcdir)/engine/Cargo.toml" --target-dir "$(BUILD_DIR)/rust"
 
 $(Program): $(ENGINE) $(WINDOWS_ARGS) $(OBJECTS) $(BUILTINS_DEP) $(LIBDEP) .build
 	$(RM) $@
-	$(CC) $(BUILTINS_LDFLAGS) $(LIBRARY_LDFLAGS) $(LDFLAGS) -o $(Program) $(OBJECTS) $(WINDOWS_ARGS) $(ENGINE) $(LIBS) -lpthread -ldl -lm $(WINDOWS_LIBS)
+	$(CC) $(BUILTINS_LDFLAGS) $(LIBRARY_LDFLAGS) $(LDFLAGS) -o $(Program) $(OBJECTS) $(WINDOWS_ARGS) $(ENGINE) $(LIBS) -lpthread -ldl -lm $(WINDOWS_LIBS) $(DARWIN_LIBS)
 	ls -l $(Program)
 	-$(SIZE) $(Program)
 

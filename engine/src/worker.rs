@@ -56,9 +56,9 @@ fn spawn(f: impl FnOnce()) -> Result<i32, Failure> {
 
 // Block Bash's SIGCHLD reaper while a private picker child is
 // outstanding. Restore the exact previous mask on every return path.
-#[cfg(target_os = "cygwin")]
+#[cfg(any(target_os = "cygwin", target_os = "macos"))]
 struct Mask(libc::sigset_t);
-#[cfg(target_os = "cygwin")]
+#[cfg(any(target_os = "cygwin", target_os = "macos"))]
 impl Mask {
     fn block() -> Result<Self, Failure> {
         unsafe {
@@ -73,13 +73,13 @@ impl Mask {
         }
     }
 }
-#[cfg(target_os = "cygwin")]
+#[cfg(any(target_os = "cygwin", target_os = "macos"))]
 impl Drop for Mask {
     fn drop(&mut self) {
         unsafe { libc::sigprocmask(libc::SIG_SETMASK, &self.0, std::ptr::null_mut()); }
     }
 }
-#[cfg(target_os = "cygwin")]
+#[cfg(any(target_os = "cygwin", target_os = "macos"))]
 fn spawn(f: impl FnOnce()) -> Result<i32, Failure> {
     unsafe {
         match libc::fork() {
@@ -96,7 +96,7 @@ fn spawn(f: impl FnOnce()) -> Result<i32, Failure> {
     }
 }
 
-#[cfg(not(any(target_os = "cygwin", all(target_os = "linux", target_arch = "x86_64"))))]
+#[cfg(not(any(target_os = "cygwin", target_os = "macos", all(target_os = "linux", target_arch = "x86_64"))))]
 fn spawn(_: impl FnOnce()) -> Result<i32, Failure> {
     Err(Unavailable)
 }
@@ -105,9 +105,9 @@ fn retired(pid: i32) -> bool {
     if pid == 0 {
         return true;
     }
-    #[cfg(target_os = "cygwin")]
+    #[cfg(any(target_os = "cygwin", target_os = "macos"))]
     let flags = libc::WNOHANG;
-    #[cfg(not(target_os = "cygwin"))]
+    #[cfg(not(any(target_os = "cygwin", target_os = "macos")))]
     let flags = libc::WNOHANG | libc::__WCLONE;
     let result = unsafe { libc::waitpid(pid, std::ptr::null_mut(), flags) };
     result == pid
@@ -140,7 +140,7 @@ pub fn request<T: Serialize + DeserializeOwned>(
     input: i32,
     work: impl FnOnce() -> T,
 ) -> Result<T, Failure> {
-    #[cfg(target_os = "cygwin")]
+    #[cfg(any(target_os = "cygwin", target_os = "macos"))]
     let _mask = Mask::block()?;
     #[cfg(target_os = "cygwin")]
     let ms = ms.max(180);

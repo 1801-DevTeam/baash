@@ -14,6 +14,13 @@ use std::{
     path::Path as FsPath,
 };
 
+// Darwin has no Linux O_PATH. Require a readable directory there,
+// retaining the pinned descriptor and no-follow check on the leaf.
+#[cfg(target_os = "macos")]
+const DIRECTORY_ACCESS: i32 = libc::O_RDONLY;
+#[cfg(not(target_os = "macos"))]
+const DIRECTORY_ACCESS: i32 = libc::O_PATH;
+
 pub(super) struct Directory {
     original: PathBuf,
     parent: File,
@@ -35,7 +42,7 @@ fn observe(parent: &File, name: &CString, p: usize) -> Result<Option<File>> {
         libc::openat(
             parent.as_raw_fd(),
             name.as_ptr(),
-            libc::O_DIRECTORY | libc::O_PATH | libc::O_NOFOLLOW | libc::O_CLOEXEC,
+            libc::O_DIRECTORY | DIRECTORY_ACCESS | libc::O_NOFOLLOW | libc::O_CLOEXEC,
         )
     };
     if fd >= 0 {
@@ -60,7 +67,7 @@ fn same(a: &File, b: &File, p: usize) -> Result<bool> {
 fn open(dir: &FsPath, p: usize) -> Result<File> {
     OpenOptions::new()
         .read(true)
-        .custom_flags(libc::O_PATH | libc::O_DIRECTORY)
+        .custom_flags(DIRECTORY_ACCESS | libc::O_DIRECTORY)
         .open(dir)
         .map_err(|e| ioerr(p, e))
 }
