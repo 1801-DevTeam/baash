@@ -91,3 +91,63 @@ pub fn stages(names: &str, codes: &str, pipefail: bool) -> Vec<String> {
     );
     out
 }
+
+// Byte spans are useful only when the submitted text can be aligned
+// one-to-one with the parsed outer commands. Decline substitutions,
+// compound forms, redirections and history expansion rather than guessing.
+pub fn spans(line: &str, names: &str, codes: &str) -> Vec<std::ops::Range<usize>> {
+    let count = names.split('|').count();
+    if count < 2 || count != codes.split('|').count() {
+        return vec![];
+    }
+    let mut out = vec![];
+    let mut quote = 0;
+    let mut escape = false;
+    let mut start = 0;
+    for (i, c) in line.bytes().chain([b'|']).enumerate() {
+        if escape {
+            escape = false;
+            continue;
+        }
+        if quote != b'\'' && c == b'\\' {
+            escape = true;
+            continue;
+        }
+        if quote != b'\'' && matches!(c, b'$' | 0x60 | b'!') {
+            return vec![];
+        }
+        if quote != 0 {
+            if c == quote {
+                quote = 0
+            }
+            continue;
+        }
+        match c {
+            b'\'' | b'"' => quote = c,
+            b'&' | b';' | b'(' | b')' | b'{' | b'}' | b'<' | b'>' | b'#' | b'\n' => return vec![],
+            b'|' => {
+                let segment = &line[start..i];
+                let text = segment.trim_matches([' ', '\t']);
+                let word = text.split_ascii_whitespace().next().unwrap_or("");
+                if word.is_empty()
+                    || word.len() > 48
+                    || !word
+                        .bytes()
+                        .all(|c| c.is_ascii_alphanumeric() || b"-_.".contains(&c))
+                    || matches!(word, "time" | "coproc")
+                {
+                    return vec![];
+                }
+                let pos = start + segment.len() - segment.trim_start_matches([' ', '\t']).len();
+                out.push(pos..pos + text.len());
+                start = i + 1;
+            }
+            _ => (),
+        }
+    }
+    if out.len() == count && start == line.len() + 1 {
+        out
+    } else {
+        vec![]
+    }
+}

@@ -244,7 +244,7 @@ command = "echo 'hi {}!'"
             t.submit(b"fail() { return 7; }")
             t.submit(b"set -o pipefail")
             for cmd, expected in [
-                (b"nope | true", (b"1. false", b"exit 1", b"pipefail on")),
+                (b"nope | true", (b"1. false", b"exit 1", b"pipefail on", b"typed nope")),
                 (b"fail | cat", (b"function fail", b"[7 | 0]   exit 7")),
                 (b"{ false; } | (exit 4) | cat", (b"[1 | 4 | 0]   exit 4", b"1. group", b"2. subshell")),
                 (b'echo "$(echo A | cat)" | cat', (b"[0 | 0]", b"1. echo", b"2. cat")),
@@ -260,6 +260,19 @@ command = "echo 'hi {}!'"
             out = t.send(X+b"i")
             self.assertIn(b"exit 130", out)
             self.assertIn(b"interrupted", out)
+
+    def test_move_stage(self):
+        with session(width=110) as t:
+            cmd = "echo '猫|a' | grep x | cat".encode()
+            t.submit(cmd)
+            jump = X+b","
+            t.send(b"\x10"+jump+jump+jump+X+b".")
+            line = t.send(b"Z\x0c")
+            self.assertIn(b"Zgrep", line)
+            self.assertIn(b"ZQgrep", t.send(jump+b"Q\x0c"))
+            t.send(b"\x01\x0b")
+            t.submit(b'echo "$(echo A | cat)" | cat')
+            self.assertIn(b'catZ', t.send(b"\x10"+jump+b"Z\x0c"))
 
     def test_scopes_and_refresh(self):
         self.init()

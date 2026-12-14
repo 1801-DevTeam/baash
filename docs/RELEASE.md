@@ -287,3 +287,19 @@ the newest matching command and working directory. Five, ten and
 45 milliseconds yield a median of 10 and mean of 20. A missing literal
 script is stale, a dynamic path is unknown and a filtered record never
 appears. No script is launched to inspect a file.
+
+### Recalled pipeline navigation
+
+Private build from 67d4eea1 plus O02b, Ubuntu WSL and Arch libraries.
+In an isolated interactive session with history enabled, define
+`alias nope=false`, submit `nope | true` and press Ctrl-X i. Stage 1
+reports false, the typed name nope and exit 1. Close, recall with Ctrl-P
+and press Ctrl-X comma twice to reach the start of the first command.
+Ctrl-X period advances. These keys move only the cursor. Byte spans
+require the exact last submitted line and a one-to-one mapping to the
+outer syntax tree. Quoted pipes and wide arguments are covered.
+Edits, compound forms, expansion and redirection disable movement.
+
+On each library set all 99 tests passed across test, test_engine,
+test_rc2, test_workers, test_projects, test_script and test_process,
+plus both tmux resize checks. The Arch loader still runs on WSL.

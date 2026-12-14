@@ -158,6 +158,7 @@ does not contribute structured history via this adapter.
 | Ctrl-X p | Project commands |
 | Ctrl-X n | Personal and built-in snippets |
 | Ctrl-X i | Last command duration, exit code and up to 64 pipeline stages |
+| Ctrl-X , or Ctrl-X . | Jump backward or forward to a stage start on the unchanged, recalled simple pipeline |
 | Ctrl-X v | Session events without command text |
 | Ctrl-X b, Ctrl-X f, Ctrl-X t | Move back, move forward or transpose shell arguments |
 | Tab, Down, Ctrl-N | Next choice |

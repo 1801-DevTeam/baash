@@ -43,6 +43,7 @@ struct Engine {
     pipeline: String,
     stages: Vec<String>,
     stage_names: String,
+    spans: Vec<std::ops::Range<usize>>,
     pipefail: bool,
     last: String,
     triggers: Vec<&'static str>,
@@ -81,6 +82,7 @@ impl Engine {
             pipeline: String::new(),
             stages: vec![],
             stage_names: String::new(),
+            spans: vec![],
             pipefail: false,
             last: String::new(),
             triggers: vec!["shell.start", "prompt"],
@@ -139,6 +141,25 @@ impl Engine {
         } else {
             vec![]
         };
+        self.spans = if record {
+            explain::spans(&r.command, &self.stage_names, pipeline)
+        } else {
+            vec![]
+        };
+        for ((range, name), label) in self
+            .spans
+            .iter()
+            .zip(self.stage_names.split('|'))
+            .zip(&mut self.stages)
+        {
+            let typed = r.command[range.clone()]
+                .split_ascii_whitespace()
+                .next()
+                .unwrap_or("");
+            if name != "unknown" && name.strip_prefix("function ").unwrap_or(name) != typed {
+                label.push_str(&format!("   typed {typed}"))
+            }
+        }
         self.stage_names.clear();
         self.triggers.push("command.finish");
         self.triggers.push(if status == 0 {
@@ -315,6 +336,7 @@ Ctrl-X d     History in this directory
 Ctrl-X n     Snippets
 Ctrl-X a     Likely next commands
 Ctrl-X i     Last pipeline status
+Ctrl-X ,/.   Move in recalled pipeline
 Ctrl-X v     Session events
 Ctrl-X ?     Keyboard help
 Ctrl-X r     Bash reverse search
@@ -438,11 +460,27 @@ pub extern "C" fn engine_forget() {
     run(|e| {
         e.recent.clear();
         e.stages.clear();
+        e.spans.clear();
         e.last.clear();
         if let Some((_, r)) = &mut e.pending {
             r.command.clear()
         }
     })
+}
+#[no_mangle]
+pub unsafe extern "C" fn engine_stage(line: *const c_char, point: i32, next: i32) -> i32 {
+    run(|e| {
+        if e.private || point < 0 || string(line) != e.last {
+            return None;
+        }
+        let mut positions = e.spans.iter().map(|s| s.start as i32);
+        if next != 0 {
+            positions.find(|p| *p > point)
+        } else {
+            positions.rev().find(|p| *p < point)
+        }
+    })
+    .unwrap_or(-1)
 }
 #[no_mangle]
 pub unsafe extern "C" fn engine_flag(line: *const c_char, point: i32, cb: Emit) {

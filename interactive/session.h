@@ -302,6 +302,20 @@ draft (int count, int key)
   return 0;
 }
 
+static int
+move_stage (int count, int key)
+{
+  int point;
+  if (!record_allowed () || rl_explicit_arg || rl_mark_active_p () ||
+      rl_get_keymap () != emacs_standard_keymap || rl_display_prompt != rl_prompt)
+    return rl_ding ();
+  point = engine_stage (rl_line_buffer, rl_point, key == '.');
+  if (point < 0 || point > rl_end)
+    return rl_ding ();
+  rl_point = point;
+  return 0;
+}
+
 static void
 bind_tools (Keymap map)
 {
@@ -316,6 +330,8 @@ bind_tools (Keymap map)
   BIND ('p', project);
   BIND ('n', snippet);
   BIND ('i', pipeline);
+  BIND (',', move_stage);
+  BIND ('.', move_stage);
   BIND ('v', events);
   BIND ('a', predict);
   BIND ('d', local_history);
