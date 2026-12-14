@@ -339,7 +339,22 @@ in scope, in reverse registration order. At most 64 additional failures
 are reported as code, byte offset and tool status. Keep cleanup short and
 give external cleanup commands a timeout.
 
-The example with functions and match below describes the design.
+The development build also supports match. An unguarded binding or
+underscore covers the remaining inputs. The checker requires both Boolean
+cases or a fallback. For strings, numbers and other open inputs always
+provide a fallback. Guards never count toward coverage. Flat record
+patterns bind only the named fields and a matching record without a
+guard covers all remaining records of that type. For example,
+
+```text
+let item = {name: "large.tgz", size: 2GB}
+print(match item {
+    {name: n, size: s} if s > 1GB => n,
+    _ => "small"
+})
+```
+
+The example with functions below describes the design.
 
 Ordinary failures propagate automatically. Use `try` only where recovery is meaningful. This lets a short script stop on a bad command without making every line repeat a status check. Catching an error must not discard the original source location.
 

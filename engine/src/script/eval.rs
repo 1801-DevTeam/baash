@@ -325,6 +325,55 @@ impl Env {
                     _ => combine(p, op, a, self.expr(y)?)?,
                 }
             }
+            Match(subject, arms) => {
+                let v = self.expr(subject)?;
+                let mut selected = None;
+                for arm in arms {
+                    let mut names = vec![];
+                    let mut bind = |name: &String, value: V| {
+                        if name != "_" {
+                            self.vars.insert(name.clone(), value);
+                            names.push(name.clone())
+                        }
+                    };
+                    match &arm.pattern {
+                        Pattern::Any(name) => bind(name, v.clone()),
+                        Pattern::Fields(fields) => {
+                            for (field, name) in fields {
+                                bind(name, v.field(p, field)?)
+                            }
+                        }
+                        Pattern::Exact(x) => {
+                            if v.compare(&self.expr(x)?) != Some(Ordering::Equal) {
+                                continue;
+                            }
+                        }
+                    }
+                    let outcome = (|| -> Result<Option<V>> {
+                        if let Some(guard) = &arm.guard {
+                            if !matches!(self.expr(guard)?, V::B(true)) {
+                                return Ok(None);
+                            }
+                        }
+                        let value = self.expr(&arm.value)?;
+                        if arm.rethrow {
+                            let V::Fault(err) = value else {
+                                return Err(invalid(p));
+                            };
+                            return Err((*err).clone());
+                        }
+                        Ok(Some(value))
+                    })();
+                    for name in names {
+                        self.vars.remove(&name);
+                    }
+                    if let Some(value) = outcome? {
+                        selected = Some(value);
+                        break;
+                    }
+                }
+                selected.ok_or_else(|| invalid(p))?
+            }
             If(c, y, n) => {
                 if matches!(self.expr(c)?, V::B(true)) {
                     self.block(y)?

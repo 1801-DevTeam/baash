@@ -356,3 +356,14 @@ Each search starts a fresh process for the oldest of 100,000 records.
 
 The Arch launcher adds a shell and dynamic loader invocation. Host
 activity varies. The 10 ms warm p95 target remains inconsistent.
+
+### Checked match expressions
+
+Private build c56eaf32 plus L10 and pending project detection changes.
+All 14 Script test groups passed with Ubuntu and Arch libraries.
+Run [the record example](SCRIPT.md#errors-and-cleanup) to print large.tgz.
+Remove its fallback and check reports B1101. Tests also cover all Boolean
+cases, uncovered values, shadowing between arms, bad field names, invalid
+guards, incompatible results and rethrow with the original error location.
+An invalid match following a marker command prevents the marker from
+being created.

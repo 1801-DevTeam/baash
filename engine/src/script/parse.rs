@@ -190,6 +190,7 @@ impl<'s> Parser<'s> {
                     | "var"
                     | "type"
                     | "try"
+                    | "match"
                     | "catch"
                     | "defer"
                     | "throw"
@@ -494,6 +495,66 @@ impl<'s> Parser<'s> {
                         }
                     }
                     Object(fields)
+                }
+                "match" => {
+                    let subject = self.expr(0)?;
+                    self.need("{")?;
+                    let mut arms = vec![];
+                    while !self.eat("}") {
+                        let pos = self.pos();
+                        let token = self.peek();
+                        let pattern = if self.eat("{") {
+                            let mut fields = vec![];
+                            let mut seen = std::collections::HashSet::new();
+                            while !self.eat("}") {
+                                let key = self.name()?;
+                                if !seen.insert(key.clone()) {
+                                    return Err(wrong(pos, "Duplicate pattern field"));
+                                }
+                                let name = if self.eat(":") {
+                                    self.name()?
+                                } else {
+                                    key.clone()
+                                };
+                                fields.push((key, name));
+                                if self.end("}")? {
+                                    break;
+                                }
+                            }
+                            Pattern::Fields(fields)
+                        } else if ident(token)
+                            && !matches!(token, "true" | "false" | "null" | "ErrorKind")
+                        {
+                            Pattern::Any(self.name()?)
+                        } else {
+                            let x = self.expr(11)?;
+                            if !matches!(
+                                x.1,
+                                Text(_) | Number(..) | Real(_) | Nil | BoolLit(_) | Category(_)
+                            ) {
+                                return Err(wrong(pos, "Expected a literal pattern or binding"));
+                            }
+                            Pattern::Exact(x)
+                        };
+                        let guard = if self.eat("if") {
+                            Some(self.expr(0)?)
+                        } else {
+                            None
+                        };
+                        self.need("=>")?;
+                        let rethrow = self.eat("throw");
+                        arms.push(Arm {
+                            pos,
+                            pattern,
+                            guard,
+                            rethrow,
+                            value: self.expr(0)?,
+                        });
+                        if self.end("}")? {
+                            break;
+                        }
+                    }
+                    Match(Box::new(subject), arms)
                 }
                 "if" => {
                     let c = self.expr(0)?;

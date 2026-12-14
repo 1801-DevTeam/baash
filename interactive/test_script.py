@@ -214,6 +214,48 @@ r | sort_by(.a) | map(.b) | take(2) | collect() | json.write()
         self.assertTrue((self.root / "old/child").is_dir())
         self.assertTrue((self.root / "previous").is_dir())
 
+    def test_match(self):
+        src = """for code in [0,1,2,130] {
+    print(match code {
+        0 => "ok",
+        1 => "none",
+        n if n > 128 => "signal?",
+        _ => "other",
+    })
+}
+let item = {name:"huge", size:11MB}
+print(match item { {name:n, size:s} if s>10MB => n, {name} => name })
+print(match false { true => "yes", false => "no" })
+try { read_text("absent") } catch err {
+    match err.kind {
+        ErrorKind.NotFound => print("missing"),
+        _ => throw err
+    }
+}
+let n = 20
+print(n)"""
+        self.assertEqual(self.script(src), b"ok\nnone\nother\nsignal?\nhuge\nno\nmissing\n20\n")
+        for value, reason in [
+            ('true {true=>1}', b'Missing false'),
+            ('1 { 1=>1 }', b'fallback'),
+            ('1 { x if true => x }', b'fallback'),
+            ('1 { _=>1, 2=>2 }', b'Unreachable'),
+            ('1 { 1=>2, 1=>3, _=>0 }', b'already covered'),
+            ('false { true=>1, false=>"no" }', b'Expected Int'),
+            ('{size:5B} { {typo} => typo }', b'Unknown field'),
+            ('{size:5B} { {size} if size => 1, _=>0 }', b'Expected Bool'),
+        ]:
+            with self.subTest(value=value):
+                msg = self.script('run("touch", "marker")\nlet a = match '+value, status=2)
+                self.assertIn(reason, msg)
+                self.assertFalse((self.root / "marker").exists())
+        err = json.loads(self.script("""try {
+    read_text(".")
+} catch err {
+    match err.kind { ErrorKind.NotFound => print("no"), _ => throw err }
+}""", machine=True, status=1))
+        self.assertEqual((err["kind"], err["span"]["line"]), ("Io", 2))
+
     def test_terminal_error(self):
         import pty
         src = 'json.decode(read_stdin(), as: List[{size: Size}]) | json.write()'

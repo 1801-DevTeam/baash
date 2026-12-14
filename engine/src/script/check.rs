@@ -215,6 +215,7 @@ impl Env {
                 };
                 *t
             }
+            Match(subject, arms) => self.match_type(p, subject, arms)?,
             If(c, y, n) => self.condition(c, y, n, true)?,
             Unary(op, x) => {
                 let t = self.expr(x)?;
@@ -261,6 +262,92 @@ impl Env {
             }
             Call(name, args, ty) => self.call(p, name, args, ty)?,
         })
+    }
+    fn match_type(&self, p: usize, subject: &Expr, arms: &[Arm]) -> Result<Ty> {
+        let ty = self.expr(subject)?;
+        let mut fallback = false;
+        let mut covered = std::collections::HashSet::new();
+        let mut result = None;
+        for arm in arms {
+            if fallback {
+                return Err(wrong(
+                    arm.pos,
+                    "Unreachable arm after an unconditional match",
+                ));
+            }
+            let mut local = self.clone();
+            let mut bind = |name: &str, t: Ty| {
+                if name == "_" {
+                    Ok(())
+                } else {
+                    local.bind(arm.pos, name, t, false)
+                }
+            };
+            match &arm.pattern {
+                Pattern::Any(name) => {
+                    bind(name, ty.clone())?;
+                    fallback = arm.guard.is_none();
+                }
+                Pattern::Fields(fields) => {
+                    if !matches!(ty, Record(_)) {
+                        return Err(wrong(arm.pos, "Destructuring requires a record"));
+                    }
+                    for (field, name) in fields {
+                        bind(name, ty.field(arm.pos, field)?)?;
+                    }
+                    fallback = arm.guard.is_none();
+                }
+                Pattern::Exact(x) => {
+                    expect(arm.pos, &ty, &self.expr(x)?)?;
+                    let key = match &x.1 {
+                        Category(name) => name.clone(),
+                        BoolLit(v) => v.to_string(),
+                        other => format!("{other:?}"),
+                    };
+                    if covered.contains(&key) {
+                        return Err(wrong(arm.pos, "Pattern already covered"));
+                    }
+                    if arm.guard.is_none() {
+                        covered.insert(key);
+                    }
+                }
+            }
+            if let Some(g) = &arm.guard {
+                expect(g.0, &Bool, &local.expr(g)?)?
+            }
+            let value = local.expr(&arm.value)?;
+            if arm.rethrow {
+                expect(arm.value.0, &Fault, &value)?
+            } else if let Some(prev) = &result {
+                expect(arm.value.0, prev, &value)?
+            } else {
+                result = Some(value)
+            }
+        }
+        let cases: &[&str] = match ty {
+            Bool => &["true", "false"],
+            ErrorKind => ERROR_KINDS,
+            _ => &[],
+        };
+        if !fallback {
+            let missing = cases
+                .iter()
+                .copied()
+                .filter(|k| !covered.contains(*k))
+                .collect::<Vec<_>>();
+            if cases.is_empty() || !missing.is_empty() {
+                let reason = if missing.is_empty() {
+                    "Open value".into()
+                } else {
+                    format!("Missing {}", missing.join(", "))
+                };
+                return Err(wrong(
+                    p,
+                    format!("{reason}. Add a fallback arm with _ => ..."),
+                ));
+            }
+        }
+        Ok(result.unwrap_or(Unit))
     }
     fn process(&self, p: usize, name: &str, args: &[Expr]) -> Result<Ty> {
         let mut positional = 0;

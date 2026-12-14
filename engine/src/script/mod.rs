@@ -199,6 +199,21 @@ enum Kind {
     Object(Vec<(String, Expr)>),
     Call(String, Vec<Expr>, Option<Ty>),
     If(Box<Expr>, Block, Block),
+    Match(Box<Expr>, Vec<Arm>),
+}
+#[derive(Clone, Debug)]
+struct Arm {
+    pos: usize,
+    pattern: Pattern,
+    guard: Option<Expr>,
+    rethrow: bool,
+    value: Expr,
+}
+#[derive(Clone, Debug)]
+enum Pattern {
+    Any(String),
+    Fields(Vec<(String, String)>),
+    Exact(Expr),
 }
 use Kind::*;
 type Block = Vec<Stmt>;
