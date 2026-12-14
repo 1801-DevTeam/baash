@@ -303,3 +303,32 @@ Edits, compound forms, expansion and redirection disable movement.
 On each library set all 99 tests passed across test, test_engine,
 test_rc2, test_workers, test_projects, test_script and test_process,
 plus both tmux resize checks. The Arch loader still runs on WSL.
+
+### Private archive and install checks
+
+For cc2e59821a03 on Ubuntu 26.04 WSL2 x86-64, the source and binary
+archives were 26,607,566 and 4,080,417 bytes. Both outer SHA-256 files
+and the extracted binary manifest passed. The executable needs glibc
+2.39+, libgcc_s.so.1 and libtinfo.so.6. No libgit2 or SQLite shared
+library was required. The binary contains the RC2 version banner.
+Use REVISION for the development commit. Distribution remains private.
+
+Follow [the build instructions](../README.md#install-or-build), then
+extract both archives into a new directory. Use the extracted source's
+.cargo directory as CARGO_HOME and set CARGO_NET_OFFLINE=true. With
+no registry cache there, configure out of tree for /usr/local, build
+and run the rows example. From the checkout run
+
+```sh
+python3 -B interactive/test_install.py "$build" "$previous" "$source" "$binary_dir"
+```
+
+The previous executable was the saved RC2 build. The test compares
+documentation, examples, branding, lockfiles, all 72 dependency notices
+and libgit2's license and linking exception. Staged install, uninstall,
+upgrade, binary archive execution and rollback passed with the original
+build and the clean offline rebuild. The previous binary was restored
+byte for byte. Test home profiles, Bash and BAASH history and /bin/bash
+retained their hashes. The user installation was left alone. This is
+a disposable install root on the development target. Additional host
+coverage remains in Q02b. [Contribution policy](../CONTRIBUTING.md).
