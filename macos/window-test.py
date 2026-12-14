@@ -22,12 +22,16 @@ caps = {k: os.environ[k] for k in ('TERM', 'TERM_PROGRAM', 'COLORTERM',
                                    'TERMINFO', 'TERMINFO_DIRS') if k in os.environ}
 opts = dict(caps, BAASH_THEME='glacial', BAASH_MENU_BG='opaque')
 with session(width=108, **opts) as shell:
-    def show(keys):
-        data = shell.send(keys)
+    def show(keys, until=None):
+        # The echoed draft can arrive before the first menu frame.
+        # Wait for the requested content, then drain the rest of the frame.
+        data = shell.send(keys, until=until)
+        if until:
+            data += shell.send()
         os.write(1, data)
         return re.sub(rb"\x1b\[[0-9;]*[a-zA-Z]", b"", data)
-    assert b'Preview' in show(b'echo draft\x18n')
-    assert b"ten latest commits" in show(b'\t')
+    assert b'Preview' in show(b'echo draft\x18n', b'Preview')
+    assert b"ten latest commits" in show(b'\t', b'ten latest commits')
     for width in (40, 108):
         fcntl.ioctl(shell.fd, termios.TIOCSWINSZ, struct.pack('HHHH', 24, width, 0, 0))
         data = show(b'') + show(b'\t')
@@ -35,7 +39,7 @@ with session(width=108, **opts) as shell:
     assert b'Preview' not in show(b'\x0f')
     assert b'Preview' in show(b'\x0f')
     assert b'draftZ\r\n' in shell.submit(b'\x07Z')
-    show(b'\x18n')
+    show(b'\x18n', b'Preview')
     assert b'du -sh' in show(b'\r')
     show(b'\x03')
     assert b'130\r\n' in shell.submit(b'echo $?')
