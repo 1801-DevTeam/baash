@@ -41,5 +41,6 @@ with session(width=108, **opts) as shell:
     assert b'130\r\n' in shell.submit(b'echo $?')
 with session(width=108, NO_COLOR='1', **opts) as plain:
     assert b'Preview' not in plain.send(b'\x18n')
-    assert b'OK\r\n' in plain.submit(b'\x03echo OK')
+    plain.send(b'\x03', until=b'test$ ')
+    assert b'OK\r\n' in plain.submit(b'echo OK')
 Path('passed').write_text(json.dumps({**caps, 'columns': os.get_terminal_size().columns}))
