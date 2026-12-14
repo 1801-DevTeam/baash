@@ -1,7 +1,7 @@
 name: Private universal recheck
 on:
   push:
-    branches: ['macos/verify-universal', 'macos/verify-installed']
+    branches: ['macos/verify-universal', 'macos/verify-installed', 'macos/verify-fixtures']
 permissions:
   contents: read
   actions: read
@@ -87,3 +87,38 @@ jobs:
       - name: Verify the universal local formula on Intel
         if: ${{ !cancelled() && hashFiles('final/*.tar.gz') != '' }}
         run: sh macos/test-brew.sh final
+  fixtures:
+    if: github.repository == 'Fibonoir/baash' && github.event.repository.private && github.ref_name == 'macos/verify-fixtures'
+    runs-on: macos-15-intel
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          fetch-depth: 100
+          persist-credentials: false
+      - name: Fetch and verify the original Intel archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?branch=macos%2Fverify-both" --jq '.workflow_runs[0].id')
+          gh run download "$run" -n x86_64 --dir slice
+          cd slice
+          shasum -a 256 -c *.tar.gz.sha256
+          tar -xzf *.tar.gz
+          rev=$(cat baash-*/REVISION)
+          git merge-base --is-ancestor "$rev" HEAD
+          git diff --exit-code "$rev" HEAD -- ../engine ../lib ../*.c ../*.h ../Makefile.in ../macos/presets.py
+          codesign --verify --strict baash-*/baash
+          test "$(uname -m)" = x86_64
+      - name: Check packaged shell independently of compilation and benchmarking
+        run: |
+          bin=$(echo "$PWD"/slice/baash-*/baash)
+          sw_vers
+          "$bin" --version
+          python3 -B macos/compare.py "$bin" /bin/bash
+          status=0
+          for suite in test_engine test test_projects test_workers test_process test_script; do
+            python3 -B "interactive/$suite.py" "$bin" || status=1
+          done
+          python3 -B interactive/test_apps.py "$bin" . -k test_node || status=1
+          exit "$status"
