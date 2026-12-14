@@ -67,7 +67,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?branch=macos%2Fverify-universal&status=success" --jq '.workflow_runs[0].id')
+          # Use the latest assembly, including a successful universal
+          # job when a separate matrix test failed. The revision is
+          # checked against the checkout before executing the package.
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?status=completed&per_page=50" \
+            --jq '[.workflow_runs[] | select(.head_branch=="macos/verify-both" or .head_branch=="macos/verify-universal")][0].id')
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs" \
+            --jq '.jobs[] | select(.name=="combine" or .name=="universal") | .conclusion' | grep -qx success
           gh run download "$run" -n universal --dir final
       - name: Exercise the Intel slice of the final universal archive
         run: |
