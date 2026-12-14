@@ -72,6 +72,11 @@ def launch(name, mode, d):
             if (d/'status').exists() or proc.poll() not in (0, None):
                 break
             time.sleep(.25)
+    # iTerm2 enforces a single running instance. Close only the test
+    # instance we launched before selecting the next disposable profile.
+    if name == 'iTerm' and proc.poll() is None:
+        proc.terminate()
+        proc.wait(timeout=8)
     if (d/'passed').exists():
         print('PASS', name, mode, (d/'passed').read_text(), flush=True)
         return
