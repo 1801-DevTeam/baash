@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 import argparse
 import hashlib
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -24,6 +25,11 @@ def verify(source, binary):
         for path in (source / folder).rglob("*"):
             if path.is_file():
                 assert digest(path) == digest(binary / path.relative_to(source)), path
+    for document in [*binary.glob("*.md"), *binary.glob("docs/*.md")]:
+        for link in re.findall(r"\]\(([^ )]+)\)", document.read_text()):
+            target = link.split("#")[0]
+            if target and "://" not in target:
+                assert (document.parent / target).exists(), (document.name, target)
     assert digest(binary / "Cargo.lock") == digest(source / "engine/Cargo.lock")
     packages = tomllib.loads((binary / "Cargo.lock").read_text())["package"]
     for package in packages:

@@ -8,6 +8,8 @@ BAASH adds project commands, contextual history, snippets and pipeline
 inspection to Bash. It uses Bash's parser, execution engine, startup files
 and bundled Readline. The Rust engine runs locally. No daemon or telemetry.
 
+[First five minutes](#the-first-five-minutes) · [Shortcuts](#shortcuts) · [Script](docs/SCRIPT.md#try-the-development-build) · [Other shells](#other-shells) · [Trial](docs/TRIAL.md)
+
 ## Start here
 
 In Ubuntu or WSL run `baash`. To check the version use `baash --version`.
@@ -149,6 +151,33 @@ Use Ctrl-G to keep the draft. The Zsh widget leaves out user-supplied
 Bash fragments. Run `baash --capabilities` or read the [Core contract](docs/CORE.md)
 for compatibility and the Rust API.
 
+### Fish and PowerShell on Linux
+
+Pick an unused chord. In Fish, source the function and bind it in the
+current session. Press Enter without a number to cancel.
+
+```fish
+set -gx BAASH_BIN "$PWD/baash"
+source interactive/project.fish
+bind \cxp baash_project
+```
+
+With PowerShell 7 and PSReadLine on Linux, dot-source the adapter and
+use a key handler. Enter without a choice or Ctrl-G cancels.
+
+```powershell
+$env:BAASH_BIN = "$PWD/baash"
+. ./interactive/project.ps1
+Set-PSReadLineKeyHandler -Chord 'Ctrl+x,p' -ScriptBlock { Invoke-BaashProject }
+```
+
+Both insert literal arguments using GNU `/usr/bin/env` and its `-C`
+option for nested directories. They omit shell fragments, user overrides,
+aliases and functions. They do not provide BAASH history recording or
+inline completions. Set `BAASH_WIDGET_PRIVATE=1` to skip saved outcomes.
+Fish also observes its private mode. The Linux backend does not run
+directly in Windows PowerShell.
+
 ## Try a setting
 
 `baash --tour` prints a short practice session. Preview settings with
@@ -250,10 +279,19 @@ command = "make team-test"
 | Ctrl-X ; | Review local completion widgets |
 | Ctrl-X x | Disable plugins for this session |
 | Ctrl-X h | Explain the flag at the cursor |
+| Ctrl-X w | Review a draft and inspect possible mistakes |
+| Ctrl-X l | Browse grouped completions |
+| Ctrl-X m, Ctrl-X u | Select or duplicate an argument |
+| Ctrl-X <, Ctrl-X > | Move an argument left or right |
+| Ctrl-X q | Cycle quoting on simple literals |
+| Ctrl-X {, Ctrl-X } | Jump between simple pipeline stages in a draft |
+| Ctrl-X o | Open a multiline draft in Vim |
+| Ctrl-X k | Search directories and bookmarks |
+| Ctrl-X -, Ctrl-X + | Choose an earlier or later directory |
 | Ctrl-X d | Recent structured commands in this directory |
-| Ctrl-X a | Commands that previously succeeded after the last command |
+| Ctrl-X a | Review the next command or match the typed prefix |
 | Ctrl-X p | Project commands |
-| Ctrl-X n | Personal and built-in snippets |
+| Ctrl-X n | Personal and built-in snippets or a named abbreviation |
 | Ctrl-X i | Last command duration, exit code and up to 64 pipeline stages |
 | Ctrl-X , or Ctrl-X . | Jump backward or forward to a stage start on the unchanged, recalled simple pipeline |
 | Ctrl-X v | Session events without command text |
@@ -278,6 +316,120 @@ Tab uses existing Bash completion providers, preserving quoting and
 provider order. Lists over 4,096 entries or 128 KiB use Readline's normal
 display. Custom bindings take priority. Vi mode retains its movement
 and completion keys. Use a terminal at least 32 columns wide and five rows high.
+
+## Everyday editing
+
+### Edit one argument
+
+Type `echo first 'two words'`. Press Ctrl-X then `<` to move the quoted
+argument left or `>` to move it back. Use Ctrl-X then `m` to select,
+`u` to duplicate, or `q` to cycle single, double and backslash quoting
+on simple literals. Empty arguments keep their quotes. Ctrl-_ undoes one
+edit. Ctrl-X then `{` or `}` moves between starts of simple draft stages.
+
+These enhanced Emacs keys leave nested command substitutions as typed.
+Duplicating a substitution will run it twice **if you submit the result**.
+Redirections, compound commands, complex parameter expansions and
+incomplete quotes can make boundaries unclear. Check the message and
+edit those lines by hand.
+
+### Edit a long draft in Vim
+
+On Linux with `/usr/bin/vim` and procfs, press Ctrl-X then `o` in an
+enhanced Emacs session. The isolated editor opens a wrapped view of
+the original text. Press Escape for normal mode. Use `%` on a bracket
+to find its mate. F4 marks or unmarks lines, including a visual range.
+F5 indents all marked lines by two spaces. These selections track line
+numbers, so mark after adding or deleting lines. F6 toggles mouse support.
+Use the arrow keys or Vim motions instead of clicking.
+
+F2 returns the draft to the prompt for review. F3 cancels. The named
+commands are `:BaashAccept`, `:BaashCancel`, `:BaashMark` and
+`:BaashIndent`. No automatic indentation changes heredocs. Editor
+profiles, modelines, swap and persistent undo are off. Use UTF-8 with
+LF endings up to 64 KiB. Private and restricted sessions skip the editor.
+Bash's Ctrl-X Ctrl-E keeps its usual edit-and-execute behavior.
+
+### Check a draft before sending it
+
+Type `git diff --stgaed` and press Ctrl-X then `w`. Check the underlined
+flag and the offline suggestion. Ctrl-G cancels. Enter inserts a proposed
+correction for review. A separate Enter submits it. Ctrl-X then `i` after
+failure explains several common statuses, including 126, 127 and 130.
+
+Review is explicit. It recognizes selected flag typos and checks simple
+literal filenames for cat, less, head, tail, wc and ls. It stops after
+512 directory entries or 100 ms. Ambiguous forms get no correction.
+A warning about possibly sensitive input uses the history exclusions.
+It cannot catch every value or prevent Bash from saving a submitted line.
+
+### Browse grouped completions
+
+Type `git `, `grep --color=` or `ls ` and use Ctrl-X then `l` at line end.
+The offline catalog groups subcommands, flags, values and local paths.
+Shorter matches come first within a group, with alphabetical ties.
+Ctrl-X then `?` lists the bindings. Tab keeps Bash provider behavior.
+
+For an exact command prefix, replace defaults in your user config.
+Each item supplies a single literal argument. This example replaces
+the choices following `git ` after you open a new shell.
+
+```toml
+[completions]
+git = [{group="subcommand", text="help", help="Local Git help"}]
+```
+
+Groups are `subcommand`, `flag`, `value` and `path`. The catalog shows
+up to 128 matches and examines at most 512 local directory entries.
+Use Tab for quoted or dynamic input and deeper paths.
+
+### Review arguments from a previous run
+
+Type a prefix such as `npm test ` and press Ctrl-X then `a`. Review the
+whole matching command before running it. On an empty draft the same key
+shows what followed the previous command in a session. The last 2,048
+eligible package records contribute successful runs, directory, branch and
+recency. A latest failure removes a candidate. The menu uses the current
+session unless you opt into structured history. Inline typing still uses
+only the in-memory window.
+
+### Return to a project
+
+Press Ctrl-X then `-` for earlier directories, `+` for later ones or
+`k` to search the stack and bookmarks. Enter inserts an absolute, quoted
+directory change. Check it before submitting. Unavailable paths are skipped.
+The stack keeps up to 64 distinct locations in this shell. Returning to one
+moves the cursor. Visiting a new location drops the forward entries.
+Private sessions skip this feature. Bash's directory stack stays separate.
+
+Add up to 64 named paths to the user config and open a fresh shell.
+
+```toml
+[bookmarks]
+api = "/srv/shop/api"
+"weekly reports" = "/srv/weekly reports"
+```
+
+### Turn repeated commands into reviewed snippets
+
+With structured history enabled, run `baash --review-snippets` inside
+your package. It counts exact successful uses of a small catalog of Git,
+npm and Cargo commands. After three matches it shows the proposed
+template. Nothing is installed automatically. In the user config,
+give a pattern an abbreviation or dismiss it across sessions.
+
+```toml
+[patterns]
+npm_test = "nt"
+git_status = "dismiss"
+```
+
+Open a new shell in a Node project, type `nt` and press Ctrl-X then
+`n`. Enter inserts the reviewed template using the current package.
+Ctrl-_ undoes it. Paths come from the current repository, package or
+manifest and are single-quoted. History contributes counts only. The
+other supported names are `git_log`, `git_diff` and `cargo_test`.
+Remove a setting to make that pattern eligible for review again.
 
 ## History and privacy
 
@@ -351,6 +503,40 @@ discard their in-memory copies. Search arguments themselves can enter
 Bash history. Use non-sensitive terms. Configured snippets are explicit
 local text independent of learned suggestions.
 
+## Pipelines and automation
+
+### Inspect a sample or measure a live pipe
+
+```sh
+baash --inspect json < examples/script/inventory.json
+printf 'name,size\narchive,42\n' | baash --inspect csv
+printf 'ready\n' | baash --measure intake | baash --inspect log
+```
+
+Supply at most 256 KiB of UTF-8. Preview up to 50 records including the
+CSV header, with 1,024 display characters per row. JSON arrays display
+one element per row. Control characters are escaped. Preview consumes
+stdin and never fetches a command from history.
+
+Place `baash --measure NAME` at a stage boundary. It forwards bytes and
+prints the byte count and elapsed wall time to stderr at EOF. The time
+includes waits for the producer and consumer. This adds a pipeline stage,
+so allow for an extra entry in `PIPESTATUS`.
+
+### Try a Script expression
+
+Run `baash --script prompt`. At `script>`, enter `print(6 * 7)`.
+Use `:begin` and `:end` around a multiline program. Each submission has
+its own bindings, just like running a new script from stdin. Up recalls
+an earlier submission in this process. Type `:quit` to return to Bash.
+
+### Share a runbook
+
+Preview the [sample runbook](docs/EXTENSIONS.md#reviewed-runbooks) with
+`baash --runbook plan examples/script/report.toml inventory=inventory.json`.
+Review each working directory and argument. Running it requires the
+matching plan digest. Steps stop at the first failure.
+
 ## Configuration and extensions
 
 `baash --project` prints local choices. `baash --plugins` lists declarative
@@ -364,6 +550,13 @@ Use `baash --vanilla` for regular Bash editing with your normal startup files.
 Enhancements require an interactive primary terminal prompt. A nonempty
 `NO_COLOR`, `TERM=dumb` or POSIX mode skips that prompt integration.
 Run `baash --help` for invocation options.
+
+### Review a shared extension
+
+Start with `baash --plugin inspect docs/project-tools.toml`. Read the
+commands and copy the SHA-256 if you choose to install it. See
+[local packages and rollback](docs/EXTENSIONS.md#local-packages-and-rollback)
+for offline updates and recovery. No project installs its own extension.
 
 ## Install or build
 
@@ -401,188 +594,11 @@ See [contributing and support](CONTRIBUTING.md).
 ## Release evidence and source
 
 See the [master plan](docs/PLAN.md), [BAASH Script implementation and design](docs/SCRIPT.md) and [test results and limitations](docs/RELEASE.md).
-The [native editor](baash.c), [Readline menu](lib/readline/baash-menu.h)
-and [Rust engine](engine/src/lib.rs) work together through a small C interface.
+In the source archive, the native editor (`baash.c`), Readline menu
+(`lib/readline/baash-menu.h`) and Rust engine (`engine/src/lib.rs`)
+work together through a small C interface.
 
 Forked on 2026-12-14 from [GNU Bash on Savannah](https://git.savannah.gnu.org/cgit/bash.git/)
 at `9c465866b7d849378369ef700cbe2965aa9691e3`. The original
 [GNU Bash README](README), notices, manuals and tests remain in the tree.
 BAASH is distributed under [GPL-3.0-or-later](COPYING).
-
-### Edit one argument
-
-Type `echo first 'two words'`. Press Ctrl-X then `<` to move the quoted
-argument left or `>` to move it back. Use Ctrl-X then `m` to select,
-`u` to duplicate, or `q` to cycle single, double and backslash quoting
-on simple literals. Empty arguments keep their quotes. Ctrl-_ undoes one
-edit. Ctrl-X then `{` or `}` moves between starts of simple draft stages.
-
-These enhanced Emacs keys leave nested command substitutions as typed.
-Duplicating a substitution will run it twice **if you submit the result**.
-Redirections, compound commands, complex parameter expansions and
-incomplete quotes can make boundaries unclear. Check the message and
-edit those lines by hand.
-
-### Review arguments from a previous run
-
-Type a prefix such as `npm test ` and press Ctrl-X then `a`. Review the
-whole matching command before running it. On an empty draft the same key
-shows what followed the previous command in a session. The last 2,048
-eligible package records contribute successful runs, directory, branch and
-recency. A latest failure removes a candidate. The menu uses the current
-session unless you opt into structured history. Inline typing still uses
-only the in-memory window.
-
-### Return to a project
-
-Press Ctrl-X then `-` for earlier directories, `+` for later ones or
-`k` to search the stack and bookmarks. Enter inserts an absolute, quoted
-directory change. Check it before submitting. Unavailable paths are skipped.
-The stack keeps up to 64 distinct locations in this shell. Returning to one
-moves the cursor. Visiting a new location drops the forward entries.
-Private sessions skip this feature. Bash's directory stack stays separate.
-
-Add up to 64 named paths to the user config and open a fresh shell.
-
-```toml
-[bookmarks]
-api = "/srv/shop/api"
-"weekly reports" = "/srv/weekly reports"
-```
-
-### Inspect a sample or measure a live pipe
-
-```sh
-baash --inspect json < examples/script/inventory.json
-printf 'name,size\narchive,42\n' | baash --inspect csv
-printf 'ready\n' | baash --measure intake | baash --inspect log
-```
-
-Supply at most 256 KiB of UTF-8. Preview up to 50 records including the
-CSV header, with 1,024 display characters per row. JSON arrays display
-one element per row. Control characters are escaped. Preview consumes
-stdin and never fetches a command from history.
-
-Place `baash --measure NAME` at a stage boundary. It forwards bytes and
-prints the byte count and elapsed wall time to stderr at EOF. The time
-includes waits for the producer and consumer. This adds a pipeline stage,
-so allow for an extra entry in `PIPESTATUS`.
-
-### Fish and PowerShell on Linux
-
-Pick an unused chord. In Fish, source the function and bind it in the
-current session. Press Enter without a number to cancel.
-
-```fish
-set -gx BAASH_BIN "$PWD/baash"
-source interactive/project.fish
-bind \cxp baash_project
-```
-
-With PowerShell 7 and PSReadLine on Linux, dot-source the adapter and
-use a key handler. Enter without a choice or Ctrl-G cancels.
-
-```powershell
-$env:BAASH_BIN = "$PWD/baash"
-. ./interactive/project.ps1
-Set-PSReadLineKeyHandler -Chord 'Ctrl+x,p' -ScriptBlock { Invoke-BaashProject }
-```
-
-Both insert literal arguments using GNU `/usr/bin/env` and its `-C`
-option for nested directories. They omit shell fragments, user overrides,
-aliases and functions. They do not provide BAASH history recording or
-inline completions. Set `BAASH_WIDGET_PRIVATE=1` to skip saved outcomes.
-Fish also observes its private mode. The Linux backend does not run
-directly in Windows PowerShell.
-
-### Try a Script expression
-
-Run `baash --script prompt`. At `script>`, enter `print(6 * 7)`.
-Use `:begin` and `:end` around a multiline program. Each submission has
-its own bindings, just like running a new script from stdin. Up recalls
-an earlier submission in this process. Type `:quit` to return to Bash.
-
-### Turn repeated commands into reviewed snippets
-
-With structured history enabled, run `baash --review-snippets` inside
-your package. It counts exact successful uses of a small catalog of Git,
-npm and Cargo commands. After three matches it shows the proposed
-template. Nothing is installed automatically. In the user config,
-give a pattern an abbreviation or dismiss it across sessions.
-
-```toml
-[patterns]
-npm_test = "nt"
-git_status = "dismiss"
-```
-
-Open a new shell in a Node project, type `nt` and press Ctrl-X then
-`n`. Enter inserts the reviewed template using the current package.
-Ctrl-_ undoes it. Paths come from the current repository, package or
-manifest and are single-quoted. History contributes counts only. The
-other supported names are `git_log`, `git_diff` and `cargo_test`.
-Remove a setting to make that pattern eligible for review again.
-
-### Check a draft before sending it
-
-Type `git diff --stgaed` and press Ctrl-X then `w`. Check the underlined
-flag and the offline suggestion. Ctrl-G cancels. Enter inserts a proposed
-correction for review. A separate Enter submits it. Ctrl-X then `i` after
-failure explains several common statuses, including 126, 127 and 130.
-
-Review is explicit. It recognizes selected flag typos and checks simple
-literal filenames for cat, less, head, tail, wc and ls. It stops after
-512 directory entries or 100 ms. Ambiguous forms get no correction.
-A warning about possibly sensitive input uses the history exclusions.
-It cannot catch every value or prevent Bash from saving a submitted line.
-
-### Browse grouped completions
-
-Type `git `, `grep --color=` or `ls ` and use Ctrl-X then `l` at line end.
-The offline catalog groups subcommands, flags, values and local paths.
-Shorter matches come first within a group, with alphabetical ties.
-Ctrl-X then `?` lists the bindings. Tab keeps Bash provider behavior.
-
-For an exact command prefix, replace defaults in your user config.
-Each item supplies a single literal argument. This example replaces
-the choices following `git ` after you open a new shell.
-
-```toml
-[completions]
-git = [{group="subcommand", text="help", help="Local Git help"}]
-```
-
-Groups are `subcommand`, `flag`, `value` and `path`. The catalog shows
-up to 128 matches and examines at most 512 local directory entries.
-Use Tab for quoted or dynamic input and deeper paths.
-
-### Edit a long draft in Vim
-
-On Linux with `/usr/bin/vim` and procfs, press Ctrl-X then `o` in an
-enhanced Emacs session. The isolated editor opens a wrapped view of
-the original text. Press Escape for normal mode. Use `%` on a bracket
-to find its mate. F4 marks or unmarks lines, including a visual range.
-F5 indents all marked lines by two spaces. These selections track line
-numbers, so mark after adding or deleting lines. F6 toggles mouse support.
-Use the arrow keys or Vim motions instead of clicking.
-
-F2 returns the draft to the prompt for review. F3 cancels. The named
-commands are `:BaashAccept`, `:BaashCancel`, `:BaashMark` and
-`:BaashIndent`. No automatic indentation changes heredocs. Editor
-profiles, modelines, swap and persistent undo are off. Use UTF-8 with
-LF endings up to 64 KiB. Private and restricted sessions skip the editor.
-Bash's Ctrl-X Ctrl-E keeps its usual edit-and-execute behavior.
-
-### Review a shared extension
-
-Start with `baash --plugin inspect docs/project-tools.toml`. Read the
-commands and copy the SHA-256 if you choose to install it. See
-[local packages and rollback](docs/EXTENSIONS.md#local-packages-and-rollback)
-for offline updates and recovery. No project installs its own extension.
-
-### Share a runbook
-
-Preview the [sample runbook](docs/EXTENSIONS.md#reviewed-runbooks) with
-`baash --runbook plan examples/script/report.toml inventory=inventory.json`.
-Review each working directory and argument. Running it requires the
-matching plan digest. Steps stop at the first failure.

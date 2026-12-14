@@ -1,4 +1,50 @@
-# BAASH 1.0.0-rc.2 verification
+# BAASH development verification
+
+## Private candidate on 14 December 2026
+
+Executable from adb447f28baa on Ubuntu 26.04 WSL2 x86-64. The version
+banner still contains 1.0.0-rc.2. Use the archive's REVISION to identify
+the packaging commit. The installed RC2 and its measurements are separate.
+
+The final regression run passed 171 cases per library set, first on
+Ubuntu and then with the Arch bootstrap loader. This includes 37 editor,
+55 engine, nine RC2, four worker, eight project, 31 Script, 13 process,
+ten adapter and four application tests. All four tmux checks passed on
+each set. The Rust Core consumer also passed. See [Contributing](../CONTRIBUTING.md)
+for test commands and [real applications](#real-project-runners) for
+runner fixtures. Each QEMU guest booted its own kernel and passed all
+four screen checks and the narrow paste test directly and over local
+SSH. These are isolated guests without an external network.
+
+The paired comparison ran all 86 groups in both executables. The complete
+log diff contained test paths, build numbers, banner lines and the three
+BAASH usage flags. Stock fixture differences described below remain.
+The vendored source rebuilt offline. Disposable installation, upgrade,
+rollback and uninstall passed. No user setup was changed. The packaging
+test also checks local documentation targets after finding missing
+source and fixture links in an early binary archive.
+
+### Interactive performance
+
+[Candidate measurements](measurements/candidate-adb447f2.json) use
+`bench.py` with 30 warm starts per case, `bench_pending.py` with 100 keys
+and `bench_history.py` with a disposable 100,000-entry database on the
+Linux filesystem. Echo time excludes later repaint work.
+
+| Measurement | Median | Tail |
+|---|---:|---:|
+| Clean BAASH prompt | 4.50 ms | 6.28 ms p95 |
+| Clean stock Bash prompt | 4.00 ms | 5.38 ms p95 |
+| BAASH key echo | 0.21 ms | 0.53 ms p99 |
+| Key echo during blocked project lookup | 0.33 ms | 0.82 ms p99 |
+| Warm oldest saved match, including process startup | 9.50 ms | 12.56 ms p95 |
+
+The last row exceeds the proposed 10 ms p95. Cold median was 18.01 ms.
+Idle resident memory for the history fixture was 9,556 KiB. These
+observations are host-specific. The [uncoached comparison](TRIAL.md)
+still requires real participants. Keep this development build private.
+
+## Installed 1.0.0-rc.2 baseline
 
 Ubuntu 26.04 on WSL, x86-64, 14 December 2026. Private candidate.
 GNU Bash 5.3.20, bundled Readline, Rust 1.93.1 and bundled SQLite.

@@ -30,11 +30,15 @@ cp "$dir/REVISION" "$stage/$src/"
 )
 install -m 755 "$1" "$dir/baash"
 strip --strip-unneeded "$dir/baash"
-cp COPYING README.md CONTRIBUTING.md engine/Cargo.lock "$dir"
+cp COPYING README README.md CONTRIBUTING.md engine/Cargo.lock "$dir"
 cp -R examples/script "$dir/examples/"
 cp -R brand editors "$dir/"
 cp docs/*.md docs/*.toml docs/*.schema.json docs/events-v1.json "$dir/docs"
 cp -R docs/measurements "$dir/docs/"
+mkdir -p "$dir/engine/tests"
+cp engine/tests/core.rs "$dir/engine/tests/"
+cp -R interactive/fixtures "$dir/interactive/"
+cp interactive/bench.py interactive/bench_shells.py interactive/bench_extension.py interactive/test_adapters.py "$dir/interactive/"
 cp interactive/trial.py interactive/project.fish interactive/project.ps1 interactive/project.bash interactive/project.zsh interactive/demo.sh "$dir/interactive"
 python3 - "$dir" "$stage/$src/vendor" <<'PY'
 from pathlib import Path
