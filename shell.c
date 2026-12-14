@@ -2066,6 +2066,7 @@ show_shell_usage (FILE *fp, int extra)
     {
       fputs ("BAASH " BAASH_VERSION " (Bourne Again Again SHell)\n"
              "  Right or Ctrl-F accepts a history suggestion at the end of the line.\n"
+             "  Alt-F accepts the next space-delimited word. Enter runs only typed or accepted text.\n"
              "  Set BAASH_SUGGESTIONS=0 or BAASH_HIGHLIGHT=0 to disable either feature.\n"
              "  --vanilla disables both and keeps normal Bash startup files.\n\n", fp);
     }

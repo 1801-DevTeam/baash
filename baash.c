@@ -77,12 +77,12 @@ line_styles (void)
 static const char *
 history_hint (int columns)
 {
-  shown_prefix = 0;
 #if defined (HISTORY)
   HIST_ENTRY **entries;
   const char *s;
   int i, j, limit;
 
+  shown_prefix = 0;
   if (columns <= 0 || !suggest || !editing () || !remember_on_history ||
       rl_point != rl_end || rl_end < 2 || rl_end >= MAX_LINE ||
       rl_line_buffer[0] == ' ' || rl_get_keymap () != emacs_standard_keymap)
@@ -117,20 +117,43 @@ history_hint (int columns)
 /* Only accept a previously displayed suffix. Never search for or execute a
    fresh command in a key binding, even if the history changed meanwhile. */
 static int
-accept_or_forward (int count, int key)
+accept_hint (int count, int key, int word)
 {
+  char *suffix, *end;
   if (shown_prefix && rl_point == rl_end && rl_end == shown_prefix &&
       count == 1 && !rl_explicit_arg && editing () &&
       rl_get_keymap () == emacs_standard_keymap &&
       !memcmp (candidate, rl_line_buffer, rl_end))
     {
       shown_prefix = 0;
+      suffix = candidate + rl_end;
+      if (word)
+        {
+          end = suffix;
+          while (*end == ' ')
+            end++;
+          while (*end && *end != ' ')
+            end++;
+          *end = 0;
+        }
       rl_begin_undo_group ();
-      rl_insert_text (candidate + rl_end);
+      rl_insert_text (suffix);
       rl_end_undo_group ();
       return 0;
     }
-  return rl_forward_char (count, key);
+  return word ? rl_forward_word (count, key) : rl_forward_char (count, key);
+}
+
+static int
+accept_or_forward (int count, int key)
+{
+  return accept_hint (count, key, 0);
+}
+
+static int
+accept_or_word (int count, int key)
+{
+  return accept_hint (count, key, 1);
 }
 
 void
@@ -144,6 +167,9 @@ baash_initialize (void)
   rl_baash_styles = line_styles;
   rl_baash_hint = history_hint;
   rl_add_defun ("baash-accept-or-forward", accept_or_forward, -1);
+  rl_add_defun ("baash-accept-or-word", accept_or_word, -1);
+  if (rl_function_of_keyseq ("\033f", map, &type) == rl_forward_word && type == ISFUNC)
+    rl_bind_keyseq_in_map ("\033f", accept_or_word, map);
   for (i = 0; keys[i]; i++)
     if (rl_function_of_keyseq (keys[i], map, &type) == rl_forward_char &&
         type == ISFUNC)

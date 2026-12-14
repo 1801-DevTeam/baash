@@ -807,7 +807,7 @@ _rl_optimize_redisplay (void)
    Neither ANSI sequences nor suggestions enter rl_line_buffer. */
 const char *(*rl_baash_styles) (void) = 0;
 const char *(*rl_baash_hint) (int) = 0;
-static int hint_visible;
+static int hint_visible, hint_columns;
 
 /* Basic redisplay algorithm.  See comments inline. */
 void
@@ -1263,7 +1263,8 @@ rl_redisplay (void)
     {
       cpos_buffer_position = out;
       lb_linenum = newlines;
-      invis_adds (&out, hint, strlen (hint), RL_BAASH_HINT);
+      hint_columns = lpos + strlen (hint);
+      invis_adds (&out, hint, hint_columns - lpos, RL_BAASH_HINT);
     }
   invis_nul (&out);
   line_totbytes = out;
@@ -3547,6 +3548,21 @@ _rl_redisplay_after_sigwinch (void)
 {
   char *t;
 
+  /* A terminal can reflow the dim suffix onto rows below the cursor.
+     Readline only knows about the old single row. Clear just the cells
+     occupied by that overflow, without scrolling or losing the cursor. */
+  if (hint_visible && _rl_screenwidth > 0 && _rl_last_c_pos < _rl_screenwidth &&
+      hint_columns > _rl_screenwidth)
+    {
+      int remaining, row;
+      fputs ("\0337\r", rl_outstream);
+      for (remaining = hint_columns - _rl_screenwidth, row = 1;
+           remaining > 0 && row < _rl_screenheight;
+           remaining -= _rl_screenwidth, row++)
+        fprintf (rl_outstream, "\033[B\033[%dX",
+                 remaining < _rl_screenwidth ? remaining : _rl_screenwidth);
+      fputs ("\0338", rl_outstream);
+    }
   /* Clear the last line (assuming that the screen size change will result in
      either more or fewer characters on that line only) and put the cursor at
      column 0.  Make sure the right thing happens if we have wrapped to a new

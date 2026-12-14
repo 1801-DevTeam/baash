@@ -1,0 +1,211 @@
+#!/usr/bin/env python3
+"""Run BAASH against a real PTY with an isolated home and seeded history."""
+# SPDX-License-Identifier: GPL-3.0-or-later
+import contextlib
+import fcntl
+import os
+from pathlib import Path
+import pty
+import select
+import signal
+import struct
+import subprocess
+import sys
+import tempfile
+import termios
+import time
+import unittest
+
+SHELL = str(Path(sys.argv.pop(1) if len(sys.argv) > 1 else './baash').resolve())
+PROMPT = b'test$ '
+HINT = b'\x1b[2;3m'
+COMMAND = b'\x1b[1;36m'
+RIGHT = b'\x1b[C'
+
+
+class Terminal:
+    def __init__(self, fd):
+        self.fd = fd
+
+    def send(self, keys=b'', until=None):
+        if keys:
+            os.write(self.fd, keys)
+        deadline = time.monotonic() + 4
+        data = b''
+        while time.monotonic() < deadline:
+            if select.select([self.fd], [], [], 0.06)[0]:
+                data += os.read(self.fd, 65536)
+                if until and until in data:
+                    return data
+            elif not until:
+                return data
+        raise AssertionError((keys, until, data))
+
+    def submit(self, line=b''):
+        return self.send(line + b'\r', PROMPT)
+
+
+@contextlib.contextmanager
+def session(*args, history=b'echo first\necho final value\n', width=80,
+            inputrc=b'', **options):
+    with tempfile.TemporaryDirectory() as home:
+        hist = Path(home, 'history')
+        hist.write_bytes(history)
+        rc = Path(home, 'inputrc')
+        rc.write_bytes(inputrc)
+        env = dict(HOME=home, HISTFILE=str(hist), INPUTRC=str(rc), PS1='test$ ',
+                   PS2='more> ', TERM='xterm-256color', LC_ALL='C.UTF-8',
+                   PATH='/usr/bin:/bin')
+        env.update(options)
+        pid, fd = pty.fork()
+        if pid == 0:
+            os.chdir(home)
+            fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack('HHHH', 24, width, 0, 0))
+            os.execve(SHELL, [SHELL, '--noprofile', '--norc', *args, '-i'], env)
+        try:
+            term = Terminal(fd)
+            term.send(until=PROMPT)
+            yield term
+        finally:
+            os.close(fd)
+            with contextlib.suppress(ProcessLookupError):
+                os.kill(pid, signal.SIGKILL)
+            os.waitpid(pid, 0)
+
+
+class Tests(unittest.TestCase):
+    def test_identity(self):
+        out = subprocess.check_output([SHELL, '--version'])
+        self.assertIn(b'BAASH ', out)
+        self.assertIn(b'GNU bash, version ', out)
+
+    def test_script(self):
+        result = subprocess.run([SHELL, '-c', '''
+            a=(one "two three")
+            [[ $BASH_VERSION == 5.* ]] || exit 99
+            printf "<%s>\\n" "${a[@]}"
+            set -o pipefail
+            (exit 17) | cat
+        '''], capture_output=True)
+        self.assertEqual((result.stdout, result.stderr, result.returncode),
+                         (b'<one>\n<two three>\n', b'', 17))
+
+    def test_enter_ignores_hint(self):
+        with session() as t:
+            self.assertIn(HINT + b'inal value', t.send(b'echo f'))
+            out = t.submit()
+            self.assertIn(b'f\r\n', out)
+            self.assertNotIn(b'final value', out)
+            self.assertNotIn(b'inal value', t.submit(b'history 2'))
+
+    def test_accept(self):
+        for key in (RIGHT, b'\x1bOC', b'\x06'):
+            with self.subTest(key=key), session() as t:
+                self.assertIn(HINT + b'inal value', t.send(b'echo f'))
+                self.assertNotIn(b'\r\n', t.send(key))
+                self.assertIn(b'final value\r\n', t.submit())
+
+    def test_word(self):
+        with session() as t:
+            t.send(b'echo f')
+            self.assertIn(b'inal', t.send(b'\x1bf'))
+            self.assertIn(b'final\r\n', t.submit())
+
+    def test_undo(self):
+        with session() as t:
+            t.send(b'echo f')
+            t.send(RIGHT)
+            t.send(b'\x1f')
+            self.assertIn(b'f\r\n', t.submit())
+
+    def test_move(self):
+        with session() as t:
+            t.send(b'echo f')
+            t.send(b'\x02')
+            t.send(RIGHT)
+            self.assertIn(b'f\r\n', t.submit())
+
+    def test_styles(self):
+        with session() as t:
+            out = t.send(b'echo "$HOME" | cat # note')
+            for token in (COMMAND + b'echo', b'\x1b[32m"', b'\x1b[33m$HOME',
+                          b'\x1b[1;35m|', COMMAND + b'cat', b'\x1b[2m# note'):
+                self.assertIn(token, out)
+
+    def test_cancel(self):
+        with session() as t:
+            t.send(b'echo f')
+            t.send(b'\x03', PROMPT)
+            self.assertIn(b'fine\r\n', t.submit(b'echo fine'))
+
+    def test_opt_out(self):
+        for opts, kwargs in [(['--vanilla'], {}), (['--posix'], {}),
+                             ([], {'NO_COLOR': '1'}), ([], {'TERM': 'dumb'})]:
+            with self.subTest(kwargs=kwargs, opts=opts), session(*opts, **kwargs) as t:
+                out = t.send(b'echo f')
+                self.assertNotIn(COMMAND, out)
+                self.assertNotIn(HINT, out)
+                t.send(RIGHT)
+                self.assertIn(b'f\r\n', t.submit())
+
+    def test_settings(self):
+        with session(BAASH_HIGHLIGHT='0') as t:
+            out = t.send(b'echo f')
+            self.assertNotIn(COMMAND, out)
+            self.assertIn(HINT, out)
+        with session() as t:
+            t.submit(b'BAASH_SUGGESTIONS=0')
+            out = t.send(b'echo f')
+            self.assertIn(COMMAND, out)
+            self.assertNotIn(HINT, out)
+
+    def test_no_history(self):
+        with session() as t:
+            t.submit(b'set +o history')
+            self.assertNotIn(HINT, t.send(b'echo f'))
+
+    def test_private_input(self):
+        with session(history=b' echo hidden\necho bad\x1b[2J\necho bad\tstuff\n') as t:
+            self.assertNotIn(HINT, t.send(b' echo h'))
+            t.send(b'\x15')
+            out = t.send(b'echo b')
+            self.assertNotIn(HINT, out)
+            self.assertNotIn(b'\x1b[2J', out)
+
+    def test_read_builtin(self):
+        with session() as t:
+            t.send(b'read -e -p "data> " x\r', b'data> ')
+            out = t.send(b'echo f')
+            self.assertNotIn(HINT, out)
+            self.assertNotIn(COMMAND, out)
+            t.submit()
+            self.assertIn(b'echo f\r\n', t.submit(b'echo "$x"'))
+
+    def test_secondary_prompt(self):
+        with session() as t:
+            t.send(b'echo "\r', b'more> ')
+            out = t.send(b'echo f')
+            self.assertNotIn(HINT, out)
+            self.assertNotIn(COMMAND, out)
+
+    def test_narrow(self):
+        with session(width=15) as t:
+            self.assertNotIn(HINT, t.send(b'echo f'))
+            t.send(RIGHT)
+            self.assertIn(b'f\r\n', t.submit())
+
+    def test_custom_key(self):
+        with session(inputrc=b'"\\C-f": beginning-of-line\n') as t:
+            t.send(b'echo f')
+            t.send(b'\x06')
+            self.assertIn(b'ok echo f\r\n', t.submit(b'echo ok '))
+
+    def test_unicode(self):
+        with session(width=24) as t:
+            value = 'caffè 猫 🚲 caffè 猫 🚲'.encode()
+            t.send(b'echo ' + value)
+            self.assertIn(value + b'\r\n', t.submit())
+
+
+if __name__ == '__main__':
+    unittest.main(verbosity=2)
