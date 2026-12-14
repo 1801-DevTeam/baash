@@ -711,3 +711,14 @@ the matching earlier literal target received a warning. A fake runtime
 and two fake container clients that create markers were never invoked
 during display. This completes C's timeline example alongside worktree,
 scope, draft and pipeline tests.
+
+### Standalone Core
+
+Private cedbcef7 plus C04. The [standalone Rust consumer](../engine/tests/core.rs)
+linked the engine rlib independently and found cargo test in the engine
+directory. It rejected a future API version and a pre-cancelled query.
+Run the [Core example](CORE.md) and test_adapters.py with a candidate.
+A nested directory with a space, apostrophe, Unicode and literal shell
+metacharacters returned the same choices as --project-json. Supplying
+a local success changed the order. The same outcome in private mode
+or another directory did not. Invalid input left stdout empty.

@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BAASH Core v1",
+  "oneOf": [{"$ref": "#/$defs/request"}, {"$ref": "#/$defs/reply"}],
+  "$defs": {
+    "path": {"type": "string", "pattern": "^/"},
+    "outcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["command", "cwd", "status"],
+      "properties": {
+        "command": {"type": "string"},
+        "cwd": {"$ref": "#/$defs/path"},
+        "status": {"type": "integer", "minimum": 0, "maximum": 255}
+      }
+    },
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["api", "cwd", "private"],
+      "properties": {
+        "api": {"const": 1},
+        "cwd": {"$ref": "#/$defs/path"},
+        "private": {"type": "boolean"},
+        "history": {"type": "array", "maxItems": 2048, "items": {"$ref": "#/$defs/outcome"}},
+        "prefix": {"type": "string"},
+        "candidates": {"type": "array", "maxItems": 3000, "items": {"type": "string", "minLength": 1}}
+      }
+    },
+    "reply": {
+      "type": "object",
+      "required": ["api", "root", "repository", "package", "branch", "items", "completions"],
+      "properties": {
+        "api": {"const": 1},
+        "root": {"$ref": "#/$defs/path"},
+        "package": {"$ref": "#/$defs/path"},
+        "repository": {"anyOf": [{"$ref": "#/$defs/path"}, {"type": "null"}]},
+        "branch": {"type": "string"},
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["command","reason"],
+            "properties": {"command": {"type": "string"}, "reason": {"type": "string"}}
+          }
+        },
+        "completions": {"type": "array", "items": {"type": "string"}}
+      }
+    }
+  }
+}

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+pub mod api;
 mod appearance;
 mod context;
 mod explain;
@@ -523,6 +524,17 @@ pub unsafe extern "C" fn engine_cli(flag: *const c_char, arg: *const c_char) -> 
     catch_unwind(|| cli(string(flag), (!arg.is_null()).then(|| string(arg)))).unwrap_or(1)
 }
 fn cli(flag: &str, arg: Option<&str>) -> i32 {
+    if matches!(flag, "--capabilities" | "--core") {
+        if arg.is_some() {
+            eprintln!("baash: unexpected argument");
+            return 2;
+        }
+        if flag == "--core" {
+            return api::stdin_query();
+        }
+        println!("{}", api::capabilities());
+        return 0;
+    }
     if !matches!(
         flag,
         "--keys"
