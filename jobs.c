@@ -4146,6 +4146,16 @@ itrace("waitchld: waitpid returns %d block = %d children_exited = %d", pid, bloc
       if (pid <= 0)
 	continue;	/* jumps right to the test */
 
+#if defined (__APPLE__)
+      /* A private lookup that outlived its cancellation budget is not
+         a Bash job. Do not decrement c_living or queue a user trap. */
+      {
+        extern int engine_private_child (int, int);
+        if (engine_private_child (pid, WIFEXITED (status) || WIFSIGNALED (status)))
+          continue;
+      }
+#endif
+
       /* Linux kernels appear to signal the parent but not interrupt the
 	 waitpid() (or restart it even without SA_RESTART) on SIGINT, so if
 	 we saw a SIGINT and the process exited or died due to some other

@@ -11,7 +11,44 @@ use std::{
 
 thread_local! {
     static GENERATION: Cell<u64> = const { Cell::new(0) };
+    #[cfg(not(target_os = "macos"))]
     static RETIRING: Cell<i32> = const { Cell::new(0) };
+}
+
+// Darwin can report a killed lookup after the bounded reap window.
+// Bash may reap it after SIGCHLD is unblocked. Match only this process's
+// private child and consume the marker before its PID can be reused.
+// The handler must not access TLS, allocate, lock, or run destructors.
+#[cfg(target_os = "macos")]
+mod darwin {
+    use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
+
+    static RETIRING: AtomicU64 = AtomicU64::new(0);
+
+    fn key(pid: i32) -> u64 {
+        ((unsafe { libc::getpid() } as u64) << 32) | pid as u32 as u64
+    }
+
+    pub fn pending() -> i32 {
+        let pair = RETIRING.load(Relaxed);
+        if pair >> 32 == key(0) >> 32 { pair as i32 } else { 0 }
+    }
+
+    pub fn mark(pid: i32) {
+        RETIRING.store(key(pid), Relaxed);
+    }
+
+    #[no_mangle]
+    pub extern "C" fn engine_private_child(pid: i32, finished: i32) -> i32 {
+        let expected = key(pid);
+        if RETIRING.load(Relaxed) != expected {
+            return 0;
+        }
+        if finished != 0 {
+            RETIRING.store(0, Relaxed);
+        }
+        1
+    }
 }
 
 const MAX_REPLY: usize = 8 * 1024 * 1024;
@@ -130,6 +167,9 @@ impl Drop for Child {
                 }
                 std::thread::yield_now();
             }
+            #[cfg(target_os = "macos")]
+            darwin::mark(self.0);
+            #[cfg(not(target_os = "macos"))]
             RETIRING.set(self.0);
         }
     }
@@ -146,9 +186,16 @@ pub fn request<T: Serialize + DeserializeOwned>(
     let ms = ms.max(180);
     #[cfg(not(target_os = "cygwin"))]
     let start = Instant::now();
-    if !retired(RETIRING.get()) {
+    #[cfg(target_os = "macos")]
+    let pending = darwin::pending();
+    #[cfg(not(target_os = "macos"))]
+    let pending = RETIRING.get();
+    if !retired(pending) {
         return Err(Unavailable);
     }
+    #[cfg(target_os = "macos")]
+    darwin::mark(0);
+    #[cfg(not(target_os = "macos"))]
     RETIRING.set(0);
     let id = GENERATION.get().wrapping_add(1);
     GENERATION.set(id);
