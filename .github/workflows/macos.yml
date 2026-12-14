@@ -88,13 +88,16 @@ jobs:
             python3 -B "interactive/$suite.py" "$RUNNER_TEMP/build/baash" || status=1
           done
           exit "$status"
+      - name: Prepare the isolated tmux test dependency
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        run: sh macos/test-tmux.sh
       - name: Developer project and terminal cells
         if: ${{ !cancelled() }}
         timeout-minutes: 3
         run: |
           bin="$RUNNER_TEMP/build/baash"
           python3 -B interactive/test_apps.py "$bin" . -k test_node
-          command -v tmux || brew install tmux
           python3 -B interactive/test_resize.py "$bin"
   universal:
     needs: native

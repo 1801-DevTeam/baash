@@ -1,14 +1,14 @@
 name: Private desktop probes
 on:
   push:
-    branches: ['macos/verify-terminals']
+    branches: ['macos/verify-terminals', 'macos/verify-intel']
 permissions:
   contents: read
   actions: read
 jobs:
   applications:
     if: github.repository == 'Fibonoir/baash' && github.event.repository.private
-    runs-on: macos-15
+    runs-on: ${{ github.ref_name == 'macos/verify-intel' && 'macos-15-intel' || 'macos-15' }}
     timeout-minutes: 12
     env:
       HOMEBREW_NO_AUTO_UPDATE: '1'
@@ -18,12 +18,12 @@ jobs:
         with:
           fetch-depth: 100
           persist-credentials: false
-      - name: Fetch the latest private ARM slice with matching code
+      - name: Fetch the latest private native slice with matching code
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?branch=macos%2Fverify-both" --jq '.workflow_runs[0].id')
-          gh run download "$run" --name arm64 --dir slice
+          gh run download "$run" --name "$(uname -m)" --dir slice
           cd slice
           shasum -a 256 -c *.tar.gz.sha256
           tar -xzf *.tar.gz
@@ -31,7 +31,18 @@ jobs:
           git merge-base --is-ancestor "$rev" HEAD
           git diff --exit-code "$rev" HEAD -- ../engine ../lib ../*.c ../*.h ../Makefile.in ../macos/presets.py
           codesign --verify --strict baash-*/baash
+          lipo baash-*/baash -verify_arch "$(uname -m)"
+      - name: Prepare the isolated tmux test dependency
+        run: sh macos/test-tmux.sh
+      - name: Verify the archived shell in tmux and under parallel load
+        run: |
+          python3 -B interactive/test_resize.py slice/baash-*/baash
+          python3 -B interactive/test_process.py slice/baash-*/baash
+      - name: Homebrew smoke test
+        if: ${{ !cancelled() && github.ref_name == 'macos/verify-terminals' }}
+        run: sh macos/test-brew.sh slice
       - name: Exercise native windows on the ephemeral runner
+        if: ${{ !cancelled() && hashFiles('slice/*/baash') != '' }}
         run: |
           for app in iterm2 ghostty kitty wezterm; do
             brew install --cask "$app" || echo "::warning::Could not install $app"
