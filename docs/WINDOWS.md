@@ -1,0 +1,36 @@
+# BAASH for Windows x64
+
+Private development build. Extract the entire ZIP to a short folder on local NTFS, such as `C:\Tools\BAASH`. Open **baash.exe** at its top level or run it from PowerShell in your project. Keep the adjacent folders together. There is no installer, WSL dependency, registry change or package setup. You can move the folder after closing all its sessions.
+
+## Try it
+
+In PowerShell, from the extracted BAASH folder, run
+
+```powershell
+.\baash.exe --version
+.\baash.exe --script test .\examples\script\report.baax
+.\baash.exe --script run .\examples\script\report.baax --inventory .\examples\script\inventory.json --as-json
+.\baash.exe
+```
+
+Inside BAASH use `ls -la`, `git status`, `baash --fetch` or `baash --tour`. Press **Ctrl-X**, release, then **n** for snippets, **p** for project commands, **i** for pipeline statuses or **?** for help. Ctrl-R searches recent commands. Tab moves through matches. Enter inserts a suggestion for review. A second Enter runs the edited command. Esc or Ctrl-G cancels. Type `exit` to leave.
+
+Glacial uses solid menus and adaptive previews. Widen the window to at least 80 columns and use Ctrl-O inside a menu to toggle its preview. For a terminal background launch with `BAASH_MENU_BG=terminal baash`. For Ember use `BAASH_THEME=ember baash`. Plain and vanilla modes are available with `baash --plain` and `baash --vanilla`. Terminal opacity, fonts and blur belong to your terminal. Existing Windows Terminal profiles are untouched.
+
+## Working across shells
+
+Use `cd '/c/Program Files'` or `cd "$(cygpath -u 'C:\Program Files')"`. Use `cygpath -aw .` to copy a Windows path. To open the current directory in Explorer, run `explorer.exe "$(cygpath -aw .)"` if Explorer is on PATH. Use `MSYS2_ARG_CONV_EXCL='*' cmd.exe /d /c ver` for native switches that look like paths. MSYS2 can translate POSIX-looking arguments to native paths. [Path conversion](https://www.msys2.org/docs/filesystem-paths/) describes selective exclusions.
+
+The app adds its own Unix tools to this process's PATH. It includes stock Bash and sh for existing scripts, Git, SSH clients, rsync, curl, jq, find, grep, sed, awk, coreutils, archives, less, nano and Vim. Project commands still require the tools your project uses. Run `type -a git` to see which version wins. Do not add the internal usr/bin directory to the system PATH, mix runtime DLLs, or copy just the executable.
+
+Bash syntax stays active for `-c`, normal input and unflagged files. Use LF for Bash files. Use `baash --script run file.baax` for BAASH Script and `baash --script prompt` for its separate prompt. See docs/SCRIPT.md for the implemented subset. Reports read data relative to the invocation directory. Imports resolve next to the importing file.
+
+## Your files
+
+The launcher preserves an existing HOME or uses USERPROFILE. Default interactive Bash reads ~/.bashrc and can save ~/.bash_history. Use `baash.exe --private` to skip automatic startup files and history, or `--norc` to skip the interactive rc file only. Structured SQLite history is off until you run `baash --init`. It stores eligible commands in plaintext. Check `baash --doctor` and `baash --settings`. Keep your home on private NTFS storage. Standard config and data live under ~/.config/baash and ~/.local/share/baash unless XDG paths override them.
+
+For upgrades, extract into a fresh sibling folder. Verify the new executable, then switch any shortcut. Return to the earlier folder for rollback. To uninstall, close all sessions and remove the extracted directory. User history and settings outside it remain.
+
+## Compatibility
+
+This build uses the MSYS2 POSIX environment and its bundled runtime. Windows file locking, permissions, case sensitivity, process startup costs and console signals can differ from Linux. A pinned parent directory may resist renaming during Script preview. MSYS emulated symlinks are understood by the bundled tools. Native Windows applications can see a different representation. This package is unsigned and private. See REVISION, docs/RELEASE.md, COPYING, licenses and usr/share/licenses.

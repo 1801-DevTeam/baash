@@ -41,9 +41,15 @@ using separate build directories and a new results directory. Review the
 log diff even when the runner exits successfully. Record regressions and
 shared fixture failures separately.
 
+## Building on Windows x64
+
+Use Windows Python 3.14 with zstd tar support and the system curl.exe. Extract the vendored BAASH source tarball to a short path. From its root run `python windows/package.py C:\Build\BAASH` with a fresh workspace outside the source. It creates a private SDK in m, verifies SHA-256 against windows/msys2.json, compiles both entry points, stages BAASH, runs windows/check.py and writes BAASH.zip. No machine installation is needed. Use --offline with a prepopulated cache subdirectory. Keep the pinned MSYS2 packages available privately as older mirror versions can expire. From a Git checkout prepare vendor and .cargo/config.toml with cargo vendor --locked --versioned-dirs as in interactive/package.sh and write the full commit to REVISION. Use an LF-preserving source export.
+
+For the console test install pywinpty and pyte only in a test environment and run `python windows/terminal.py C:\Build\BAASH\BAASH`. For MSYS PTY suites copy packed.exe to the SDK's usr/bin/baash.exe. Set MSYS=winsymlinks:sys before launching SDK Bash, set TMPDIR to a POSIX drive path on private NTFS outside the SDK and run the test, test_engine, test_projects, test_script and test_process suites with MSYS Python. Use the Linux host for Linux-specific file leases, /proc task inspection and guest tests.
+
 ## Versions and upstream changes
 
-The private development target is Linux x86-64 on Ubuntu 26.04 under
+The original private development target is Linux x86-64 on Ubuntu 26.04 under
 WSL2. The current binary needs glibc 2.39+, libgcc_s.so.1 and libtinfo.so.6.
 Arch bootstrap libraries exercise loader compatibility. The guest tests
 also boot Ubuntu and Arch kernels for selected terminal scenarios. Other

@@ -1,5 +1,19 @@
 # BAASH development verification
 
+## Windows x64 private development
+
+The first Windows build at 025ddcd6 and the compatibility fixes at 703f0a2a derive from 3542c5555551. Windows 11 x64 build 26300, MSYS2 runtime 3.6.12, GCC 16.2, MSYS Rust 1.100.1, bundled Readline and ncursesw. The development banner retains rc.2. Identify the package with REVISION. The default on Windows is Glacial with opaque menus. See [Windows usage](WINDOWS.md).
+
+**W01.** The MSYS compiler and Rust toolchain target the same Cygwin ABI. This allowed the existing fork, parser, job control, Readline hooks, Script, SQLite and libgit2 to stay together. The native entry uses kernel32 and forwards the original Unicode command tail. MSYS globbing alone expanded a literal star or lost embedded quotes. The shell now reads the Windows vector for launcher invocations. Nested POSIX invocations retain POSIX argv. The application adds its tools to PATH only for this process tree.
+
+MinGW or MSVC alone would require implementing Bash's POSIX process and terminal layer separately. Git Bash alone cannot supply this fork's custom Readline hooks. Cygwin is a plausible alternative if automatic native path conversion becomes a liability. The [MSYS environment](https://www.msys2.org/docs/environments/) and [path rules](https://www.msys2.org/docs/filesystem-paths/) fit the current mix of Unix and Windows programs. Do not mix DLLs from different roots.
+
+**W02.** Run `python windows/check.py PATH_TO_EXTRACTED_BAASH` from Windows. The 12 paired cases compare stdout, stderr and status with the packaged stock Bash 5.3.20. They include arrays, aliases, a failing middle stage, wait, traps, heredocs and NUL bytes. The smoke test also uses Windows paths, empty and quoted values, Unicode, a Git project, a native command, a report, a deadline, B1101 and [0,17,0]. A separate Git for Windows linked checkout with spaces returned the branch and picked the modified Node test. Script check, test, format, inventory and imported rows ran with system-only PATH. Use the existing test_script.py and test_process.py under MSYS Python for broader coverage. With ACL-enabled NTFS and winsymlinks:sys, all 31 Script and 13 process groups passed. Windows can prevent renaming a pinned directory before apply. Tests check refusal and retained contents in that case.
+
+**W03.** `python windows/terminal.py PATH_TO_EXTRACTED_BAASH` uses pywinpty and pyte on the test host. ConPTY showed the default Glacial menu at 111 columns. Ctrl-O toggled the preview, resize to 52 and back restored it, Ctrl-G preserved an edited draft, and the project picker displayed the npm action. Interrupting sleep returned 130. In a disposable home the database appeared only after --init, saved the command and excluded a private invocation. Inherited terminal backgrounds and actual compositor blur depend on the terminal. An astral character in a history suggestion exposed a split UTF-16 surrogate pair. The Windows width path now counts the pair together.
+
+Warm Windows process creation through `-c true` on the first staged package measured 23.16 ms median for direct stock Bash and 37.54 ms for BAASH including its launcher, 12 measured samples each. A busy run also reached 455 and 873 ms respectively. ConPTY via pywinpty recorded about 15 ms median for 24 character echoes including transport. These figures are distinct from the Linux PTY tests. The Linux performance budgets are not demonstrated on Windows. The branch walk is synchronous on Windows. Private lookup workers block SIGCHLD during their request, use a pipe and start a minimum 180 ms reply budget after fork. Windows process creation can still delay cancellation. Script defers reaping until capture pipes close because waitid with WNOWAIT is unavailable.
+
 ## Glacial menus
 
 Private development revision `77af3921c22d`, 14 December 2026. Ember and

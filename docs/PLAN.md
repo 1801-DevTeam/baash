@@ -21,7 +21,7 @@ A checked box describes a capability in the baseline or a verified development b
 
 ## Delivery order
 
-**Current work** · A through F have working demonstrations. The development build also covers the follow-up batches through X06. The [Glacial menu update](RELEASE.md#glacial-menus) extends U01. The owner accepted the [12.56 ms warm history p95](RELEASE.md#interactive-performance) for now and deferred further optimization. G still requires [uncoached trials](TRIAL.md). Use those observations to decide whether either separate research idea is warranted. Keep the candidate private.
+**Current work** · A through F have working demonstrations. The development build also covers the follow-up batches through X06. The [Glacial menu update](RELEASE.md#glacial-menus) extends U01. [Windows x64](#standalone-windows) uses the same fork with an app-local MSYS2 runtime. The owner accepted the [12.56 ms warm history p95](RELEASE.md#interactive-performance) for now and deferred further optimization. G still requires [uncoached trials](TRIAL.md). Use those observations to decide whether either separate research idea is warranted. Keep the candidate private.
 
 | Checkpoint | Prerequisite | Demonstration and minimum scope |
 |---|---|---|
@@ -166,9 +166,9 @@ The following batches give every remaining item a place. A checkpoint above can 
 
 Start at private 3542c5555551. Windows x86-64 runs alongside the Linux build. Preserve the existing Glacial controls and opt-in history. Keep packaging and test evidence in RELEASE.md.
 
-- [ ] **W01** Build the fork with bundled Readline, the same Rust engine and an app-local MSYS2 runtime. Compare ordinary Bash commands with stock MSYS Bash, including a failed pipeline.
-- [ ] **W02** Exercise Script reports, failures, subprocesses, cancellation, path conversion, a project fixture and saved history in a disposable Windows home.
-- [ ] **W03** Verify Glacial previews, keyboard editing, interruption and recovery in a Windows terminal. Measure shell startup and interactive cost separately.
+- [x] **W01** Build the fork with bundled Readline, the same Rust engine and an app-local MSYS2 runtime. Compare ordinary Bash commands with stock MSYS Bash, including a failed pipeline.
+- [x] **W02** Exercise Script reports, failures, subprocesses, cancellation, path conversion, a project fixture and saved history in a disposable Windows home.
+- [x] **W03** Verify Glacial previews, keyboard editing, interruption and recovery in a Windows terminal. Measure shell startup and interactive cost separately.
 - [ ] **W04** Rebuild and extract the private package in a new location with no development tools on PATH. Verify checksums, dependencies, examples, rollback and the Linux regression check.
 
 ## Ideas to evaluate separately

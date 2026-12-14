@@ -1,0 +1,1061 @@
+{
+  "build": {
+    "bash": [
+      "bash-5.3.20-3-x86_64.pkg.tar.zst",
+      "e7045fbbf82deb2551acd8386e1163236107c35952f0659bdbe4f5222269cd83",
+      "spdx:GPL-3.0-or-later"
+    ],
+    "binutils": [
+      "binutils-2.47-1-x86_64.pkg.tar.zst",
+      "b7ddaca6e8b63774cdb1f5ac2720963cd76f8f62ca7e2667b1b0f008ed7ecba2",
+      "spdx:GPL-3.0-or-later"
+    ],
+    "bison": [
+      "bison-3.8.2-5-x86_64.pkg.tar.zst",
+      "7439ca784a9909e0730a513d3aff15852c3b292ac85053fa2dd7a2a19c1ce04c",
+      "spdx:GPL-3.0-or-later"
+    ],
+    "brotli": [
+      "brotli-1.2.1-1-x86_64.pkg.tar.zst",
+      "0cfd703cbe467c6b645444c5d1ec03f423dcaca241bb99b5baab61d70447cefd",
+      "spdx:MIT"
+    ],
+    "ca-certificates": [
+      "ca-certificates-20261123-2-any.pkg.tar.zst",
+      "ff97bf9d1500a0902c2d552dc34fc6631bc54eb898f9e649ae162bd2903ed7f9",
+      "spdx:MPL-2.0 AND GPL-2.0-or-later"
+    ],
+    "coreutils": [
+      "coreutils-9.0-1-x86_64.pkg.tar.zst",
+      "5f7a90dcd42b9c01f254c87312e731344d84c46be495ac0432d674dab3ba2442",
+      "spdx:GPL-3.0-or-later"
+    ],
+    "curl": [
+      "curl-8.24.0-2-x86_64.pkg.tar.zst",
+      "4c40494547ee59f5eb563f7a0ad8d3d38ecb89d8e93e06a1a35a8efeca371dc0",
+      "spdx:MIT"
+    ],
+    "diffutils": [
+      "diffutils-3.12-1-x86_64.pkg.tar.zst",
+      "7902c8ce3d4dd69a0f5e98dc9d5c83c17b23314ba486169db57ef6e2835ce3b6",
+      "spdx:GPL-3.0-or-later"
+    ],
+    "dos2unix": [
+      "dos2unix-7.5.8-1-x86_64.pkg.tar.zst",
+      "476bf7a52e2e80df721a0b2451010ba8b2d00b7c4a7a91682188827ac0ec70e5",
+      "spdx:BSD-2-Clause"
+    ],
+    "file": [
+      "file-5.48-3-x86_64.pkg.tar.zst",
+      "e703e92eb64da5f6c797b56fa56f125638054f3348e37e572c6f28768ac04cec",
+      "spdx:BSD-2-Clause"
+    ],
+    "findutils": [
+      "findutils-4.11.0-3-x86_64.pkg.tar.zst",
+      "1ffa5479694ed9fc8740f1545738af73a5a1da84a40c8b788e2ec274d16d2b6c",
+      "spdx:GPL-3.0-or-later"
+    ],
+    "gawk": [
+      "gawk-5.4.2-1-x86_64.pkg.tar.zst",
+      "50d9bac1ff74bdbe2449006f38b6e06a211007287104cf18133394510b0341ee",
+      "spdx:GPL-3.0-or-later"
+    ],
+    "gcc": [
+      "gcc-16.2.0-1-x86_64.pkg.tar.zst",
+      "5a6a7a9bbfdb6ee9505cb3ca185f3d8eea328c05c0f49c354be70b416374c05c",
+      "spdx:GPL-3.0-or-later WITH GCC-exception-3.1 AND GFDL-1.3-or-later"
+    ],
+    "gcc-libs": [
+      "gcc-libs-16.2.0-1-x86_64.pkg.tar.zst",
+      "50e1bbbb1b4186ba1ed8c08cdbb5c0a8c2343e4b5747bace24273e26fb148471",
+      "spdx:LGPL-2.1-or-later AND GPL-3.0-or-later WITH GCC-exception-3.1 AND GFDL-1.3-or-later"
+    ],
+    "git": [
+      "git-2.56.1-1-x86_64.pkg.tar.zst",
+      "f3c1fbab8bbf24ba48d9145a9909ea4f2080dd95056c6b25485bc9a6f521104d",
+      "spdx:GPL-2.0-only"
+    ],
+    "gmp": [
+      "gmp-6.3.0-2-x86_64.pkg.tar.zst",
+      "f84536138e618d47a1df2da83916cfebbd449f159ffad52f994a71060a41cf34",
+      "LGPL3"
+    ],
+    "grep": [
+      "grep-1~3.12-1-x86_64.pkg.tar.zst",
+      "f7e7967b01b283a394834b10e8bb52b04b0839bc38ae7b4e908a1617cbe25bc7",
+      "spdx:GPL-3.0-or-later"
+    ],
+    "gzip": [
+      "gzip-1.15-1-x86_64.pkg.tar.zst",
+      "3f967c87cf041391d0d43819c91174742917ccc2d1bb9419050df29ef22f4bfd",
+      "spdx:GPL-3.0-or-later"
+    ],
+    "heimdal": [
+      "heimdal-7.8.0-10-x86_64.pkg.tar.zst",
+      "f2f6520f6f6f4c01125031557eaa2845f36f42195b8a16d0b4ee17b7ce3ddc53",
+      "spdx:LicenseRef-Heimdal"
+    ],
+    "heimdal-libs": [
+      "heimdal-libs-7.8.0-10-x86_64.pkg.tar.zst",
+      "bee45d2c33382d421a952e57198a46280c404aa8578cdd7a989ffa50db63128b",
+      "spdx:LicenseRef-Heimdal"
+    ],
+    "info": [
+      "info-7.2-4-x86_64.pkg.tar.zst",
+      "d8c62cc464486953fa4e51074f0138ea8246fbfe061c2ef082d4a903feb75f17",
+      "spdx:GPL-3.0-or-later"
+    ],
+    "isl": [
+      "isl-0.28-1-x86_64.pkg.tar.zst",
+      "20c8d3a623fe948c9175b236236ae31b09e77e66dc514f8467d35e81a8514f95",
+      "spdx:MIT"
+    ],
+    "less": [
+      "less-710-1-x86_64.pkg.tar.zst",
+      "894a643ecd01861490e5767873d67b55cd5a2faf2c77b0b24a62dbba7bd038fd",
+      "spdx:GPL-3.0-or-later"
+    ],
+    "libbz2": [
+      "libbz2-1.0.8-5-x86_64.pkg.tar.zst",
+      "b4a7394f5a93dc1596b6d46aa18c6365e2126a44e0355e48092c55e986833c0c",
+      "spdx:bzip2-1.0.6"
+    ],
+    "libcbor": [
+      "libcbor-0.15.1-1-x86_64.pkg.tar.zst",
+      "8894d376d6fba00856be8df32ed11992776134cab3e306ce4bd8a48bd8617d24",
+      "spdx:MIT"
+    ],
+    "libcurl": [
+      "libcurl-8.24.0-2-x86_64.pkg.tar.zst",
+      "389c31992347709b44854fbaddf2c9d8138afb51dfa4853418d5c6bec5feac47",
+      "spdx:MIT"
+    ],
+    "libdb": [
+      "libdb-6.2.32-6-x86_64.pkg.tar.zst",
+      "27a35786f3aab14e625c02df7bcd8a9dda0da782ce4f0549a427a21316b4d179",
+      "spdx:AGPL-3.0-or-later"
+    ],
+    "libedit": [
+      "libedit-20240808_3.1-1-x86_64.pkg.tar.zst",
+      "aada8ba7dfe41fdcac28d3706c0dc7c621b7667035a5e629cb5f3af7fb3f7de0",
+      "BSD"
+    ],
+    "libevent": [
+      "libevent-2.1.13-3-x86_64.pkg.tar.zst",
+      "e8036598736073257324660b5a960f23b4b677204525a43237e4792f6315c984",
+      "spdx:BSD-3-Clause"
+    ],
+    "libexpat": [
+      "libexpat-2.11.0-1-x86_64.pkg.tar.zst",
+      "99005c2dab9868a9731a1186bace84e5c137cdc8f12f4ce80fcf2afeedc8c564",
+      "spdx:MIT"
+    ],
+    "libffi": [
+      "libffi-3.8.3-1-x86_64.pkg.tar.zst",
+      "8120a3477d5bb8c71e37119fe0075f58294546ba6790cd3871941a07a688e5d1",
+      "spdx:MIT"
+    ],
+    "libfido2": [
+      "libfido2-1.17.0-3-x86_64.pkg.tar.zst",
+      "3f7b70cdab9b47d2c6666414a1a1b5d0eefb3e7c80191a3dcc5eb10c6e636876",
+      "spdx:BSD-2-Clause"
+    ],
+    "libgit2": [
+      "libgit2-1.9.7-2-x86_64.pkg.tar.zst",
+      "c9aec387326624f7ea4420309aa32ef94ca4fda74043fa464a8eee82f89829b7",
+      "spdx:LicenseRef-libgit2-GPL-2.0-with-linking-exception"
+    ],
+    "libiconv": [
+      "libiconv-1.19.1-1-x86_64.pkg.tar.zst",
+      "74efd2897aab2c68e465c6554e615d40c3c83d2e0a51a87309851030ca794cb9",
+      "spdx:GPL-3.0-only AND LGPL-2.1-only"
+    ],
+    "libidn2": [
+      "libidn2-2.3.8-1-x86_64.pkg.tar.zst",
+      "55e0de96b893e9f67f14a4283d411fc2a45d7b59333bc16e2a9b16e5bfc9282f",
+      "GPL3\nLGPL"
+    ],
+    "libintl": [
+      "libintl-0.22.5-1-x86_64.pkg.tar.zst",
+      "336d66b9d95cf9c1804958f8e260762a3e83bf158ed5981f783bc772a31073cf",
+      "GPL"
+    ],
+    "liblzma": [
+      "liblzma-5.8.5-1-x86_64.pkg.tar.zst",
+      "943413b5329ec4d3e18a936f13ca0d88c06e30f1177bf5d9007cdd396d169d98",
+      "spdx:LGPL-2.1-or-later"
+    ],
+    "libnghttp2": [
+      "libnghttp2-1.71.0-2-x86_64.pkg.tar.zst",
+      "dd99ffd44d1b0c072aed0f378a2c38d193439c80349900c652087042ec23e911",
+      "spdx:MIT"
+    ],
+    "libnghttp3": [
+      "libnghttp3-1.19.0-1-x86_64.pkg.tar.zst",
+      "b437330208be60208753fc4a384f2b6a6403a732b8974b17e7bf85473b274582",
+      "spdx:MIT"
+    ],
+    "libngtcp2": [
+      "libngtcp2-1.26.0-2-x86_64.pkg.tar.zst",
+      "a36645aad55fc2a43ad0c121a91957648a01cbe4006f690338cd9ce0c1987257",
+      "spdx:MIT"
+    ],
+    "libopenssl": [
+      "libopenssl-4.1.1-2-x86_64.pkg.tar.zst",
+      "e232866ef266293ad0ec35e8281a783a91edba95427395454b21405d5615b361",
+      "spdx:Apache-2.0"
+    ],
+    "libp11-kit": [
+      "libp11-kit-0.26.6-1-x86_64.pkg.tar.zst",
+      "f7dd4019541d7d9cb0e6e0ab87d0909aeacc14067ca0280c6addc63ca2cbd30a",
+      "spdx:BSD-3-Clause"
+    ],
+    "libpcre2_8": [
+      "libpcre2_8-10.49-1-x86_64.pkg.tar.zst",
+      "2de42bf4656e3952a72809663e85899be76c7020e016687055ac0acd05145a3b",
+      "spdx:BSD-3-Clause WITH PCRE2-exception"
+    ],
+    "libpsl": [
+      "libpsl-0.23.3-2-x86_64.pkg.tar.zst",
+      "b5943489dfcec2996c510194b5387242b9b9bcc3ec7957d43a7658c50c299c57",
+      "spdx:MIT"
+    ],
+    "libreadline": [
+      "libreadline-8.3.006-2-x86_64.pkg.tar.zst",
+      "e6c44cca4dcfd3821a4bcfca36bfef244af184e6963076bfcb15727001bfe8d2",
+      "spdx:GPL-3.0-or-later"
+    ],
+    "libsqlite": [
+      "libsqlite-3.55.0-1-x86_64.pkg.tar.zst",
+      "5d7e5f1fd5d49ded665b675f3e7abd970a2c37b6b4a6f2f503176d6dd4efa25f",
+      "spdx:LicenseRef-Sqlite"
+    ],
+    "libssh2": [
+      "libssh2-1.11.1-2-x86_64.pkg.tar.zst",
+      "23edc3dea95daac38e58039256aa6923dcd5cc96313f9b062cd60792881367fa",
+      "spdx:BSD-3-Clause"
+    ],
+    "libtasn1": [
+      "libtasn1-4.21.0-1-x86_64.pkg.tar.zst",
+      "14f15c4b2b6ebeb6bfcf060cab27a32cd8967f70b0e68cc14670062cce546f04",
+      "GPL3\nLGPL"
+    ],
+    "libunistring": [
+      "libunistring-1.5-1-x86_64.pkg.tar.zst",
+      "34ef3f41d59c0ad06d65976c5b05117e061c6e1c30c860a15c884c8a3910633a",
+      "spdx:LGPL-3.0-or-later OR GPL-2.0-or-later"
+    ],
+    "libxcrypt": [
+      "libxcrypt-4.5.2-1-x86_64.pkg.tar.zst",
+      "e63db0aa2b708359e25f61f506e2d2c92c315febf5f88cc9f386e4ec0bdf4fa5",
+      "spdx:LGPL-2.1-or-later"
+    ],
+    "libxml2": [
+      "libxml2-2.15.4-1-x86_64.pkg.tar.zst",
+      "e627c55fa4b1c0890fe7c1728b4c998979221a11e05dc1d22ca1c9266af23873",
+      "spdx:MIT"
+    ],
+    "libzstd": [
+      "libzstd-1.6.0-1-x86_64.pkg.tar.zst",
+      "a07c65034dccb9a3d6ce86910b540ce90e68c1f4d66a07258ea72b9409b520c6",
+      "spdx:BSD-3-Clause OR GPL-2.0-only"
+    ],
+    "llvm-libs": [
+      "llvm-libs-23.1.7-1-x86_64.pkg.tar.zst",
+      "7e65c43a0be7794695098b2d785c9a89d0a50d58edf3004c2bd2577095f60a4b",
+      "spdx:Apache-2.0 WITH LLVM-exception"
+    ],
+    "m4": [
+      "m4-1.4.21-1-x86_64.pkg.tar.zst",
+      "b561e8871c7599502d9fae7196ee965b3fed3d7af09154eb8d2f5e4d9e5e5106",
+      "GPL3"
+    ],
+    "make": [
+      "make-4.4.1-3-x86_64.pkg.tar.zst",
+      "af0bdba17f06fe037f0194069adaa31a8fe45f1a11381501896aea1fae37bd5d",
+      "GPL3"
+    ],
+    "mpc": [
+      "mpc-1.4.1-1-x86_64.pkg.tar.zst",
+      "0f5073ec2e8be265854ee3c7cb1079b5e8e02264d53e659d8414988c6c182f16",
+      "spdx:LGPL-3.0-or-later"
+    ],
+    "mpdecimal": [
+      "mpdecimal-4.0.1-1-x86_64.pkg.tar.zst",
+      "01ae3016641af4d499329c68e00a34664b7c7d9095dc6a859317441507132d41",
+      "spdx:BSD-2-Clause"
+    ],
+    "mpfr": [
+      "mpfr-4.2.2-2-x86_64.pkg.tar.zst",
+      "438f338e686cb2e20b805ffd74385f0d23ff9dc72026f4fd425fc15c8128491d",
+      "spdx:LGPL-3.0-or-later"
+    ],
+    "msys2-runtime": [
+      "msys2-runtime-3.6.12-1-x86_64.pkg.tar.zst",
+      "c0dbaa624e29be6d08cf5c65609dca6c749431109e4572bf446a3ca9b4c4fd7c",
+      "spdx:GPL-3.0-or-later"
+    ],
+    "msys2-runtime-devel": [
+      "msys2-runtime-devel-3.6.12-1-x86_64.pkg.tar.zst",
+      "fc4722edfc14b26969ba4ff76afb2fabdf1891cdee4a4dc97c5767e32f285711",
+      "spdx:GPL-3.0-or-later"
+    ],
+    "msys2-w32api-headers": [
+      "msys2-w32api-headers-14.0.0.r777.g38da246f8-1-x86_64.pkg.tar.zst",
+      "f09ce04976eb422e55c733e239f7c0359978f3116566dc545d73f49a1dd5f3e2",
+      "spdx:ZPL-2.1 AND LGPL-2.1-or-later"
+    ],
+    "msys2-w32api-runtime": [
+      "msys2-w32api-runtime-14.0.0.r777.g38da246f8-1-x86_64.pkg.tar.zst",
+      "e5905e89ddb29fdabe8ffa16b42d0ed70e4445ae2928e63982472bbe27ea6567",
+      "spdx:ZPL-2.1 AND LGPL-2.1-or-later"
+    ],
+    "nano": [
+      "nano-9.3-1-x86_64.pkg.tar.zst",
+      "190cdb891a5b54b5b9ba899a587b1a46741e6aa7e51614b9c1724870d058deca",
+      "spdx:GPL-3.0-or-later"
+    ],
+    "ncurses": [
+      "ncurses-6.6-2-x86_64.pkg.tar.zst",
+      "828c92f09b17f00d3b49362fcfa4affa58e5e50e238f290ea36eb7a690da3acb",
+      "spdx:MIT"
+    ],
+    "ncurses-devel": [
+      "ncurses-devel-6.6-2-x86_64.pkg.tar.zst",
+      "d5bc13fcce30b33cbd83cfb2982db76f18bbb967cd399e4d2ece54c4968a33a1",
+      "spdx:MIT"
+    ],
+    "openssh": [
+      "openssh-10.6p2-3-x86_64.pkg.tar.zst",
+      "e985cb85e42bf11d41bc5d1eb1ceced07e2d4f34214a31d94770107735769566",
+      "spdx:LicenseRef-OpenSSH"
+    ],
+    "openssl": [
+      "openssl-4.1.1-2-x86_64.pkg.tar.zst",
+      "cdae7ce1e9bd2e4b45a20c4282a3ad72e90798733971c9ed4bc95523e66375a5",
+      "spdx:Apache-2.0"
+    ],
+    "p11-kit": [
+      "p11-kit-0.26.6-1-x86_64.pkg.tar.zst",
+      "9de9113b10d78ea81b102b6ce58aa5786f9de44300251223e694eb4b35e64b61",
+      "spdx:BSD-3-Clause"
+    ],
+    "patch": [
+      "patch-2.8.1-1-x86_64.pkg.tar.zst",
+      "f2cf4b5ad0c87efd42f5c458ec9c1aba573980af4879a485590e153edc4eacf6",
+      "spdx:GPL-3.0-or-later"
+    ],
+    "perl": [
+      "perl-5.44.0-1-x86_64.pkg.tar.zst",
+      "ac867944ae3ba31d50893acf8e77d03584cd8756a61d89778b8c8db8835e420b",
+      "spdx:Artistic-1.0-Perl OR GPL-1.0-or-later"
+    ],
+    "perl-authen-sasl": [
+      "perl-authen-sasl-2.2100-2-any.pkg.tar.zst",
+      "98cdd396f65df318ca777de7f4166485ad7815c5000399e4aa6843f59e00e55b",
+      "spdx:Artistic-1.0-Perl OR GPL-1.0-or-later"
+    ],
+    "perl-clone": [
+      "perl-clone-0.51-2-x86_64.pkg.tar.zst",
+      "a8cff104333d117d88c0a2df0b2cb1e244f8f26278068a31c830dfe354bd12e8",
+      "spdx:GPL-1.0-or-later\nspdx:Artistic-1.0-Perl"
+    ],
+    "perl-convert-binhex": [
+      "perl-convert-binhex-1.125-3-any.pkg.tar.zst",
+      "96d9418550129e569a69b17682654f71754c92bbe97515f2f255d6aa9ad4d1bc",
+      "spdx:Artistic-1.0-Perl OR GPL-1.0-or-later"
+    ],
+    "perl-encode-locale": [
+      "perl-encode-locale-1.05-3-any.pkg.tar.zst",
+      "e02957a3468521d6a35fec39327ee9ecf024b00261fb4c496339cb5428decd8f",
+      "spdx:Artistic-1.0-Perl OR GPL-1.0-or-later"
+    ],
+    "perl-error": [
+      "perl-error-0.17031-1-any.pkg.tar.zst",
+      "d02d3163e36cd6eb279d106a041b74caf86df8e7982df525e4c5d62ec6c4b03d",
+      "spdx:Artistic-1.0-Perl OR GPL-1.0-or-later"
+    ],
+    "perl-file-listing": [
+      "perl-file-listing-6.16-2-any.pkg.tar.zst",
+      "15e00cd7923ec76c8127576bb64e0cb159a48ea87efefc35f64493bcd1e8a95e",
+      "spdx:Artistic-1.0-Perl\nspdx:GPL-1.0-or-later"
+    ],
+    "perl-html-parser": [
+      "perl-html-parser-3.87-2-x86_64.pkg.tar.zst",
+      "af830ba3a544751e299f62384a8fca9b14edd7b9168ae9a477e01c529563c08a",
+      "spdx:Artistic-1.0-Perl\nspdx:GPL-1.0-or-later"
+    ],
+    "perl-html-tagset": [
+      "perl-html-tagset-3.24-2-any.pkg.tar.zst",
+      "cf9adccdaaa6b5b1307365afed083daa126d4230ef812f35ec65eb5f6e472c92",
+      "spdx:Artistic-1.0-Perl OR GPL-1.0-or-later"
+    ],
+    "perl-http-cookiejar": [
+      "perl-http-cookiejar-0.014-2-any.pkg.tar.zst",
+      "70fdf1d4bdbab078765e7200436f614cf995007f2329f487baafc1841e8d66a9",
+      "spdx:Apache-2.0"
+    ],
+    "perl-http-cookies": [
+      "perl-http-cookies-6.12-2-any.pkg.tar.zst",
+      "902e3d2ac5564536bafd113f42d49df7ecf8c4808c793369ba7bb413a12546d1",
+      "spdx:Artistic-1.0-Perl OR GPL-1.0-or-later"
+    ],
+    "perl-http-daemon": [
+      "perl-http-daemon-6.17-2-any.pkg.tar.zst",
+      "77d6fd31b6e1a1db66237a97da8a99c7a0eff8297ca1d5b75acfcb38a86251ca",
+      "spdx:Artistic-1.0-Perl\nspdx:GPL-1.0-or-later"
+    ],
+    "perl-http-date": [
+      "perl-http-date-6.08-2-any.pkg.tar.zst",
+      "c26c4e9655557e7c9ec8b74c39d32e31ec5640552f5371b221d59bc22bfa520a",
+      "spdx:Artistic-1.0-Perl OR GPL-1.0-or-later"
+    ],
+    "perl-http-message": [
+      "perl-http-message-7.04-2-any.pkg.tar.zst",
+      "526c89268f0489c37d950fbd8fdbdbb745dbe61ec2d2bd2871c6c8646d01792d",
+      "spdx:Artistic-1.0-Perl OR GPL-1.0-or-later"
+    ],
+    "perl-http-negotiate": [
+      "perl-http-negotiate-6.01-4-any.pkg.tar.zst",
+      "0cb00eb507d51b5fb9446827acc7d7f0629381f7d7bf8548fa3e0ba64704dd5e",
+      "spdx:Artistic-1.0-Perl OR GPL-1.0-or-later"
+    ],
+    "perl-io-html": [
+      "perl-io-html-1.004-3-any.pkg.tar.zst",
+      "3d42f5fe05b06fda5cbe94c79f98c9a1f32d0b0361b93839f9244af3676620f0",
+      "spdx:Artistic-1.0-Perl OR GPL-1.0-or-later"
+    ],
+    "perl-io-socket-ssl": [
+      "perl-io-socket-ssl-2.099-2-any.pkg.tar.zst",
+      "d9d0adc2c9435a50d573869031f893babbceef8ddbc8039efe01a7ee598ac35f",
+      "spdx:Artistic-1.0-Perl OR GPL-1.0-or-later"
+    ],
+    "perl-io-stringy": [
+      "perl-io-stringy-2.113-4-any.pkg.tar.zst",
+      "35664d5b4b6e6c569984f4901d7d57b56869b5a41b9ab35674f938186a50b7e2",
+      "spdx:Artistic-1.0-Perl OR GPL-1.0-or-later"
+    ],
+    "perl-libwww": [
+      "perl-libwww-6.83-3-any.pkg.tar.zst",
+      "adbc8538af75c6d9d37ec3c05cbda27843ad35c6b9fc6de8de64e016bb4c27b1",
+      "spdx:Artistic-1.0-Perl\nspdx:GPL-1.0-or-later"
+    ],
+    "perl-lwp-mediatypes": [
+      "perl-lwp-mediatypes-6.05-2-any.pkg.tar.zst",
+      "4afde66f5a53366fbed27779345b3f7fd782feffa00613a5d5482b5d207f6358",
+      "spdx:Artistic-1.0-Perl OR GPL-1.0-or-later"
+    ],
+    "perl-mailtools": [
+      "perl-mailtools-2.22-2-any.pkg.tar.zst",
+      "53cba8b2bc2042518d83a88d562a9ee0d1ceae3d581ac4896baec0ac25bfc91c",
+      "spdx:Artistic-1.0-Perl OR GPL-1.0-or-later"
+    ],
+    "perl-mime-tools": [
+      "perl-mime-tools-5.523-1-any.pkg.tar.zst",
+      "470c0f8e2ce66348fa3245a643efb1515f40a7c56855377598e3e34db821d032",
+      "spdx:Artistic-1.0-Perl\nspdx:GPL-1.0-or-later"
+    ],
+    "perl-net-http": [
+      "perl-net-http-6.24-2-any.pkg.tar.zst",
+      "8f45b20264525e3c5788f2b12a1c15ae8a27ef2904030bd598aa7fc9d10fda36",
+      "spdx:Artistic-1.0-Perl OR GPL-1.0-or-later"
+    ],
+    "perl-net-smtp-ssl": [
+      "perl-net-smtp-ssl-1.04-3-any.pkg.tar.zst",
+      "d553221db395c227c93643800af42d39049b055f2630e39b1c4cd78a7d3745c1",
+      "spdx:Artistic-1.0-Perl OR GPL-1.0-or-later"
+    ],
+    "perl-net-ssleay": [
+      "perl-net-ssleay-1.96-5-x86_64.pkg.tar.zst",
+      "4da070ce89bd148bf4b34a368e622ed98a057fb28510eec266ce4a1f5071e2e3",
+      "spdx:Artistic-2.0"
+    ],
+    "perl-termreadkey": [
+      "perl-termreadkey-2.38-10-x86_64.pkg.tar.zst",
+      "d52b3e35d1db8c9e4246af1cbcf4611250509e0aeae9b3944709548f92c14eff",
+      "spdx:LicenseRef-TermReadKey"
+    ],
+    "perl-timedate": [
+      "perl-timedate-2.37-1-any.pkg.tar.zst",
+      "e21ec16469c545da119bed2705c7781d546050e94c90a48bdbc9873379f50d74",
+      "spdx:Artistic-1.0-Perl"
+    ],
+    "perl-try-tiny": [
+      "perl-try-tiny-0.32-2-any.pkg.tar.zst",
+      "3d36d2b776c6aa8d4313b3b08eea81ad58002783c5f95c4ad8ca718cd84b9c8c",
+      "spdx:MIT"
+    ],
+    "perl-uri": [
+      "perl-uri-5.40-1-any.pkg.tar.zst",
+      "bca295f7bc3c70dd55fa310a05378c5bf09f9fa0a1fc50036576622c502e9a3c",
+      "spdx:Artistic-1.0-Perl OR GPL-1.0-or-later"
+    ],
+    "perl-www-robotrules": [
+      "perl-www-robotrules-6.03-2-any.pkg.tar.zst",
+      "c4b720d8a7e5973d524de6b53d798db49e6f3697252da1ea68a680ca0861c4d5",
+      "spdx:Artistic-1.0-Perl\nspdx:GPL-1.0-or-later"
+    ],
+    "pkgconf": [
+      "pkgconf-3.0.11-1-x86_64.pkg.tar.zst",
+      "7a0ab528bac969e66d65f3a0a510cbc85dad3d8a201b421aab94c485a8eb9022",
+      "spdx:ISC"
+    ],
+    "python": [
+      "python-3.15.2-1-x86_64.pkg.tar.zst",
+      "cd68887ecd265463fdd0cabda96b5deb3e1b18f62bbc1c8bc66f20b6f14b1e1f",
+      "spdx:Python-2.0"
+    ],
+    "rust": [
+      "rust-1.100.1-3-x86_64.pkg.tar.zst",
+      "6da3aeb559174e0948c7f498d24d5426b448905c68ed83dc8b74309928cc8739",
+      "spdx:Apache-2.0 AND MIT"
+    ],
+    "sed": [
+      "sed-4.10-1-x86_64.pkg.tar.zst",
+      "8f3403c0e52dd8deb91ef0700075e190cfcd020d25913f7bffc36b61ad53da33",
+      "spdx:GPL-3.0-or-later"
+    ],
+    "tar": [
+      "tar-1.35-3-x86_64.pkg.tar.zst",
+      "71983bed200c4026cdec157837d989728d3de65e8cf644e03876df41a0f1b7c4",
+      "GPL3"
+    ],
+    "tmux": [
+      "tmux-3.8.a-1-x86_64.pkg.tar.zst",
+      "d9f56ba4d385c2e160654ee7546fceb2fc47c0a67ec8b7587cebdad0cdd174d1",
+      "spdx:ISC"
+    ],
+    "vim": [
+      "vim-9.2.1453-2-x86_64.pkg.tar.zst",
+      "0835964e415590dfc262fd482b6f286ec108d06001571b2e406948fd4131e340",
+      "spdx:Vim"
+    ],
+    "which": [
+      "which-2.25-1-x86_64.pkg.tar.zst",
+      "a299e7b9076e5d9381e59fd67538aa39346eb36bb16a93834fb99cccc3f2055b",
+      "GPL3"
+    ],
+    "windows-default-manifest": [
+      "windows-default-manifest-20260815-3-x86_64.pkg.tar.zst",
+      "34432d1ed4d09ebba9f68eb47fa01f0021bb2bc5ae3d21c68d779b9aa0e4542c",
+      "custom:Public Domain"
+    ],
+    "zlib": [
+      "zlib-1.4-1-x86_64.pkg.tar.zst",
+      "bafd3abf8b773ec28b6571d465a53a4e7afed4824cc1eec52f3bfbd6fa556ab9",
+      "spdx:Zlib"
+    ],
+    "zlib-devel": [
+      "zlib-devel-1.4-1-x86_64.pkg.tar.zst",
+      "16cc4a78e9b3be0925a39bffbf61d34306f24a71d47dd5051087110d3f2a586e",
+      "spdx:Zlib"
+    ],
+    "zstd": [
+      "zstd-1.6.0-1-x86_64.pkg.tar.zst",
+      "4e968f732072277bb7503388f8cfb8c4eb0bfa047aaf451bc64e45eccdba887b",
+      "spdx:BSD-3-Clause OR GPL-2.0-only"
+    ]
+  },
+  "run": {
+    "bash": [
+      "bash-5.3.20-3-x86_64.pkg.tar.zst",
+      "e7045fbbf82deb2551acd8386e1163236107c35952f0659bdbe4f5222269cd83",
+      "spdx:GPL-3.0-or-later"
+    ],
+    "brotli": [
+      "brotli-1.2.1-1-x86_64.pkg.tar.zst",
+      "0cfd703cbe467c6b645444c5d1ec03f423dcaca241bb99b5baab61d70447cefd",
+      "spdx:MIT"
+    ],
+    "bzip2": [
+      "bzip2-1.0.8-5-x86_64.pkg.tar.zst",
+      "1d475af90263ed41c5ebd38d8e832f884e2b332039908fb5e812cc851b4f2087",
+      "spdx:bzip2-1.0.6"
+    ],
+    "ca-certificates": [
+      "ca-certificates-20261123-2-any.pkg.tar.zst",
+      "ff97bf9d1500a0902c2d552dc34fc6631bc54eb898f9e649ae162bd2903ed7f9",
+      "spdx:MPL-2.0 AND GPL-2.0-or-later"
+    ],
+    "coreutils": [
+      "coreutils-9.0-1-x86_64.pkg.tar.zst",
+      "5f7a90dcd42b9c01f254c87312e731344d84c46be495ac0432d674dab3ba2442",
+      "spdx:GPL-3.0-or-later"
+    ],
+    "curl": [
+      "curl-8.24.0-2-x86_64.pkg.tar.zst",
+      "4c40494547ee59f5eb563f7a0ad8d3d38ecb89d8e93e06a1a35a8efeca371dc0",
+      "spdx:MIT"
+    ],
+    "cygutils": [
+      "cygutils-1.4.17.4-1-x86_64.pkg.tar.zst",
+      "248e18f641a597f81c639f8e7468e2b8720a48a00b28e0743f082a00da229929",
+      "spdx:GPL-3.0-or-later"
+    ],
+    "diffutils": [
+      "diffutils-3.12-1-x86_64.pkg.tar.zst",
+      "7902c8ce3d4dd69a0f5e98dc9d5c83c17b23314ba486169db57ef6e2835ce3b6",
+      "spdx:GPL-3.0-or-later"
+    ],
+    "file": [
+      "file-5.48-3-x86_64.pkg.tar.zst",
+      "e703e92eb64da5f6c797b56fa56f125638054f3348e37e572c6f28768ac04cec",
+      "spdx:BSD-2-Clause"
+    ],
+    "findutils": [
+      "findutils-4.11.0-3-x86_64.pkg.tar.zst",
+      "1ffa5479694ed9fc8740f1545738af73a5a1da84a40c8b788e2ec274d16d2b6c",
+      "spdx:GPL-3.0-or-later"
+    ],
+    "gawk": [
+      "gawk-5.4.2-1-x86_64.pkg.tar.zst",
+      "50d9bac1ff74bdbe2449006f38b6e06a211007287104cf18133394510b0341ee",
+      "spdx:GPL-3.0-or-later"
+    ],
+    "gcc-libs": [
+      "gcc-libs-16.2.0-1-x86_64.pkg.tar.zst",
+      "50e1bbbb1b4186ba1ed8c08cdbb5c0a8c2343e4b5747bace24273e26fb148471",
+      "spdx:LGPL-2.1-or-later AND GPL-3.0-or-later WITH GCC-exception-3.1 AND GFDL-1.3-or-later"
+    ],
+    "git": [
+      "git-2.56.1-1-x86_64.pkg.tar.zst",
+      "f3c1fbab8bbf24ba48d9145a9909ea4f2080dd95056c6b25485bc9a6f521104d",
+      "spdx:GPL-2.0-only"
+    ],
+    "gmp": [
+      "gmp-6.3.0-2-x86_64.pkg.tar.zst",
+      "f84536138e618d47a1df2da83916cfebbd449f159ffad52f994a71060a41cf34",
+      "LGPL3"
+    ],
+    "grep": [
+      "grep-1~3.12-1-x86_64.pkg.tar.zst",
+      "f7e7967b01b283a394834b10e8bb52b04b0839bc38ae7b4e908a1617cbe25bc7",
+      "spdx:GPL-3.0-or-later"
+    ],
+    "gzip": [
+      "gzip-1.15-1-x86_64.pkg.tar.zst",
+      "3f967c87cf041391d0d43819c91174742917ccc2d1bb9419050df29ef22f4bfd",
+      "spdx:GPL-3.0-or-later"
+    ],
+    "heimdal": [
+      "heimdal-7.8.0-10-x86_64.pkg.tar.zst",
+      "f2f6520f6f6f4c01125031557eaa2845f36f42195b8a16d0b4ee17b7ce3ddc53",
+      "spdx:LicenseRef-Heimdal"
+    ],
+    "heimdal-libs": [
+      "heimdal-libs-7.8.0-10-x86_64.pkg.tar.zst",
+      "bee45d2c33382d421a952e57198a46280c404aa8578cdd7a989ffa50db63128b",
+      "spdx:LicenseRef-Heimdal"
+    ],
+    "info": [
+      "info-7.2-4-x86_64.pkg.tar.zst",
+      "d8c62cc464486953fa4e51074f0138ea8246fbfe061c2ef082d4a903feb75f17",
+      "spdx:GPL-3.0-or-later"
+    ],
+    "jq": [
+      "jq-1.8.2-1-x86_64.pkg.tar.zst",
+      "7098e1aaad9e714af62e0db9ffdd835d039a172c5759f879f19e2eb4d4f5b3ba",
+      "spdx:MIT"
+    ],
+    "less": [
+      "less-710-1-x86_64.pkg.tar.zst",
+      "894a643ecd01861490e5767873d67b55cd5a2faf2c77b0b24a62dbba7bd038fd",
+      "spdx:GPL-3.0-or-later"
+    ],
+    "libbz2": [
+      "libbz2-1.0.8-5-x86_64.pkg.tar.zst",
+      "b4a7394f5a93dc1596b6d46aa18c6365e2126a44e0355e48092c55e986833c0c",
+      "spdx:bzip2-1.0.6"
+    ],
+    "libcbor": [
+      "libcbor-0.15.1-1-x86_64.pkg.tar.zst",
+      "8894d376d6fba00856be8df32ed11992776134cab3e306ce4bd8a48bd8617d24",
+      "spdx:MIT"
+    ],
+    "libcurl": [
+      "libcurl-8.24.0-2-x86_64.pkg.tar.zst",
+      "389c31992347709b44854fbaddf2c9d8138afb51dfa4853418d5c6bec5feac47",
+      "spdx:MIT"
+    ],
+    "libdb": [
+      "libdb-6.2.32-6-x86_64.pkg.tar.zst",
+      "27a35786f3aab14e625c02df7bcd8a9dda0da782ce4f0549a427a21316b4d179",
+      "spdx:AGPL-3.0-or-later"
+    ],
+    "libedit": [
+      "libedit-20240808_3.1-1-x86_64.pkg.tar.zst",
+      "aada8ba7dfe41fdcac28d3706c0dc7c621b7667035a5e629cb5f3af7fb3f7de0",
+      "BSD"
+    ],
+    "libexpat": [
+      "libexpat-2.11.0-1-x86_64.pkg.tar.zst",
+      "99005c2dab9868a9731a1186bace84e5c137cdc8f12f4ce80fcf2afeedc8c564",
+      "spdx:MIT"
+    ],
+    "libffi": [
+      "libffi-3.8.3-1-x86_64.pkg.tar.zst",
+      "8120a3477d5bb8c71e37119fe0075f58294546ba6790cd3871941a07a688e5d1",
+      "spdx:MIT"
+    ],
+    "libfido2": [
+      "libfido2-1.17.0-3-x86_64.pkg.tar.zst",
+      "3f7b70cdab9b47d2c6666414a1a1b5d0eefb3e7c80191a3dcc5eb10c6e636876",
+      "spdx:BSD-2-Clause"
+    ],
+    "libiconv": [
+      "libiconv-1.19.1-1-x86_64.pkg.tar.zst",
+      "74efd2897aab2c68e465c6554e615d40c3c83d2e0a51a87309851030ca794cb9",
+      "spdx:GPL-3.0-only AND LGPL-2.1-only"
+    ],
+    "libidn2": [
+      "libidn2-2.3.8-1-x86_64.pkg.tar.zst",
+      "55e0de96b893e9f67f14a4283d411fc2a45d7b59333bc16e2a9b16e5bfc9282f",
+      "GPL3\nLGPL"
+    ],
+    "libintl": [
+      "libintl-0.22.5-1-x86_64.pkg.tar.zst",
+      "336d66b9d95cf9c1804958f8e260762a3e83bf158ed5981f783bc772a31073cf",
+      "GPL"
+    ],
+    "liblz4": [
+      "liblz4-1.11.1-1-x86_64.pkg.tar.zst",
+      "b35db1392281429746698daaee05934d3eaa437a585f723b1723bca409189742",
+      "spdx:GPL-2.0-or-later"
+    ],
+    "liblzma": [
+      "liblzma-5.8.5-1-x86_64.pkg.tar.zst",
+      "943413b5329ec4d3e18a936f13ca0d88c06e30f1177bf5d9007cdd396d169d98",
+      "spdx:LGPL-2.1-or-later"
+    ],
+    "libnghttp2": [
+      "libnghttp2-1.71.0-2-x86_64.pkg.tar.zst",
+      "dd99ffd44d1b0c072aed0f378a2c38d193439c80349900c652087042ec23e911",
+      "spdx:MIT"
+    ],
+    "libnghttp3": [
+      "libnghttp3-1.19.0-1-x86_64.pkg.tar.zst",
+      "b437330208be60208753fc4a384f2b6a6403a732b8974b17e7bf85473b274582",
+      "spdx:MIT"
+    ],
+    "libngtcp2": [
+      "libngtcp2-1.26.0-2-x86_64.pkg.tar.zst",
+      "a36645aad55fc2a43ad0c121a91957648a01cbe4006f690338cd9ce0c1987257",
+      "spdx:MIT"
+    ],
+    "libopenssl": [
+      "libopenssl-4.1.1-2-x86_64.pkg.tar.zst",
+      "e232866ef266293ad0ec35e8281a783a91edba95427395454b21405d5615b361",
+      "spdx:Apache-2.0"
+    ],
+    "libp11-kit": [
+      "libp11-kit-0.26.6-1-x86_64.pkg.tar.zst",
+      "f7dd4019541d7d9cb0e6e0ab87d0909aeacc14067ca0280c6addc63ca2cbd30a",
+      "spdx:BSD-3-Clause"
+    ],
+    "libpcre2_8": [
+      "libpcre2_8-10.49-1-x86_64.pkg.tar.zst",
+      "2de42bf4656e3952a72809663e85899be76c7020e016687055ac0acd05145a3b",
+      "spdx:BSD-3-Clause WITH PCRE2-exception"
+    ],
+    "libpsl": [
+      "libpsl-0.23.3-2-x86_64.pkg.tar.zst",
+      "b5943489dfcec2996c510194b5387242b9b9bcc3ec7957d43a7658c50c299c57",
+      "spdx:MIT"
+    ],
+    "libreadline": [
+      "libreadline-8.3.006-2-x86_64.pkg.tar.zst",
+      "e6c44cca4dcfd3821a4bcfca36bfef244af184e6963076bfcb15727001bfe8d2",
+      "spdx:GPL-3.0-or-later"
+    ],
+    "libsqlite": [
+      "libsqlite-3.55.0-1-x86_64.pkg.tar.zst",
+      "5d7e5f1fd5d49ded665b675f3e7abd970a2c37b6b4a6f2f503176d6dd4efa25f",
+      "spdx:LicenseRef-Sqlite"
+    ],
+    "libssh2": [
+      "libssh2-1.11.1-2-x86_64.pkg.tar.zst",
+      "23edc3dea95daac38e58039256aa6923dcd5cc96313f9b062cd60792881367fa",
+      "spdx:BSD-3-Clause"
+    ],
+    "libtasn1": [
+      "libtasn1-4.21.0-1-x86_64.pkg.tar.zst",
+      "14f15c4b2b6ebeb6bfcf060cab27a32cd8967f70b0e68cc14670062cce546f04",
+      "GPL3\nLGPL"
+    ],
+    "libunistring": [
+      "libunistring-1.5-1-x86_64.pkg.tar.zst",
+      "34ef3f41d59c0ad06d65976c5b05117e061c6e1c30c860a15c884c8a3910633a",
+      "spdx:LGPL-3.0-or-later OR GPL-2.0-or-later"
+    ],
+    "libutil-linux": [
+      "libutil-linux-2.42.4-1-x86_64.pkg.tar.zst",
+      "2047341b34c7dfb1231615446c7ba7d9d43f57cc5e1b2b2e89376f67c3965e9b",
+      "spdx:GPL-2.0-or-later"
+    ],
+    "libxcrypt": [
+      "libxcrypt-4.5.2-1-x86_64.pkg.tar.zst",
+      "e63db0aa2b708359e25f61f506e2d2c92c315febf5f88cc9f386e4ec0bdf4fa5",
+      "spdx:LGPL-2.1-or-later"
+    ],
+    "libxxhash": [
+      "libxxhash-0.8.4-1-x86_64.pkg.tar.zst",
+      "ba784ad117626401cd5d3ec0cf70399f9de72a63755f96c28fa2032303f9c330",
+      "spdx:BSD-2-Clause"
+    ],
+    "libzstd": [
+      "libzstd-1.6.0-1-x86_64.pkg.tar.zst",
+      "a07c65034dccb9a3d6ce86910b540ce90e68c1f4d66a07258ea72b9409b520c6",
+      "spdx:BSD-3-Clause OR GPL-2.0-only"
+    ],
+    "mpfr": [
+      "mpfr-4.2.2-2-x86_64.pkg.tar.zst",
+      "438f338e686cb2e20b805ffd74385f0d23ff9dc72026f4fd425fc15c8128491d",
+      "spdx:LGPL-3.0-or-later"
+    ],
+    "msys2-runtime": [
+      "msys2-runtime-3.6.12-1-x86_64.pkg.tar.zst",
+      "c0dbaa624e29be6d08cf5c65609dca6c749431109e4572bf446a3ca9b4c4fd7c",
+      "spdx:GPL-3.0-or-later"
+    ],
+    "nano": [
+      "nano-9.3-1-x86_64.pkg.tar.zst",
+      "190cdb891a5b54b5b9ba899a587b1a46741e6aa7e51614b9c1724870d058deca",
+      "spdx:GPL-3.0-or-later"
+    ],
+    "ncurses": [
+      "ncurses-6.6-2-x86_64.pkg.tar.zst",
+      "828c92f09b17f00d3b49362fcfa4affa58e5e50e238f290ea36eb7a690da3acb",
+      "spdx:MIT"
+    ],
+    "oniguruma": [
+      "oniguruma-6.9.10-2-x86_64.pkg.tar.zst",
+      "298684205ab7bf7111ccf1c45e28bc12f9d0b28f4ee2d4f5d68b04b352855a3d",
+      "spdx:BSD-2-Clause"
+    ],
+    "openssh": [
+      "openssh-10.6p2-3-x86_64.pkg.tar.zst",
+      "e985cb85e42bf11d41bc5d1eb1ceced07e2d4f34214a31d94770107735769566",
+      "spdx:LicenseRef-OpenSSH"
+    ],
+    "openssl": [
+      "openssl-4.1.1-2-x86_64.pkg.tar.zst",
+      "cdae7ce1e9bd2e4b45a20c4282a3ad72e90798733971c9ed4bc95523e66375a5",
+      "spdx:Apache-2.0"
+    ],
+    "p11-kit": [
+      "p11-kit-0.26.6-1-x86_64.pkg.tar.zst",
+      "9de9113b10d78ea81b102b6ce58aa5786f9de44300251223e694eb4b35e64b61",
+      "spdx:BSD-3-Clause"
+    ],
+    "perl": [
+      "perl-5.44.0-1-x86_64.pkg.tar.zst",
+      "ac867944ae3ba31d50893acf8e77d03584cd8756a61d89778b8c8db8835e420b",
+      "spdx:Artistic-1.0-Perl OR GPL-1.0-or-later"
+    ],
+    "perl-authen-sasl": [
+      "perl-authen-sasl-2.2100-2-any.pkg.tar.zst",
+      "98cdd396f65df318ca777de7f4166485ad7815c5000399e4aa6843f59e00e55b",
+      "spdx:Artistic-1.0-Perl OR GPL-1.0-or-later"
+    ],
+    "perl-clone": [
+      "perl-clone-0.51-2-x86_64.pkg.tar.zst",
+      "a8cff104333d117d88c0a2df0b2cb1e244f8f26278068a31c830dfe354bd12e8",
+      "spdx:GPL-1.0-or-later\nspdx:Artistic-1.0-Perl"
+    ],
+    "perl-convert-binhex": [
+      "perl-convert-binhex-1.125-3-any.pkg.tar.zst",
+      "96d9418550129e569a69b17682654f71754c92bbe97515f2f255d6aa9ad4d1bc",
+      "spdx:Artistic-1.0-Perl OR GPL-1.0-or-later"
+    ],
+    "perl-encode-locale": [
+      "perl-encode-locale-1.05-3-any.pkg.tar.zst",
+      "e02957a3468521d6a35fec39327ee9ecf024b00261fb4c496339cb5428decd8f",
+      "spdx:Artistic-1.0-Perl OR GPL-1.0-or-later"
+    ],
+    "perl-error": [
+      "perl-error-0.17031-1-any.pkg.tar.zst",
+      "d02d3163e36cd6eb279d106a041b74caf86df8e7982df525e4c5d62ec6c4b03d",
+      "spdx:Artistic-1.0-Perl OR GPL-1.0-or-later"
+    ],
+    "perl-file-listing": [
+      "perl-file-listing-6.16-2-any.pkg.tar.zst",
+      "15e00cd7923ec76c8127576bb64e0cb159a48ea87efefc35f64493bcd1e8a95e",
+      "spdx:Artistic-1.0-Perl\nspdx:GPL-1.0-or-later"
+    ],
+    "perl-html-parser": [
+      "perl-html-parser-3.87-2-x86_64.pkg.tar.zst",
+      "af830ba3a544751e299f62384a8fca9b14edd7b9168ae9a477e01c529563c08a",
+      "spdx:Artistic-1.0-Perl\nspdx:GPL-1.0-or-later"
+    ],
+    "perl-html-tagset": [
+      "perl-html-tagset-3.24-2-any.pkg.tar.zst",
+      "cf9adccdaaa6b5b1307365afed083daa126d4230ef812f35ec65eb5f6e472c92",
+      "spdx:Artistic-1.0-Perl OR GPL-1.0-or-later"
+    ],
+    "perl-http-cookiejar": [
+      "perl-http-cookiejar-0.014-2-any.pkg.tar.zst",
+      "70fdf1d4bdbab078765e7200436f614cf995007f2329f487baafc1841e8d66a9",
+      "spdx:Apache-2.0"
+    ],
+    "perl-http-cookies": [
+      "perl-http-cookies-6.12-2-any.pkg.tar.zst",
+      "902e3d2ac5564536bafd113f42d49df7ecf8c4808c793369ba7bb413a12546d1",
+      "spdx:Artistic-1.0-Perl OR GPL-1.0-or-later"
+    ],
+    "perl-http-daemon": [
+      "perl-http-daemon-6.17-2-any.pkg.tar.zst",
+      "77d6fd31b6e1a1db66237a97da8a99c7a0eff8297ca1d5b75acfcb38a86251ca",
+      "spdx:Artistic-1.0-Perl\nspdx:GPL-1.0-or-later"
+    ],
+    "perl-http-date": [
+      "perl-http-date-6.08-2-any.pkg.tar.zst",
+      "c26c4e9655557e7c9ec8b74c39d32e31ec5640552f5371b221d59bc22bfa520a",
+      "spdx:Artistic-1.0-Perl OR GPL-1.0-or-later"
+    ],
+    "perl-http-message": [
+      "perl-http-message-7.04-2-any.pkg.tar.zst",
+      "526c89268f0489c37d950fbd8fdbdbb745dbe61ec2d2bd2871c6c8646d01792d",
+      "spdx:Artistic-1.0-Perl OR GPL-1.0-or-later"
+    ],
+    "perl-http-negotiate": [
+      "perl-http-negotiate-6.01-4-any.pkg.tar.zst",
+      "0cb00eb507d51b5fb9446827acc7d7f0629381f7d7bf8548fa3e0ba64704dd5e",
+      "spdx:Artistic-1.0-Perl OR GPL-1.0-or-later"
+    ],
+    "perl-io-html": [
+      "perl-io-html-1.004-3-any.pkg.tar.zst",
+      "3d42f5fe05b06fda5cbe94c79f98c9a1f32d0b0361b93839f9244af3676620f0",
+      "spdx:Artistic-1.0-Perl OR GPL-1.0-or-later"
+    ],
+    "perl-io-socket-ssl": [
+      "perl-io-socket-ssl-2.099-2-any.pkg.tar.zst",
+      "d9d0adc2c9435a50d573869031f893babbceef8ddbc8039efe01a7ee598ac35f",
+      "spdx:Artistic-1.0-Perl OR GPL-1.0-or-later"
+    ],
+    "perl-io-stringy": [
+      "perl-io-stringy-2.113-4-any.pkg.tar.zst",
+      "35664d5b4b6e6c569984f4901d7d57b56869b5a41b9ab35674f938186a50b7e2",
+      "spdx:Artistic-1.0-Perl OR GPL-1.0-or-later"
+    ],
+    "perl-libwww": [
+      "perl-libwww-6.83-3-any.pkg.tar.zst",
+      "adbc8538af75c6d9d37ec3c05cbda27843ad35c6b9fc6de8de64e016bb4c27b1",
+      "spdx:Artistic-1.0-Perl\nspdx:GPL-1.0-or-later"
+    ],
+    "perl-lwp-mediatypes": [
+      "perl-lwp-mediatypes-6.05-2-any.pkg.tar.zst",
+      "4afde66f5a53366fbed27779345b3f7fd782feffa00613a5d5482b5d207f6358",
+      "spdx:Artistic-1.0-Perl OR GPL-1.0-or-later"
+    ],
+    "perl-mailtools": [
+      "perl-mailtools-2.22-2-any.pkg.tar.zst",
+      "53cba8b2bc2042518d83a88d562a9ee0d1ceae3d581ac4896baec0ac25bfc91c",
+      "spdx:Artistic-1.0-Perl OR GPL-1.0-or-later"
+    ],
+    "perl-mime-tools": [
+      "perl-mime-tools-5.523-1-any.pkg.tar.zst",
+      "470c0f8e2ce66348fa3245a643efb1515f40a7c56855377598e3e34db821d032",
+      "spdx:Artistic-1.0-Perl\nspdx:GPL-1.0-or-later"
+    ],
+    "perl-net-http": [
+      "perl-net-http-6.24-2-any.pkg.tar.zst",
+      "8f45b20264525e3c5788f2b12a1c15ae8a27ef2904030bd598aa7fc9d10fda36",
+      "spdx:Artistic-1.0-Perl OR GPL-1.0-or-later"
+    ],
+    "perl-net-smtp-ssl": [
+      "perl-net-smtp-ssl-1.04-3-any.pkg.tar.zst",
+      "d553221db395c227c93643800af42d39049b055f2630e39b1c4cd78a7d3745c1",
+      "spdx:Artistic-1.0-Perl OR GPL-1.0-or-later"
+    ],
+    "perl-net-ssleay": [
+      "perl-net-ssleay-1.96-5-x86_64.pkg.tar.zst",
+      "4da070ce89bd148bf4b34a368e622ed98a057fb28510eec266ce4a1f5071e2e3",
+      "spdx:Artistic-2.0"
+    ],
+    "perl-termreadkey": [
+      "perl-termreadkey-2.38-10-x86_64.pkg.tar.zst",
+      "d52b3e35d1db8c9e4246af1cbcf4611250509e0aeae9b3944709548f92c14eff",
+      "spdx:LicenseRef-TermReadKey"
+    ],
+    "perl-timedate": [
+      "perl-timedate-2.37-1-any.pkg.tar.zst",
+      "e21ec16469c545da119bed2705c7781d546050e94c90a48bdbc9873379f50d74",
+      "spdx:Artistic-1.0-Perl"
+    ],
+    "perl-try-tiny": [
+      "perl-try-tiny-0.32-2-any.pkg.tar.zst",
+      "3d36d2b776c6aa8d4313b3b08eea81ad58002783c5f95c4ad8ca718cd84b9c8c",
+      "spdx:MIT"
+    ],
+    "perl-uri": [
+      "perl-uri-5.40-1-any.pkg.tar.zst",
+      "bca295f7bc3c70dd55fa310a05378c5bf09f9fa0a1fc50036576622c502e9a3c",
+      "spdx:Artistic-1.0-Perl OR GPL-1.0-or-later"
+    ],
+    "perl-www-robotrules": [
+      "perl-www-robotrules-6.03-2-any.pkg.tar.zst",
+      "c4b720d8a7e5973d524de6b53d798db49e6f3697252da1ea68a680ca0861c4d5",
+      "spdx:Artistic-1.0-Perl\nspdx:GPL-1.0-or-later"
+    ],
+    "popt": [
+      "popt-1.19-2-x86_64.pkg.tar.zst",
+      "ef164a2f0220c009e0cca30c1ab88c585e013db3e4b7752ed82ea7321f86ec72",
+      "spdx:MIT"
+    ],
+    "procps-ng": [
+      "procps-ng-4.0.8-1-x86_64.pkg.tar.zst",
+      "7db356b0a7e1c61fa9e1422b85cd9155f18342900e2e767547cad20ab06770bb",
+      "spdx:GPL-2.0-or-later AND LGPL-2.1-or-later"
+    ],
+    "rsync": [
+      "rsync-3.5.2-2-x86_64.pkg.tar.zst",
+      "e27c183d8af0ed250dc7502ba3b4aebe5c32086c4252fe4f16a4cff328c8e803",
+      "spdx:GPL-3.0-or-later"
+    ],
+    "sed": [
+      "sed-4.10-1-x86_64.pkg.tar.zst",
+      "8f3403c0e52dd8deb91ef0700075e190cfcd020d25913f7bffc36b61ad53da33",
+      "spdx:GPL-3.0-or-later"
+    ],
+    "tar": [
+      "tar-1.35-3-x86_64.pkg.tar.zst",
+      "71983bed200c4026cdec157837d989728d3de65e8cf644e03876df41a0f1b7c4",
+      "GPL3"
+    ],
+    "unzip": [
+      "unzip-6.0-7-x86_64.pkg.tar.zst",
+      "24b1db2c9511a002f500666b8077262e9c0f3f7fccc2bf5ccefa02095ece16fd",
+      "spdx:LicenseRef-Info-ZIP"
+    ],
+    "util-linux": [
+      "util-linux-2.42.4-1-x86_64.pkg.tar.zst",
+      "124832c1c66bfc090ed7f2679ccf96c38961d881090ee6ed28a8a804e360ea11",
+      "spdx:GPL-2.0-or-later"
+    ],
+    "vim": [
+      "vim-9.2.1453-2-x86_64.pkg.tar.zst",
+      "0835964e415590dfc262fd482b6f286ec108d06001571b2e406948fd4131e340",
+      "spdx:Vim"
+    ],
+    "which": [
+      "which-2.25-1-x86_64.pkg.tar.zst",
+      "a299e7b9076e5d9381e59fd67538aa39346eb36bb16a93834fb99cccc3f2055b",
+      "GPL3"
+    ],
+    "xz": [
+      "xz-5.8.5-1-x86_64.pkg.tar.zst",
+      "1b5df466feccd219909442e88c33c44bdd55689873186a12bff42ce22ed661e9",
+      "spdx:GPL-2.0-or-later"
+    ],
+    "zip": [
+      "zip-3.0-5-x86_64.pkg.tar.zst",
+      "874e20bf625fbe577949444faf30ab9a725dbd4886ec9bff26459152da7f831c",
+      "BSD"
+    ],
+    "zlib": [
+      "zlib-1.4-1-x86_64.pkg.tar.zst",
+      "bafd3abf8b773ec28b6571d465a53a4e7afed4824cc1eec52f3bfbd6fa556ab9",
+      "spdx:Zlib"
+    ]
+  }
+}
