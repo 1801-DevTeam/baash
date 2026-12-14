@@ -167,15 +167,15 @@ append_choice (const char *s, const char *label)
 static int
 picker (int kind, int count, int key)
 {
-  static const char *titles[] = { "Keys", "History", "Project", "Snippets", "Pipeline", "Events", "Next", "Directory", "Timeline", "Flag", 0, "Session", "Package", "Repository", "History", "Local completions", "Directories", "Back", "Forward" };
-  int i, ok, result = 0;
+  static const char *titles[] = { "Keys", "History", "Project", "Snippets", "Pipeline", "Events", "Next", "Directory", "Timeline", "Flag", 0, "Session", "Package", "Repository", "History", "Local completions", "Directories", "Back", "Forward", "Review" };
+  int i, ok, result = 0, start = 0, end = 0;
   int history_scope = kind == 1 || kind == 7 || (kind >= 11 && kind <= 14);
   if (!rl_baash_menu_enabled || rl_get_keymap () != emacs_standard_keymap ||
       rl_display_prompt != rl_prompt || rl_mark_active_p () || rl_explicit_arg)
     goto fallback;
   if ((kind == 6 || kind == 7 || kind == 8 || (kind >= 11 && kind <= 14)) && !record_allowed ())
     return rl_ding ();
-  if (kind >= 16 && baash_private)
+  if (kind >= 16 && kind <= 18 && baash_private)
     return rl_ding ();
   if (kind == 1 && (!remember_on_history || baash_private))
     goto fallback;
@@ -185,7 +185,9 @@ picker (int kind, int count, int key)
   memset (slots, 0, sizeof slots);
   items[0] = savestring ("");
   labels[0] = savestring ("");
-  if (kind == 15)
+  if (kind == 19)
+    result = engine_review (rl_line_buffer, fileno (rl_instream), &start, &end, append_choice);
+  else if (kind == 15)
     engine_complete (rl_line_buffer, append_choice);
   else if (kind == 9)
     engine_flag (rl_line_buffer, rl_point, append_choice);
@@ -212,7 +214,7 @@ picker (int kind, int count, int key)
           append_choice (hist[i]->line, "");
     }
 #endif
-  ok = kind == 0 || kind == 4 || kind == 5 || kind == 8 || kind == 9;
+  ok = (kind == 19 && result != 1) || kind == 0 || kind == 4 || kind == 5 || kind == 8 || kind == 9;
   if (!count_items)
     {
       append_choice (result == -2 ? "Lookup unavailable. Try again." : (history_scope || kind == 8) ? "No recent history" : kind >= 16 ? "No available directories. Missing paths are skipped." : kind == 15 ? "No matching widgets" : kind == 6 ? (rl_end ? "No matching arguments" : "No previous sequence") : "No project commands found", "");
@@ -221,7 +223,11 @@ picker (int kind, int count, int key)
   items[count_items+1] = labels[count_items+1] = 0;
   if (rl_baash_pick (kind == 6 && rl_end ? "Arguments" : titles[kind], items, labels, count_items, ok,
                      history_scope && record_allowed () ? kind : 0))
-    return 0;
+    {
+      rl_baash_issue_start = start;
+      rl_baash_issue_end = end;
+      return 0;
+    }
   strvec_dispose (items);
   strvec_dispose (labels);
 fallback:
@@ -257,6 +263,7 @@ PICK (widget_complete, 15)
 PICK (directories, 16)
 PICK (go_back, 17)
 PICK (go_forward, 18)
+PICK (review_draft, 19)
 
 static int
 disable_plugins (int count, int key)
@@ -415,6 +422,7 @@ bind_tools (Keymap map)
   BIND ('+', go_forward);
   BIND ('j', timeline);
   BIND ('h', flag_help);
+  BIND ('w', review_draft);
   BIND (';', widget_complete);
   BIND ('x', disable_plugins);
   BIND ('r', rl_reverse_search_history);

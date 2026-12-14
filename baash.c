@@ -198,6 +198,9 @@ line_styles (void)
       if (n > 0 && n <= rl_end)
         memset (styles, RL_BAASH_OP, n);
     }
+  if (rl_baash_issue_end > rl_baash_issue_start && rl_baash_issue_end <= rl_end)
+    memset (styles + rl_baash_issue_start, RL_BAASH_WARNING,
+            rl_baash_issue_end - rl_baash_issue_start);
   return styles;
 }
 

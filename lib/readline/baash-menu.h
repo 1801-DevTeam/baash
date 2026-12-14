@@ -5,6 +5,7 @@
 #define BAASH_FILTER_SIZE 64
 
 int rl_baash_menu_enabled;
+int rl_baash_issue_start, rl_baash_issue_end;
 int (*rl_baash_history) (int);
 static struct {
   char **matches;                 /* Owned list, including common prefix. */
@@ -34,6 +35,7 @@ _rl_baash_menu_clear (void)
   _rl_free_match_list (matches);
   _rl_free_match_list (menu.labels);
   menu.labels = 0;
+  rl_baash_issue_start = rl_baash_issue_end = 0;
   menu.title = 0;
   menu.view = menu.scope = 0;
 }

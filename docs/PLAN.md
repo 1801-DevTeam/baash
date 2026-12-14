@@ -56,7 +56,7 @@ The following batches give every remaining item a place. A checkpoint above can 
 - [x] **E05** Select, move, duplicate or reorder a whole argument, jump across pipeline stages and cycle equivalent quoting. Preserve empty arguments and nested substitutions. Refuse ambiguous rewrites with a reason.
 - [ ] **E06** Expand long commands into a multiline editor. Match brackets, indent, support multiple selections and round-trip an external editor. Preserve heredoc delimiters and literal indentation. Cancel restores the original.
 - [ ] **E07** Group completions by flags, values, paths and subcommands. Rank within a group, show short descriptions, explain key bindings on demand and let each command override defaults. Preserve provider quoting.
-- [ ] **E08** Underline an invalid option or missing literal path, provide offline help and offer a correction for review. Leave dynamic expansions and paths on unavailable mounts unjudged.
+- [x] **E08** Underline an invalid option or missing literal path, provide offline help and offer a correction for review. Leave dynamic expansions and paths on unavailable mounts unjudged.
 - [ ] **E09** Test wide and combining characters, pasted multiline text, narrow views, right prompts and optional mouse navigation. Keep an equivalent keyboard action and a readable monochrome fallback.
 
 ## Projects and prediction
@@ -95,7 +95,7 @@ The following batches give every remaining item a place. A checkpoint above can 
 - [x] **O02b** Retain source spans for stage navigation and distinguish the typed alias from the expanded command where available.
 - [x] **O03** Add explicit inspection for supplied JSON, CSV and log samples, with bounded row and byte counts. Offer optional stage timing and byte measurements. Never replay a previous command just to populate a preview.
 - [x] **O04** Preview only actions whose adapter can describe exact targets and effects. Label unsupported commands, show the active environment and require an explicit apply choice. Recheck changed targets before applying.
-- [ ] **O05** Offer explainable, dismissible pre-submit warnings for likely mistakes and sensitive input. Explain common errors after execution. Keep the original draft and require review of suggested edits. Never silently rerun or elevate.
+- [x] **O05** Offer explainable, dismissible pre-submit warnings for likely mistakes and sensitive input. Explain common errors after execution. Keep the original draft and require review of suggested edits. Never silently rerun or elevate.
 
 ## Core and responsiveness
 

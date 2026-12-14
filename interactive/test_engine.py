@@ -617,6 +617,39 @@ text="Duplicate label"
                     self.assertIn(b"team'\\''s app' test", t.send(b'\r\x0c'))
                     self.assertIn(b"test$ nt",t.send(b'\x1f\x0c'))
 
+    def test_draft_review(self):
+        with session(width=150,**self.opts) as t:
+            view=t.send(b"git diff --stgaed"+X+b"w")
+            self.assertIn(b"Possible typo",view)
+            self.assertIn(b"git diff --staged",view)
+            self.assertIn(b"\x1b[4m--stgaed",view)
+            self.assertIn(b"--stgaed",t.send(CANCEL+b"\x0c"))
+            t.send(X+b'w')
+            self.assertIn(b'--staged',t.send(b'\r\x0c'))
+            self.assertIn(b'--stgaed',t.send(b'\x1f\x0c'))
+            t.send(b'\x01\x0b')
+            self.assertIn(b"Possibly sensitive", t.send(b"echo token=value"+X+b'w'))
+            t.send(CANCEL+b'\x01\x0b')
+            self.assertIn(b"summary of changes",t.send(b"git diff --stat"+X+b"w"))
+            t.send(CANCEL+b'\x01\x0b')
+            t.submit(b'baash_missing_fixture')
+            self.assertIn(b"Check spelling and PATH", t.send(X+b'i'))
+
+    def test_literal_path_review(self):
+        with session(width=120,**self.opts) as t:
+            t.submit(b"printf 'example' > notes.txt")
+            view=t.send(b"cat ntes.txt"+X+b"w")
+            self.assertIn(b"Missing literal path",view)
+            self.assertIn(b"cat notes.txt",view)
+            self.assertIn(b"\x1b[4mntes.txt",view)
+            self.assertNotIn(b"example",t.send(b"\r"))
+            self.assertIn(b"example",t.submit())
+            for arg in [b"$FILE",b"*.txt",b"$(echo note)",b"/mnt/unknown/file"]:
+                view=t.send(b"cat "+arg+X+b"w")
+                self.assertIn(b"No check",view)
+                self.assertNotIn(b"Missing",view)
+                t.send(CANCEL+b"\x01\x0b")
+
     def test_bookmarks(self):
         self.base.mkdir()
         target=self.root/"team's files $HOME"

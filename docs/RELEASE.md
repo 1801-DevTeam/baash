@@ -834,3 +834,14 @@ successful, excluded and failed inputs. Review printed only the approved
 npm template and the match count. Arbitrary trailing text stayed out.
 A saved dismissal survived restart. An opt-in name resolved an apostrophe
 in the parent package path and Ctrl-_ restored the original abbreviation.
+
+### Draft review and outcome help
+
+Development build after c4b9f65f. Both library sets passed all 45
+engine tests and three tmux checks. Try `test_draft_review` and
+`test_literal_path_review`. A likely option transposition and a missing
+local filename received underlines. Ctrl-G kept the draft. Enter inserted
+a correction, Ctrl-_ restored the original. Dynamic words, wildcard
+arguments and paths outside the current directory remained unjudged.
+A missing executable produced a PATH hint. The existing exclusion filter
+warned about a synthetic token without copying it into the menu.

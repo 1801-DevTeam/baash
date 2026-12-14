@@ -10,6 +10,7 @@ mod navigation;
 mod patterns;
 mod predict;
 mod project;
+mod review;
 mod script;
 mod settings;
 mod target;
@@ -155,6 +156,17 @@ impl Engine {
         } else {
             vec![]
         };
+        if record && !r.command.is_empty() && !pipeline.contains('|') {
+            let hint = match status {
+                126 => Some("May not be executable. Check permissions and interpreter."),
+                127 => Some("Possible missing command. Check spelling and PATH."),
+                130 => Some("Interrupted or explicitly exited with 130."),
+                _ => None,
+            };
+            if let Some(hint) = hint {
+                self.stages.push(hint.into());
+            }
+        }
         self.spans = if record {
             explain::spans(&r.command, &self.stage_names, pipeline)
         } else {
@@ -336,6 +348,7 @@ Ctrl-X ]     Restore draft on an empty line
 Ctrl-X p     Project commands
 Ctrl-X j     Project timeline
 Ctrl-X h     Explain flag at cursor
+Ctrl-X w     Review draft before submission
 Ctrl-X ;     Local completion widgets
 Ctrl-X x     Disable plugins for this session
 Ctrl-X d     History in this directory

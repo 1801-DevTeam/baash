@@ -522,3 +522,16 @@ Ctrl-_ undoes it. Paths come from the current repository, package or
 manifest and are single-quoted. History contributes counts only. The
 other supported names are `git_log`, `git_diff` and `cargo_test`.
 Remove a setting to make that pattern eligible for review again.
+
+### Check a draft before sending it
+
+Type `git diff --stgaed` and press Ctrl-X then `w`. Check the underlined
+flag and the offline suggestion. Ctrl-G cancels. Enter inserts a proposed
+correction for review. A separate Enter submits it. Ctrl-X then `i` after
+failure explains several common statuses, including 126, 127 and 130.
+
+Review is explicit. It recognizes selected flag typos and checks simple
+literal filenames for cat, less, head, tail, wc and ls. It stops after
+512 directory entries or 100 ms. Ambiguous forms get no correction.
+A warning about possibly sensitive input uses the history exclusions.
+It cannot catch every value or prevent Bash from saving a submitted line.

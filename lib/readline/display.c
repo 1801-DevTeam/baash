@@ -1821,6 +1821,7 @@ putc_face (int c, int face, char *cur_face)
         case RL_BAASH_QUOTE:   fputs ("\033[32m", rl_outstream); break;
         case RL_BAASH_VAR:     fputs ("\033[33m", rl_outstream); break;
         case RL_BAASH_OP:      fputs ("\033[1;35m", rl_outstream); break;
+        case RL_BAASH_WARNING: fputs ("\033[4m", rl_outstream); break;
         case RL_BAASH_COMMENT: fputs ("\033[2m", rl_outstream); break;
         case RL_BAASH_HINT:    fputs ("\033[2;3m", rl_outstream); break;
         default: return;
