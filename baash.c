@@ -26,7 +26,7 @@ extern char *current_readline_prompt;
 
 static char styles[MAX_LINE], candidate[MAX_LINE + 1];
 static int shown_prefix;
-static int enabled, highlight, suggest;
+static int enabled, highlight, suggest, bash_only, baash_only;
 
 static int
 is_off (const char *name)
@@ -94,6 +94,8 @@ start_line (const char *prompt)
   rl_baash_menu_enabled = (flags & 4) && !is_off ("BAASH_MENU");
   highlight = (flags & 1) && !is_off ("BAASH_HIGHLIGHT");
   suggest = !baash_private && (flags & 2) && !is_off ("BAASH_SUGGESTIONS");
+  bash_only = flags & 8;
+  baash_only = flags & 16;
   enabled = highlight || suggest;
   decorated[0] = 0;
   engine_display (stock_prompt (),
@@ -138,7 +140,7 @@ history_hint (int columns)
      from history to the terminal. Bound both the scan and the copy. */
   if (rl_baash_width (rl_line_buffer, rl_end) < 1)
     return 0;
-  if (record_allowed ())
+  if (!bash_only && record_allowed ())
     {
       candidate[0] = 0;
       engine_hint (rl_line_buffer, copy_hint);
@@ -152,6 +154,8 @@ history_hint (int columns)
             }
         }
     }
+  if (baash_only)
+    return 0;
   entries = history_list ();
   if (!entries)
     return 0;

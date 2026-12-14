@@ -10,7 +10,7 @@ mod target;
 mod worker;
 use history::{allowed, clean, Entry};
 use project::Choices;
-use settings::Settings;
+use settings::{Settings, Source};
 use std::{
     cell::RefCell,
     collections::{HashSet, VecDeque},
@@ -386,7 +386,12 @@ pub unsafe extern "C" fn engine_prompt(cwd: *const c_char, private: i32) -> i32 
                     }
                 }
             }
-            e.cfg.highlight as i32 | (e.cfg.suggestions as i32) << 1 | (e.cfg.menus as i32) << 2
+            let sources = e.cfg.suggest_from;
+            e.cfg.highlight as i32
+                | ((e.cfg.suggestions && sources != Source::Off) as i32) << 1
+                | (e.cfg.menus as i32) << 2
+                | ((sources == Source::Bash) as i32) << 3
+                | ((sources == Source::Baash) as i32) << 4
         })
     })
     .unwrap_or_default()
@@ -395,11 +400,12 @@ pub unsafe extern "C" fn engine_prompt(cwd: *const c_char, private: i32) -> i32 
 pub unsafe extern "C" fn engine_display(stock: i32, status: i32, target: *const c_char, cb: Emit) {
     run(|e| {
         let wants_branch = e.cfg.history
-            || match e.cfg.appearance.prompt.as_str() {
-                "classic" => false,
-                "auto" => stock != 0,
-                _ => true,
-            };
+            || e.cfg.appearance.branch
+                && match e.cfg.appearance.prompt.as_str() {
+                    "classic" => false,
+                    "auto" => stock != 0,
+                    _ => true,
+                };
         e.branch = if wants_branch {
             worker::request(5, -1, || project::branch(Path::new(&e.cwd))).unwrap_or_default()
         } else {
@@ -521,6 +527,8 @@ fn cli(flag: &str, arg: Option<&str>) -> i32 {
         "--keys"
             | "--doctor"
             | "--context"
+            | "--tour"
+            | "--settings"
             | "--plugins"
             | "--project"
             | "--timeline"
@@ -540,6 +548,24 @@ fn cli(flag: &str, arg: Option<&str>) -> i32 {
     {
         eprintln!("baash: unexpected argument");
         return 2;
+    }
+    if flag == "--tour" {
+        println!(
+            "Try BAASH in a fresh terminal
+1. Type echo hello, then press Enter. Press Ctrl-R and type hello.
+2. Press Ctrl-G to cancel. Ctrl-X ? lists shortcuts on enhanced prompts.
+3. Press Ctrl-X p in a project. Enter inserts a choice for review.
+   Ctrl-_ undoes the insertion. A separate Enter runs the command.
+4. Type exit to leave the shell.
+
+Try one change    BAASH_THEME=fern baash
+Preview it        BAASH_THEME=fern baash --settings
+Undo it           exit the trial shell
+Disable styling   NO_COLOR=1 baash
+Standard editing  baash --vanilla
+These commands do not rewrite startup files."
+        );
+        return 0;
     }
     if flag == "--context" {
         target::show();
@@ -563,6 +589,44 @@ fn cli(flag: &str, arg: Option<&str>) -> i32 {
         eprintln!("baash: {w:?}")
     }
     match flag {
+        "--settings" => {
+            let off = |k: &str| std::env::var(k).as_deref() == Ok("0");
+            let a = &cfg.appearance;
+            let enabled = a.theme != "plain"
+                && std::env::var_os("NO_COLOR").is_none_or(|s| s.is_empty())
+                && std::env::var("TERM").as_deref() != Ok("dumb");
+            let source = if enabled && cfg.suggestions && !off("BAASH_SUGGESTIONS") {
+                cfg.suggest_from
+            } else {
+                Source::Off
+            };
+            let names = if cfg.matched.is_empty() {
+                "none".into()
+            } else {
+                cfg.matched.join(", ")
+            };
+            println!(
+                "Settings preview for a new interactive terminal
+Matched contexts   {names}
+Theme   {}    Prompt   {}
+Prompt integration   {enabled}
+Branch   {}    Exit status   {}
+Highlight   {}    Menus   {}
+Suggestions   {source:?}
+Context actions   {}
+SQLite history configured   {}
+Custom PS1, private and vanilla modes can further restrict these settings.
+Use --tour to try a change in a disposable session.",
+                a.theme,
+                a.prompt,
+                enabled && a.prompt != "classic" && a.branch,
+                enabled && a.prompt != "classic" && a.exit_status,
+                enabled && cfg.highlight && !off("BAASH_HIGHLIGHT"),
+                enabled && cfg.menus && !off("BAASH_MENU"),
+                cfg.actions.len(),
+                cfg.history
+            );
+        }
         "--art" | "--fetch" => {
             if let Err(msg) = cfg.appearance.show(flag, arg) {
                 eprintln!("baash: {msg}");

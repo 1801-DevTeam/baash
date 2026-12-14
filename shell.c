@@ -2096,6 +2096,7 @@ show_shell_usage (FILE *fp, int extra)
              "  Tab opens ambiguous completions. Type to filter, Enter to insert, Esc to cancel.\n"
              "  BAASH_MENU=0 keeps standard Bash completion.\n"
              "  Ctrl-X ? shows keys. Ctrl-R searches. Ctrl-X p opens project commands.\n"
+             "  --tour and --settings offer a local introduction and settings preview.\n"
              "  --keys, --context, --doctor, --plugins and --project print local information.\n"
              "  --init opts in to SQLite history. --search TEXT finds saved commands.\n"
              "  --fetch prints BAASH info. --fetch system uses optional Fastfetch.\n"

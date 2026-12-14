@@ -17,6 +17,8 @@ pub struct Appearance {
     pub prompt: String,
     pub art: String,
     pub greeting: bool,
+    pub branch: bool,
+    pub exit_status: bool,
 }
 impl Default for Appearance {
     fn default() -> Self {
@@ -25,6 +27,8 @@ impl Default for Appearance {
             prompt: "auto".into(),
             art: "auto".into(),
             greeting: false,
+            branch: true,
+            exit_status: true,
         }
     }
 }
@@ -133,13 +137,13 @@ impl Appearance {
         } else {
             format!("{}{dir}{reset}", style(0))
         };
-        if width >= 72 {
+        if self.branch && width >= 72 {
             if clean(branch) {
                 let short: String = branch.chars().take(20).collect();
                 text.push_str(&format!(" {}({short}){reset}", style(7)));
             }
         }
-        if status != 0 {
+        if self.exit_status && status != 0 {
             text.push_str(&format!(" {}exit {status}{reset}", style(8)))
         }
         let sign = if unsafe { libc::geteuid() } == 0 {

@@ -115,6 +115,7 @@ pub fn commands(cwd: &Path, cfg: &Settings, snippets: bool, events: &[&str]) -> 
         }
         return out;
     }
+    custom(&mut out, &cfg.actions, cwd, events);
     let mut seen = std::collections::HashSet::new();
     for (depth, root) in cwd.ancestors().take(16).enumerate() {
         let start = out.len();

@@ -447,3 +447,16 @@ unknown. The SSH value itself never prints. No remote lookup occurs.
 Ubuntu WSL and Arch libraries passed the six project groups, nine
 appearance and workflow groups and 20 Script groups. Production labels
 were visible at 40, 54 and 100 columns. A custom PS1 remains in control.
+
+### Context rules and tour
+
+Private build cb5fdf26 plus U03 and U04, Ubuntu WSL and Arch libraries.
+Run test_engine.py with `-k test_context_profiles -k test_settings_preview`.
+Both groups passed on both library sets. A production rule overrode
+only the fields it set after an SSH rule. A nested shell dropped the
+production match and the parent retained its own choices. The four
+suggestion modes were exercised with seeded Bash history. NO_COLOR
+disabled integration. The tour and a one-command theme preview left
+the temporary home without configuration or history writes.
+The separate 523cd2d7 paired comparison completed 86 groups per build.
+The entire diff was paths, build, banner and usage.

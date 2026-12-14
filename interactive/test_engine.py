@@ -41,6 +41,59 @@ class Engine(unittest.TestCase):
         finally:
             conn.close()
 
+    def test_context_profiles(self):
+        self.base.mkdir()
+        self.cfg.write_text("""[[contexts]]
+when="ssh"
+branch=false
+suggest_from="bash"
+actions=[{label="First", command="echo superseded"}]
+
+[[contexts]]
+when="production"
+exit_status=true
+suggest_from="off"
+actions=[{label="Inspect", command="echo inspect-target"}]
+""")
+        self.opts.update(SSH_TTY="fixture", BAASH_TARGET="production")
+        before=self.cfg.read_bytes()
+        preview=self.cli("--settings")
+        for part in (b"ssh, production", b"Branch   false", b"Suggestions   Off", b"actions   1"):
+            self.assertIn(part,preview)
+        with session(**self.opts) as t:
+            self.assertNotIn(HINT,t.send(b"echo f"))
+            menu=t.send(b"\x15"+X+b"p")
+            self.assertIn(b"inspect-target",menu)
+            self.assertNotIn(b"superseded",menu)
+            t.send(CANCEL)
+            t.submit(b"unset BAASH_TARGET")
+            t.submit(os.fsencode(SHELL)+b" --noprofile --norc -i")
+            nested=t.send(X+b"p")
+            self.assertIn(b"superseded",nested)
+            self.assertNotIn(b"inspect-target",nested)
+            t.send(CANCEL)
+            t.submit(b"exit")
+            self.assertIn(b"inspect-target",t.send(X+b"p"))
+        self.opts.update(NO_COLOR="1")
+        self.assertIn(b"Prompt integration   false",self.cli("--settings"))
+        self.assertNotIn(b"\x1b",self.cli("--tour"))
+        self.assertEqual(self.cfg.read_bytes(),before)
+        self.assertFalse(self.db.exists())
+
+    def test_settings_preview(self):
+        self.assertIn(b"Theme   ember",self.cli("--settings"))
+        self.opts.update(BAASH_THEME="fern")
+        self.assertIn(b"Theme   fern",self.cli("--settings"))
+        self.assertIn(b"exit",self.cli("--tour"))
+        self.opts.pop("BAASH_THEME")
+        self.assertIn(b"Theme   ember",self.cli("--settings"))
+        self.assertFalse(self.base.exists())
+        self.base.mkdir()
+        for source, expected in (("baash", False), ("bash",True), ("both", True), ("off",False)):
+            self.cfg.write_text(f'suggest_from="{source}"\n')
+            with session(**self.opts) as t:
+                self.assertEqual(HINT in t.send(b"echo f"),expected,source)
+
     def test_setup(self):
         self.assertIn(b'SQLite history  off', self.cli('--doctor'))
         with session(**self.opts) as t:

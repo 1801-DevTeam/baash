@@ -85,8 +85,8 @@ The following batches give every remaining item a place. A checkpoint above can 
 
 - [x] **U01** Compact Ember prompt on recognized defaults, branch and exit status, approved Hook and Mini ram, custom art, optional Fastfetch, theme choices, classic prompt, `NO_COLOR` and `--plain`. Honor custom PS1.
 - [x] **U02** Offer clear text indicators for local, SSH, container, virtual environment, branch and linked worktree. Show provenance for each. Let users explicitly label staging or production. Never imply an unknown environment is safe.
-- [ ] **U03** Configure context-specific prompt sections, actions and suggestion sources. Resolve conflicts predictably, show the effective settings and avoid remote installation. Test colorless screens and nested sessions.
-- [ ] **U04** Add an optional first-run tour and a settings preview. Let a beginner undo one setting, disable styling or leave all enhancements without rewriting shell startup files.
+- [x] **U03** Configure context-specific prompt sections, actions and suggestion sources. Resolve conflicts predictably, show the effective settings and avoid remote installation. Test colorless screens and nested sessions.
+- [x] **U04** Add an optional first-run tour and a settings preview. Let a beginner undo one setting, disable styling or leave all enhancements without rewriting shell startup files.
 
 ## Pipelines and operations
 

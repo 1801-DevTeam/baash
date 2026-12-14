@@ -123,6 +123,41 @@ Change into a project and use the binding. Type a number and press Enter
 to insert the command, or press Enter with no number to cancel. Stock Bash
 does not contribute structured history via this adapter.
 
+## Try a setting
+
+`baash --tour` prints a short practice session. Preview settings with
+`BAASH_THEME=fern baash --settings`. Run `BAASH_THEME=fern baash` to try
+the theme. Exit that shell to undo the change. Use `NO_COLOR=1 baash`
+to skip prompt integration, or `baash --vanilla` for standard editing.
+These commands leave profiles and config files alone.
+
+A local config can set `suggest_from` to bash, baash, both (default)
+or off. This controls inline suggestions. The master suggestions switch,
+private mode and editor overrides still take priority. Add optional
+context rules to your own config.toml after the top-level settings.
+
+```toml
+[[contexts]]
+when = "ssh"
+branch = false
+suggest_from = "bash"
+
+[[contexts]]
+when = "production"
+suggest_from = "off"
+exit_status = true
+actions = [{label = "Check session", command = "baash --context"}]
+```
+
+At startup rules run in file order. A later match replaces only the
+fields it sets, including the complete actions list when present.
+Actions appear under Ctrl-X p for review. Rules cannot opt you into
+history. Match ssh with an SSH indicator, venv with VIRTUAL_ENV or
+CONDA_PREFIX, container with the container environment variable, and
+development, staging or production with BAASH_TARGET. Start a new
+shell after changing which rules should apply. The label itself updates
+on the next enhanced prompt. `--settings` shows the matched rules.
+
 ## Identify the current session
 
 Run `baash --context` for text-only indicators and the source of each

@@ -85,6 +85,24 @@ pub struct TestOverride {
     pub command: String,
 }
 #[derive(Deserialize, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct ContextRule {
+    when: String,
+    branch: Option<bool>,
+    exit_status: Option<bool>,
+    suggest_from: Option<Source>,
+    actions: Option<Vec<Item>>,
+}
+#[derive(Clone, Copy, Debug, Deserialize, Default, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub enum Source {
+    #[default]
+    Both,
+    Bash,
+    Baash,
+    Off,
+}
+#[derive(Deserialize, Debug)]
 #[serde(deny_unknown_fields, default)]
 pub struct Settings {
     pub appearance: crate::appearance::Appearance,
@@ -96,6 +114,12 @@ pub struct Settings {
     pub snippets: Vec<Item>,
     pub exclude: Vec<String>,
     pub test_overrides: Vec<TestOverride>,
+    pub contexts: Vec<ContextRule>,
+    pub suggest_from: Source,
+    #[serde(skip)]
+    pub matched: Vec<String>,
+    #[serde(skip)]
+    pub actions: Vec<Item>,
     #[serde(skip)]
     pub plugins: Vec<(String, Plugin)>,
     #[serde(skip)]
@@ -113,6 +137,10 @@ impl Default for Settings {
             snippets: vec![],
             exclude: vec![],
             test_overrides: vec![],
+            contexts: vec![],
+            suggest_from: Source::Both,
+            matched: vec![],
+            actions: vec![],
             plugins: vec![],
             warnings: vec![],
         }
@@ -137,6 +165,41 @@ impl Settings {
                 ..Self::default()
             },
         };
+        // Pure startup policy. A later matching rule overrides only fields
+        // it names. Never enable history as a consequence of a context.
+        for rule in std::mem::take(&mut cfg.contexts) {
+            let present = |k: &str| env::var_os(k).is_some_and(|s| !s.is_empty());
+            let matches = match rule.when.as_str() {
+                "ssh" => ["SSH_CONNECTION", "SSH_TTY", "SSH_CLIENT"]
+                    .iter()
+                    .any(|k| present(k)),
+                "venv" => present("VIRTUAL_ENV") || present("CONDA_PREFIX"),
+                "container" => present("container"),
+                "development" | "staging" | "production" => {
+                    env::var("BAASH_TARGET").is_ok_and(|s| s == rule.when)
+                }
+                _ => {
+                    cfg.warnings.push("Unknown context. Use ssh, container, venv, development, staging or production".into());
+                    false
+                }
+            };
+            if !matches {
+                continue;
+            }
+            cfg.matched.push(rule.when);
+            if let Some(v) = rule.branch {
+                cfg.appearance.branch = v
+            }
+            if let Some(v) = rule.exit_status {
+                cfg.appearance.exit_status = v
+            }
+            if let Some(v) = rule.suggest_from {
+                cfg.suggest_from = v
+            }
+            if let Some(v) = rule.actions {
+                cfg.actions = v
+            }
+        }
         cfg.appearance.resolve(&mut cfg.warnings);
         cfg.retention = cfg.retention.clamp(1, 1000000);
         if env::var("BAASH_HISTORY").as_deref() == Ok("0") {
