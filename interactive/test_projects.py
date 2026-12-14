@@ -4,6 +4,7 @@
 import json
 import os
 from pathlib import Path
+import sqlite3
 import subprocess
 import tempfile
 import unittest
@@ -76,6 +77,34 @@ class Projects(unittest.TestCase):
             self.assertNotIn(bad, str(data))
         self.old.unlink()
         self.assertNotIn("OldTest", str(self.info()))
+
+    def test_timeline_summary(self):
+        self.cli("--init")
+        with session(**self.opts) as shell:
+            shell.submit(b"true")
+        path = self.home / "baash/history.sqlite3"
+        self.assertTrue(path.exists())
+        with sqlite3.connect(path) as db:
+            rows = [
+                ("bash build.sh", str(self.pkg), "main", 0, 5, 100),
+                ("bash build.sh", str(self.pkg), "main", 0, 10, 104),
+                ("bash build.sh", str(self.pkg), "test", 1, 45, 109),
+                ("bash build.sh", str(self.sub), "", 3, 400, 110),
+                ("bash $BUILD", str(self.pkg), "", 0, 1, 111),
+                ("echo ignored", str(self.pkg / "deleted"), "", 0, 1, 112),
+                ("echo password=hidden", str(self.pkg), "", 0, 1, 113),
+            ]
+            db.executemany("INSERT INTO commands(command,cwd,branch,status,elapsed_ms,started,session,pipeline) VALUES (?,?,?,?,?,?,'fixture','')", rows)
+        out = self.cli("--timeline")
+        self.assertIn(b"3 runs, 1 failed, median 10.0ms, mean 20.0ms, last success 104", out)
+        self.assertIn(b"last success unknown", out)
+        self.assertIn(b"STALE directory", out)
+        self.assertIn(b"STALE file", out)
+        self.assertIn(b"branch unknown  target unknown", out)
+        self.assertNotIn(b"hidden", out)
+        (self.pkg / "build.sh").write_text("touch should_not_run")
+        self.assertIn(b"target file present", self.cli("--timeline"))
+        self.assertFalse((self.pkg / "should_not_run").exists())
 
     def test_outcome_scope_and_reset(self):
         self.cli("--init")

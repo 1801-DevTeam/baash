@@ -251,7 +251,7 @@ impl Engine {
                     context::rows(self.recent.iter(), root, &self.cfg)
                 };
                 if kind == 8 {
-                    context::timeline(&records)
+                    context::timeline(&records, false)
                 } else {
                     context::ranked(cwd, &self.cfg, &self.triggers, &records)
                 }
@@ -598,15 +598,14 @@ fn cli(flag: &str, arg: Option<&str>) -> i32 {
                 if rows.is_empty() {
                     println!("No project history yet.")
                 }
-                for r in rows.into_iter().take(100) {
-                    let status = if context::stale(r) { "STALE " } else { "" };
+                if !rows.is_empty() {
                     println!(
-                        "{status}{}  {}  {}  {}",
-                        r.time,
-                        r.label(),
-                        r.cwd,
-                        r.command
-                    )
+                        "Project timeline · {} recent records · times in Unix seconds",
+                        rows.len()
+                    );
+                }
+                for (line, detail) in context::timeline(&rows, true) {
+                    println!("{line}\n  {detail}");
                 }
                 return 0;
             }

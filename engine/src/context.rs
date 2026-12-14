@@ -217,16 +217,51 @@ fn normalize<'a>(cwd: &'a Path, cmd: &'a str) -> (&'a Path, &'a str) {
     }
     (cwd, cmd)
 }
-pub fn stale(row: &Entry) -> bool {
-    let (dir, cmd) = normalize(Path::new(&row.cwd), &row.command);
-    let Some(file) = cmd
-        .strip_prefix("php artisan test ")
-        .and_then(|s| s.split_whitespace().next())
-        .filter(|s| test_file(s))
-    else {
-        return false;
+// Distinguish a missing literal from a dynamic or unreadable target.
+// Do not expand variables, source files, follow script links or contact services.
+fn target(row: &Entry) -> &'static str {
+    let cwd = Path::new(&row.cwd);
+    if !cwd.is_absolute() {
+        return "unknown";
+    }
+    let (dir, cmd) = normalize(cwd, &row.command);
+    match cwd.metadata() {
+        Ok(m) if m.is_dir() => (),
+        Ok(_) => return "STALE directory",
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return "STALE directory",
+        Err(_) => return "unknown",
+    }
+    let mut parts = cmd.split_ascii_whitespace();
+    let first = parts.next().unwrap_or("");
+    let file = match first {
+        "php" if cmd.starts_with("php artisan test ") => {
+            cmd.split_ascii_whitespace().nth(3).filter(|s| test_file(s))
+        }
+        "node" | "python" | "python3" | "ruby" | "php" | "bash" | "sh" => {
+            parts.next().filter(|s| !s.starts_with('-'))
+        }
+        _ => first.strip_prefix("./"),
     };
-    !regular(dir, file)
+    let Some(file) = file else { return "unknown" };
+    let file = file.strip_prefix("./").unwrap_or(file);
+    if file.len() > 256 || !file.split('/').all(safe_component) {
+        return "unknown";
+    }
+    let mut path = dir.to_owned();
+    for component in file.split('/') {
+        path.push(component);
+        match path.symlink_metadata() {
+            Ok(m) if m.is_symlink() => return "unknown",
+            Ok(_) => (),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return "STALE file",
+            Err(_) => return "unknown",
+        }
+    }
+    if path.is_file() {
+        "file present"
+    } else {
+        "unknown"
+    }
 }
 pub fn rows<'a>(
     recent: impl Iterator<Item = &'a Entry>,
@@ -277,21 +312,79 @@ pub fn ranked(cwd: &Path, cfg: &Settings, events: &[&str], recent: &[&Entry]) ->
     pairs.sort_by_key(|(score, _)| std::cmp::Reverse(*score));
     pairs.into_iter().map(|(_, item)| item).collect()
 }
-pub fn timeline(rows: &[&Entry]) -> Choices {
+#[derive(Default)]
+struct Runs {
+    failures: usize,
+    success: Option<u64>,
+    elapsed: Vec<u64>,
+}
+impl Runs {
+    fn summary(&mut self) -> String {
+        self.elapsed.sort_unstable();
+        let n = self.elapsed.len();
+        let mean = self.elapsed.iter().map(|&v| v as u128).sum::<u128>() as f64 / n as f64;
+        let median = (self.elapsed[(n - 1) / 2] as u128 + self.elapsed[n / 2] as u128) as f64 / 2.0;
+        let last = self
+            .success
+            .map(|v| v.to_string())
+            .unwrap_or_else(|| "unknown".into());
+        format!(
+            "{} runs, {} failed, median {median:.1}ms, mean {mean:.1}ms, last success {last}",
+            n, self.failures
+        )
+    }
+}
+pub fn timeline(rows: &[&Entry], detailed: bool) -> Choices {
+    let mut runs = HashMap::new();
+    for row in rows {
+        let series: &mut Runs = runs
+            .entry(normalize(Path::new(&row.cwd), &row.command))
+            .or_default();
+        if row.status == 0 {
+            series.success = Some(row.time.max(series.success.unwrap_or_default()))
+        } else {
+            series.failures += 1
+        }
+        series.elapsed.push(row.elapsed);
+    }
+    let summaries: HashMap<_, _> = runs
+        .into_iter()
+        .map(|(key, mut v)| (key, v.summary()))
+        .collect();
+    let mut shown = std::collections::HashSet::new();
     rows.iter()
         .take(100)
         .enumerate()
         .map(|(i, r)| {
-            let flag = if stale(r) { "STALE " } else { "" };
-            (
-                format!(
-                    "{flag}{}  {}  {}",
-                    i + 1,
-                    r.label(),
-                    normalize(Path::new(&r.cwd), &r.command).1
-                ),
-                String::new(),
-            )
+            let key = normalize(Path::new(&r.cwd), &r.command);
+            let state = target(r);
+            let flag = if state.starts_with("STALE") {
+                "STALE "
+            } else {
+                ""
+            };
+            let line = if detailed {
+                format!("{flag}{}  {}  {}  {}", r.time, r.label(), r.cwd, r.command)
+            } else {
+                format!("{flag}{}  {}  {}", i + 1, r.label(), key.1)
+            };
+            let mut detail = if shown.insert(key) {
+                summaries[&key].clone()
+            } else {
+                String::new()
+            };
+            if detailed {
+                if !detail.is_empty() {
+                    detail.push_str("  ");
+                }
+                let branch = if r.branch.is_empty() {
+                    "unknown"
+                } else {
+                    r.branch.as_str()
+                };
+                detail.push_str(&format!("branch {branch}  target {state}"));
+            }
+            (line, detail)
         })
         .collect()
 }

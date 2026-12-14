@@ -274,3 +274,16 @@ addition to paths, build, banner and usage, printf3.sub crossed a wall
 clock second between reads. Rerunning run-printf on both in the same
 isolated environment produced identical diffs, including the shared
 printf7.sub line 88 fixture difference.
+
+### Project timeline statistics
+
+Private build b9277ed9 plus H04a. Run `python3 -B interactive/test_projects.py
+/path/to/baash` on Ubuntu WSL or the Arch library harness. Four groups
+passed. After opt-in in a scratch HOME, run the same command several
+times and open Ctrl-X j or `--timeline`. The latter reports the most
+recent success in Unix seconds, counts and timings over the retained
+project sample (up to 2,048 rows and 2 MiB). Each summary appears on
+the newest matching command and working directory. Five, ten and
+45 milliseconds yield a median of 10 and mean of 20. A missing literal
+script is stale, a dynamic path is unknown and a filtered record never
+appears. No script is launched to inspect a file.

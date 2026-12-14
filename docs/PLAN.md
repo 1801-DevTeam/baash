@@ -75,7 +75,8 @@ The following batches give every remaining item a place. A checkpoint above can 
 - [x] **H01** Ctrl-R searches recent commands. Ctrl-X d scopes to a directory. Opt-in plaintext SQLite stores eligible commands with context, session, time, duration and outcomes. Retention and private mode are configurable.
 - [x] **H02** Ctrl-X j and `--timeline` show project results. Reopening the view reads saved results from other sessions and flags missing simple Artisan test paths.
 - [x] **H03** [Switch](RELEASE.md#history-scopes) between session, directory, package, project and global search without losing the query. Refresh across terminals without moving the selection. Handle concurrent writers and report skipped saves.
-- [ ] **H04** Show last success, failure count, typical and mean duration, branch, changed runtime and relevant configuration. Warn on stale directories, scripts, tests and containers. Mark unavailable facts unknown.
+- [x] **H04a** Show last success, failures, median and mean duration, and branch. Mark missing directories, literal scripts and Artisan tests stale. Treat unverified targets as unknown.
+- [ ] **H04b** Show runtime and configuration changes with provenance. Warn on stale containers without starting a service. Mark unavailable facts unknown.
 - [ ] **H05** Add local search by command structure, flag, outcome, duration and date. Show the matched terms, support targeted removal and export, and explain which Bash and BAASH stores remain.
 - [ ] **H06** Offer recurring command patterns as snippets only after review. Let the user name an abbreviation, dismiss it permanently, fill named fields from the project and undo expansion in one step. Avoid learning sensitive values.
 - [ ] **H07** Verify exclusion and retention across search, events, snippets, suggestions, exports and caches. A private session leaves no new BAASH records. Explain the limits of filtering and third-party tools.
