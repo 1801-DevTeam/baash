@@ -5,6 +5,7 @@ import ctypes
 import mmap
 import json
 import pty
+import resource
 import select
 import os
 from pathlib import Path
@@ -73,6 +74,28 @@ with tempfile.TemporaryDirectory() as home:
         out = subprocess.check_output([binary,'--search','sample-000000'], env=env)
         samples.append((time.perf_counter_ns()-start)/1e6)
         assert out.count(b'sample-000000') == 1
-    print(json.dumps(dict(count=100000, runs=30, resident_kib=resident_kib, median_ms=statistics.median(samples[2:]),
+    # Keep launch, output volume and filtering constant. The newest prefix
+    # fills the 100-result limit immediately. The oldest scans 99k rows first.
+    # Measure CPU separately from elapsed time to expose scheduling delays.
+    def compare(prefix):
+        before = resource.getrusage(resource.RUSAGE_CHILDREN)
+        start = time.perf_counter_ns()
+        out = subprocess.check_output([binary, '--search', prefix], env=env)
+        wall = (time.perf_counter_ns() - start) / 1e6
+        after = resource.getrusage(resource.RUSAGE_CHILDREN)
+        assert len(out.splitlines()) == 100 and out.count(prefix.encode()) == 100
+        cpu = after.ru_utime + after.ru_stime - before.ru_utime - before.ru_stime
+        return [round(wall, 4), round(cpu * 1000, 4),
+                after.ru_nivcsw - before.ru_nivcsw]
+
+    pairs = {'sample-099': [], 'sample-000': []}
+    for i in range(30):
+        for key in list(pairs)[::1 if i % 2 else -1]:
+            pairs[key].append(compare(key))
+    print(json.dumps(dict(count=100000, runs=30, resident_kib=resident_kib,
+                          median_ms=statistics.median(samples[2:]),
                           p95_ms=sorted(samples[2:])[28], warm_ms=samples[2:],
-                          cold_pages=pages, cold_ms=cold, cold_median_ms=statistics.median(cold) if cold else None)))
+                          cold_pages=pages, cold_ms=cold,
+                          cold_median_ms=statistics.median(cold) if cold else None,
+                          pair_columns=['wall_ms', 'child_cpu_ms', 'involuntary_switches'],
+                          paired_prefixes=pairs)))

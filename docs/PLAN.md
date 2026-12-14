@@ -21,7 +21,7 @@ A checked box describes a capability in the baseline or a verified development b
 
 ## Delivery order
 
-**Current work** · B and [D](RELEASE.md#native-tests-and-formatting) have working report demonstrations. [F](RELEASE.md#script-edition-and-editor) has bounded jobs, locked offline packages and compatibility fixtures. A has a tested resize fix, deadlines and page-cache measurements. The mounted-directory regression is fixed. Ubuntu and Arch kernels passed the resize and paste trials directly and over SSH in isolated guests. C has worktree selection, scoped recall, timeline statistics and stage navigation. Runtime, configuration and container evidence remains open. See the quality section for distribution gates.
+**Current work** · B and [D](RELEASE.md#native-tests-and-formatting) have working report demonstrations. [F](RELEASE.md#script-edition-and-editor) has bounded jobs, locked offline packages and compatibility fixtures. A demonstrated cancellation during a blocked lookup. The warm history target remains inconsistent. The mounted-directory regression is fixed. Ubuntu and Arch kernels passed the resize and paste trials directly and over SSH in isolated guests. C has worktree selection, scoped recall, timeline statistics and stage navigation. Runtime, configuration and container evidence remains open. See the quality section for distribution gates.
 
 | Checkpoint | Prerequisite | Demonstration and minimum scope |
 |---|---|---|
@@ -147,7 +147,7 @@ The following batches give every remaining item a place. A checkpoint above can 
 - [x] **Q02c** Repeat on [Arch and Ubuntu kernels and over SSH](RELEASE.md#independent-linux-kernels-and-ssh). QEMU guests, direct and loopback SSH PTYs. Record remaining differences.
 - [x] **Q03a** Measure clean and configured launch, key echo, repaint, warm Tab, a 10k-file fixture, 100k saved entries and ten idle sessions against stock. [Results](RELEASE.md#bounded-lookups).
 - [x] **Q03b** [Measure](RELEASE.md#pending-input-and-cold-history) cold database page misses and key latency during pending project searches on WSL with Ubuntu and Arch libraries.
-- [ ] **Q03c** Repeat on the wider platform matrix. Investigate variance above the 10 ms warm history budget.
+- [x] **Q03c** [Repeat on the wider platform matrix](RELEASE.md#history-scan-cost-and-platform-measurements). Investigate variance above the 10 ms warm history budget. The oldest-match p95 still exceeds the target on some runs.
 - [x] **Q04a** Compare the initial Script-enabled build with matching upstream Bash, including signals and job control. [86-group comparison](RELEASE.md#compatibility-and-drafts).
 - [x] **Q04b** Repeat on each candidate. Include real Laravel and JS projects.
 - [x] **Q05** Test a clean install, upgrade, rollback and uninstall on supported distributions. State architecture and library requirements. Confirm existing profiles, history and system Bash survive. Validate source and binary archives include current documentation and licenses.

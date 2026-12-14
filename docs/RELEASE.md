@@ -656,3 +656,40 @@ the command completed. Waiting for the computed length fixed that test
 on both slower terminals. These measurements cover the native kernels
 and user libraries in minimal guests. They do not measure bare hardware,
 a full desktop configuration, or packet delay on a remote network.
+
+### History scan cost and platform measurements
+
+Use interactive/bench_history.py on d95408bd. Each run now also launches
+30 alternating pairs of CLI queries on identical data. Both return 100
+rows. One fills the limit from the newest entries and one skips about
+99,000 entries. The benchmark reports elapsed time, child CPU time and
+involuntary switches. [Raw results](measurements/history-d95408bd.json)
+include three WSL runs per library set and two independent Linux guests.
+
+| WSL library set | Oldest single match p95 ms, three runs | Recent 100 median ms | Older 100 median ms | Older 100 over 10 ms |
+|---|---|---:|---:|---:|
+| Ubuntu | 8.81, 10.30, 9.66 | 2.73 | 7.65 | 9/90 |
+| Arch loader | 11.33, 11.28, 10.85 | 3.31 | 8.11 | 13/90 |
+
+No recent 100 query exceeded 10 ms. For older results, child CPU alone
+exceeded 10 ms in 8 and 12 trials respectively. The full substring scan
+accounts for most of the extra time. An involuntary switch occurred in
+only 2 and 5 slow queries. Variation in CPU throughput remains possible.
+All six WSL runs started each of 20 cold samples with zero resident pages.
+The warm target remains inconsistent. No history schema or retention
+change was made to improve this benchmark.
+
+Run bench.py --runs 8, bench_history.py and bench_sessions.py with
+the same binaries in the [two guests](#independent-linux-kernels-and-ssh).
+The configured fixture uses bash-completion and zoxide. Guest times
+include software CPU emulation and are useful for reproducing failures
+on a slow system. Avoid comparing them to the host latency targets.
+
+| Guest | Clean / configured median ms | Key p95 ms | Tab p95 ms | 10k project ms | History p95 ms | Idle median KiB |
+|---|---:|---:|---:|---:|---:|---:|
+| Ubuntu | 34.59 / 153.93 | 2.11 | 2.16 | 43.30 | 114.93 | 7918 |
+| Arch | 34.12 / 172.00 | 2.01 | 1.80 | 42.81 | 110.70 | 7828 |
+
+Ten BAASH and ten Bash processes per guest accumulated no CPU ticks
+and had no children after the one-minute idle interval. The RAM filesystems
+did not evict database pages, so the guest cold sample sets are empty.
