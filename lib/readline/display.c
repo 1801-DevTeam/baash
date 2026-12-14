@@ -1299,7 +1299,7 @@ rl_redisplay (void)
      suggestions which fit on the current line without automatic wrap. */
   hint = 0;
   if (rl_baash_hint)
-    hint = (*rl_baash_hint) (newlines || hl_begin >= 0 || rl_done ||
+    hint = (*rl_baash_hint) (_rl_baash_menu_active () || newlines || hl_begin >= 0 || rl_done ||
                              _rl_horizontal_scroll_mode || rl_display_fixed
                              ? 0 : _rl_screenwidth - lpos - 1);
   hint_visible = hint && *hint;
@@ -1309,6 +1309,30 @@ rl_redisplay (void)
       lb_linenum = newlines;
       hint_columns = lpos + rl_baash_width (hint, strlen (hint));
       invis_adds (&out, hint, strlen (hint), RL_BAASH_HINT);
+    }
+  /* Menu rows use Readline's existing multiline diff and cleanup. The
+     editable command and cursor stay on their original screen line. */
+  if (_rl_baash_menu_active ())
+    {
+      int row, rows, selected;
+      const char *label;
+      rows = _rl_baash_menu_rows (newlines);
+      if (rows == 0)
+        _rl_baash_menu_clear ();
+      if (cpos_buffer_position < 0)
+        {
+          cpos_buffer_position = out;
+          lb_linenum = newlines;
+        }
+      for (row = 0; row < rows; row++)
+        {
+          label = _rl_baash_menu_row (row, rows, &selected);
+          invis_addc (&out, '\0', FACE_NORMAL);
+          CHECK_INV_LBREAKS ();
+          inv_lbreaks[++newlines] = out;
+          invis_adds (&out, label, strlen (label),
+                      selected ? FACE_STANDOUT : FACE_NORMAL);
+        }
     }
   invis_nul (&out);
   line_totbytes = out;

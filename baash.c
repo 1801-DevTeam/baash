@@ -41,7 +41,7 @@ start_line (const char *prompt)
   const char *term, *plain;
 
   shown_prefix = 0;
-  enabled = 0;
+  enabled = rl_baash_menu_enabled = 0;
   if (!interactive || posixly_correct || prompt != current_readline_prompt ||
       current_prompt_string != ps1_prompt || !isatty (fileno (rl_instream)) ||
       !isatty (fileno (rl_outstream)))
@@ -50,6 +50,7 @@ start_line (const char *prompt)
   plain = get_string_value ("NO_COLOR");
   if (!term || !*term || !strcmp (term, "dumb") || (plain && *plain))
     return;
+  rl_baash_menu_enabled = !is_off ("BAASH_MENU");
   highlight = !is_off ("BAASH_HIGHLIGHT");
   suggest = !is_off ("BAASH_SUGGESTIONS");
   enabled = highlight || suggest;

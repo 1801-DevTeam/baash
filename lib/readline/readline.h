@@ -635,6 +635,7 @@ extern rl_voidfunc_t *rl_redisplay_function;
 #define RL_BAASH_OP      'o'
 #define RL_BAASH_COMMENT '#'
 #define RL_BAASH_HINT    'h'
+extern int rl_baash_menu_enabled;
 extern int rl_baash_width (const char *, int);
 extern void (*rl_baash_start) (const char *);
 extern const char *(*rl_baash_styles) (void);

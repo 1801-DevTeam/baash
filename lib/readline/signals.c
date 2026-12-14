@@ -217,6 +217,8 @@ _rl_handle_signal (int sig)
       /* We will end up blocking SIGTTOU while we are resetting the tty, so
 	 watch out for this if it causes problems. We could prevent this by
 	 setting block_sig to 1 without modifying SET. */
+      /* BAASH, 2026-12-14. Remove the menu before the interrupt redraw. */
+      _rl_baash_menu_clear ();
       _rl_reset_completion_state ();
       rl_free_line_state ();
 #if defined (READLINE_CALLBACKS)

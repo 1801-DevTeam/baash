@@ -13,7 +13,7 @@ binary = str(Path(sys.argv[1] if len(sys.argv) > 1 else './baash').resolve())
 with tempfile.TemporaryDirectory() as home:
     sock = str(Path(home, 'socket'))
     history = Path(home, 'history')
-    history.write_text('git diff --stat\n')
+    history.write_text('git diff --stat\necho caffè 猫 🚲\n')
     cmd = ['env', '-i', 'HOME=' + home, 'TERM=tmux-256color', 'PS1=baash$ ',
            'HISTFILE=' + str(history), 'INPUTRC=/dev/null', 'PATH=/bin:/usr/bin',
            'LC_ALL=C.UTF-8', binary, '--norc', '--noprofile', '-i']
@@ -55,6 +55,26 @@ with tempfile.TemporaryDirectory() as home:
         check_screen('baash$ git diff --stat', 15)
         tm('send-keys', 'Right')
         check_screen('baash$ git diff --stat', 22)
-        print('PASS: narrow resize, widening, partial and full acceptance')
+        tm('send-keys', 'C-u', 'echo caffè ')
+        check_screen('baash$ echo caffè 猫 🚲', 18)
+        tm('send-keys', 'Right')
+        check_screen('baash$ echo caffè 猫 🚲', 23)
+        tm('send-keys', 'C-u', "complete -W 'alpha beta bravo charlie delta echo' echo", 'Enter')
+        check_screen('baash$', 7)
+        tm('send-keys', 'echo ', 'Tab')
+        check_screen(' * alpha\n   beta\n   bravo\n   charlie\n   delta', 12)
+        tm('send-keys', 'Up')
+        check_screen(' * echo', 12)
+        tm('send-keys', 'Down', 'b', 'v')
+        check_screen(' * bravo', 12)
+        tm('send-keys', 'Enter')
+        check_screen('baash$ echo bravo', 18)
+        tm('send-keys', 'C-u', 'echo ', 'Tab')
+        check_screen('   delta', 12)
+        tm('send-keys', 'C-c')
+        check_screen('baash$', 7)
+        if 'Matches' in tm('capture-pane', '-p'):
+            raise AssertionError('Menu was left on screen after Ctrl-C')
+        print('PASS: resize, UTF-8 cursor cells, menu paging, filter, insertion, interrupt')
     finally:
         tm('kill-server')

@@ -2055,6 +2055,9 @@ compare_match (char *text, const char *match)
   return (strcmp (text, match));
 }
 
+/* BAASH, 2026-12-14. Keep menu insertion inside Readline. */
+#include "baash-menu.h"
+
 /* Complete the word at or before point.
    WHAT_TO_DO says what to do with the completion.
    `?' means list the possible completions.
@@ -2155,6 +2158,19 @@ rl_complete_internal (int what_to_do)
 
   if (matches && matches[0] && *matches[0])
     last_completion_failed = 0;
+
+  /* First expand a common prefix normally. Once ambiguous, offer the
+     original completion set and transfer ownership until selection. */
+  if (matches && matches[1] && !nontrivial_lcd &&
+      (what_to_do == TAB || what_to_do == '?' || what_to_do == '!' || what_to_do == '@') &&
+      open_menu (matches, start, end, delimiter, quote_char))
+    {
+      FREE (saved_line_buffer);
+      completion_changed_buffer = 0;
+      RL_UNSETSTATE (RL_STATE_COMPLETING);
+      _rl_reset_completion_state ();
+      return 0;
+    }
 
   do_display = 0;
 

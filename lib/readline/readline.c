@@ -692,7 +692,13 @@ readline_internal_charloop (void)
 	}
 
       lastc = c;
-      r = _rl_dispatch ((unsigned char)c, _rl_keymap);
+      if (_rl_baash_menu_active () && _rl_baash_menu_key (c))
+        {
+          rl_last_func = 0;
+          r = 0;
+        }
+      else
+        r = _rl_dispatch ((unsigned char)c, _rl_keymap);
       RL_CHECK_SIGNALS ();
 
       if (_rl_command_to_execute)
@@ -1222,6 +1228,8 @@ rl_initialize (void)
   else
     _rl_reset_locale ();	/* check current locale and set locale variables */
 
+  /* Also discard any menu interrupted by a signal on the previous line. */
+  _rl_baash_menu_clear ();
   /* Initialize the current line information. */
   _rl_init_line_state ();
 

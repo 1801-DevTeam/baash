@@ -2068,7 +2068,9 @@ show_shell_usage (FILE *fp, int extra)
              "  Right or Ctrl-F accepts a history suggestion at the end of the line.\n"
              "  Alt-F accepts the next space-delimited word. Enter runs only typed or accepted text.\n"
              "  Set BAASH_SUGGESTIONS=0 or BAASH_HIGHLIGHT=0 to disable either feature.\n"
-             "  --vanilla disables both and keeps normal Bash startup files.\n\n", fp);
+             "  Tab opens ambiguous completions. Type to filter, Enter to insert, Esc to cancel.\n"
+             "  BAASH_MENU=0 keeps standard Bash completion.\n"
+             "  --vanilla skips BAASH enhancements and keeps normal Bash startup files.\n\n", fp);
     }
   if (extra)
     fprintf (fp, _("GNU bash, version %s-(%s)\n"), shell_version_string (), MACHTYPE);

@@ -378,6 +378,7 @@ lib/readline/parens.c	f
 lib/readline/rltty.c	f
 lib/readline/compat.c	f
 lib/readline/complete.c	f
+lib/readline/baash-menu.h	f
 lib/readline/bind.c	f
 lib/readline/display.c	f
 lib/readline/signals.c	f

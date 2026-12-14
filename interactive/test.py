@@ -200,6 +200,104 @@ class Tests(unittest.TestCase):
             t.send(b'\x06')
             self.assertIn(b'ok echo f\r\n', t.submit(b'echo ok '))
 
+    def test_completion_choices(self):
+        for key, value in [(b'\t', b'beta'), (b'\x1b[B', b'beta'),
+                           (b'\x1b[A', b'charlie'), (b'\x1b[Z', b'charlie'),
+                           (b'\x0e', b'beta'), (b'\x10', b'charlie')]:
+            with self.subTest(key=key), session() as t:
+                t.submit(b"complete -W 'alpha beta charlie' echo")
+                self.assertIn(b'Matches 1/3', t.send(b'echo \t'))
+                t.send(key)
+                self.assertNotIn(PROMPT, t.send(b'\r'))
+                self.assertIn(value + b'\r\n', t.submit())
+
+    def test_fuzzy_filter_and_empty(self):
+        with session() as t:
+            t.submit(b"complete -W 'branch checkout switch status' echo")
+            t.send(b'echo \t')
+            self.assertIn(b'No matches', t.send(b'zz'))
+            self.assertNotIn(PROMPT, t.send(b'\r'))
+            t.send(b'\x7f\x7fCkt')
+            t.send(b'\r')
+            self.assertIn(b'checkout\r\n', t.submit())
+
+    def test_completion_cancel(self):
+        for key in (b'\x07', b'\x1b'):
+            with self.subTest(key=key), session() as t:
+                t.submit(b"complete -W 'one only' echo")
+                t.send(b'echo on\t')
+                t.send(b'ly')
+                t.send(key)
+                time.sleep(0.10)
+                self.assertIn(b'on\r\n', t.submit())
+
+    def test_common_prefix_and_undo(self):
+        with session() as t:
+            t.submit(b"complete -W 'deploy describe' echo")
+            first = t.send(b'echo d\t')
+            self.assertNotIn(b'Matches', first)
+            self.assertIn(b'Matches 1/2', t.send(b'\t'))
+            t.send(b'\r')
+            t.send(b'\x1f')
+            self.assertIn(b'de\r\n', t.submit())
+
+    def test_single_completion(self):
+        with session() as t:
+            t.submit(b"complete -W 'alpha beta' echo")
+            self.assertNotIn(b'Matches', t.send(b'echo al\t'))
+            self.assertIn(b'alpha\r\n', t.submit())
+
+    def test_quote_filename(self):
+        for line in (b'echo sp', b'echo "sp', b"echo 'sp"):
+            with self.subTest(line=line), session() as t:
+                t.submit(b"touch 'space file' 'special' 'spring'")
+                self.assertIn(b'Matches', t.send(line + b'\t'))
+                t.send(b'\r')
+                self.assertIn(b'space file\r\n', t.submit())
+
+    def test_directory_suffix(self):
+        with session() as t:
+            t.submit(b'mkdir docs downloads')
+            t.send(b'echo do\t')
+            t.send(b'\r')
+            self.assertIn(b'docs/file\r\n', t.submit(b'file'))
+
+    def test_programmable_nospace(self):
+        with session() as t:
+            t.submit(b"complete -o nospace -W 'ab ac' echo")
+            t.send(b'echo a\t')
+            t.send(b'\r')
+            self.assertIn(b'abZ\r\n', t.submit(b'Z'))
+
+    def test_menu_interrupt(self):
+        with session() as t:
+            t.submit(b"complete -W 'alpha beta' echo")
+            t.send(b'echo \t')
+            t.send(b'\x03', PROMPT)
+            self.assertIn(b'ok\r\n', t.submit(b'echo ok'))
+
+    def test_completion_paste(self):
+        with session() as t:
+            t.submit(b"complete -W 'ab ac' echo")
+            t.send(b'echo a\t')
+            t.send(b'\x1b[200~PASTE\x1b[201~')
+            self.assertIn(b'aPASTE\r\n', t.submit())
+
+    def test_menu_opt_out(self):
+        for opts, kwargs in [(['--vanilla'], {}), ([], {'BAASH_MENU': '0'}),
+                             ([], {'width': 25}), ([], {'TERM': 'dumb'}),
+                             ([], {'inputrc': b'"\\C-i": beginning-of-line\n'})]:
+            with self.subTest(kwargs=kwargs), session(*opts, **kwargs) as t:
+                t.submit(b"complete -W 'alpha beta' echo")
+                self.assertNotIn(b'Matches', t.send(b'echo \t'))
+
+    def test_unicode_choices(self):
+        with session() as t:
+            t.submit("complete -W 'caffè 猫' echo".encode())
+            self.assertIn('猫'.encode(), t.send(b'echo \t'))
+            t.send(b'\t\r')
+            self.assertIn('猫\r\n'.encode(), t.submit())
+
     def test_utf8_history(self):
         for text, prefix in [('caffè 猫 🚲', 'caffè '), ('cafe\u0301', 'c'),
                              ('日本語', '日'), ('κόσμος', 'κό')]:
