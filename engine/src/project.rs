@@ -2,7 +2,7 @@
 use crate::settings::{read, Item, Settings};
 use std::path::Path;
 pub type Choices = Vec<(String, String)>;
-fn file(root: &Path, name: &str) -> bool {
+pub(super) fn file(root: &Path, name: &str) -> bool {
     name.len() <= 128
         && !name.is_empty()
         && !name.contains('/')
@@ -36,7 +36,7 @@ pub fn branch(cwd: &Path) -> String {
     }
     String::new()
 }
-fn add(out: &mut Choices, command: &str, label: &str) {
+pub(super) fn add(out: &mut Choices, command: &str, label: &str) {
     if out.len() < 512 && !out.iter().any(|(s, _)| s == command) {
         out.push((command.to_owned(), label.to_owned()))
     }
@@ -87,6 +87,26 @@ pub fn commands(cwd: &Path, cfg: &Settings, snippets: bool, events: &[&str]) -> 
         let git = file(root, ".git");
         let mut first = |name| !seen.contains(name) && file(root, name) && seen.insert(name);
         if first("artisan") {
+            crate::context::recent_tests(root, &mut out);
+            if file(root, "vendor")
+                && root
+                    .join("vendor")
+                    .symlink_metadata()
+                    .is_ok_and(|m| m.is_dir())
+                && root
+                    .join("vendor/bin")
+                    .symlink_metadata()
+                    .is_ok_and(|m| m.is_dir())
+            {
+                for (file_name, command, label) in [
+                    ("pint", "./vendor/bin/pint --test", "Laravel Pint"),
+                    ("sail", "./vendor/bin/sail test", "Laravel Sail"),
+                ] {
+                    if file(&root.join("vendor/bin"), file_name) {
+                        add(&mut out, command, label)
+                    }
+                }
+            }
             for c in [
                 "php artisan test",
                 "php artisan route:list",
@@ -106,7 +126,16 @@ pub fn commands(cwd: &Path, cfg: &Settings, snippets: bool, events: &[&str]) -> 
             } else {
                 "npm run"
             };
+            let start = out.len();
             scripts(&mut out, root, "package.json", run);
+            if ["nuxt.config.ts", "nuxt.config.js", "nuxt.config.mjs"]
+                .iter()
+                .any(|p| file(root, p))
+            {
+                for (_, label) in &mut out[start..] {
+                    *label = "Nuxt script".into()
+                }
+            }
         }
         if first("composer.json") {
             scripts(&mut out, root, "composer.json", "composer run-script")
@@ -114,6 +143,13 @@ pub fn commands(cwd: &Path, cfg: &Settings, snippets: bool, events: &[&str]) -> 
         if first("Cargo.toml") {
             for c in ["cargo check", "cargo test", "cargo build", "cargo run"] {
                 add(&mut out, c, "Rust")
+            }
+        }
+        if first("pom.xml") && read(&root.join("pom.xml")).is_ok_and(|s| s.contains("spring-boot"))
+        {
+            let runner = if file(root, "mvnw") { "./mvnw" } else { "mvn" };
+            for task in ["test", "spring-boot:run"] {
+                add(&mut out, &format!("{runner} {task}"), "Spring Boot")
             }
         }
         if first("Makefile") {

@@ -1,0 +1,34 @@
+{
+  "logo": {
+    "type": "data",
+    "source": "        $1.:+ssso+:.                          .:+osss+:.\n     $1./hm$2NMMMMMMMN$1hs:                    :sh$2NMMMMMMMN$1mh\\.\n   $1.+d$2MMMMMMMMMMMM$1MMNh/                \\hNMM$2MMMMMMMMMMMM$1b+.\n  $1:h$2MMMMMMMMMMMM$1MMMMMMMd/            \\bMMMMMMM$2MMMMMMMMMMMM$1h:\n $1/d$2MMMMMMMNNNNM$1NMMMMMMMMMy   $7.--.   $1yMMMMMMMMMN$2MNNNNMMMMMMM$1b\\\n$1:m$2MMMMMNho/::+y$1NMMMMM$4MMMMM+$7:sh$6NN$7hs:$4+MMMMM$1MMMMMN$2y+::\\ohNMMMMM$1m:\n$1+$2MMMMMy:       $1/hmMM$4MMMMh$6:o$5MMMMMMMM$6o:$4hMMMM$1MMmh\\       $2:yMMMMM$1+\n$1N$2MMMMm.          $1:sN$4MMs$7+d$5MMMMMMMMMMMM$7b+$4sMM$1Ns:          $2.mMMMM$1N\n$1M$2MMMMM:    $6.:+oos+/-$7. $6+$5MMMMMMMMMMMMMMMM$6+ $7.$6-\\+soo+:.    $2:MMMMM$1M\n$1M$2MMMMN     $6:yd$5MM$6NNyo$7-.$5MMMMMMNMyyMNMMMMMM$7.-$6oyNN$5MM$6by:     $2NMMMM$1M\n$1N$2MMMMN.     $7-+ym$6NNNh$7+$5/NNNm$7/:-$6+NN+$7-:\\$5mNNN\\$7+$6hNNN$7my+-     $2.NMMMM$1N\n$1+MMMMM+        $7.-/+y$6M$5Mh/- $6:m$5MMMMMM$6m: $5-\\hM$6M$7y+\\-.        $1+MMMMM+\n$1:MMMMMy    .        $7\\ $2-o$7/  $5NMMNNMMN  $7\\$2o- $7/        $1.    yMMMMM:\n $1NMMMMN.    \\:     $7:shhy/ $5/MMMMMMMM\\ $7\\yhhs:     $1:/    .NMMMMN\n $1+MMMMMs     :m     $7:m$6NMM$5MMMMMMMMMMMM$6MMN$7m:     $1m:     sMMMMM+\n  $1NMMMMN:     No      $7:h$6MM$5MMMMNNMMMM$6MM$7h:      $1oN     :NMMMMN\n   $1NMMMMNo   /M+       $7+$6MM$5MMMMNNMMMM$6MM$7+       $1+M\\   oNMMMMN\n    $1omMMMNhsym+         $6\\$5MMMMMNNMMMMM$6/         $1+myshNMMMmo\n      $1:+shhy/           $6\\$5MN$7/:-..-:\\$5NM$6/           $1\\yhhs+:\n                         $6\\$5M$7:      :$5M$6/\n                           $7:$6N$5N/\\N$6N$7:\n                             $7:$6++$7:",
+    "color": {
+      "1": "38;2;255;120;69",
+      "2": "38;2;255;173;97",
+      "3": "38;2;255;218;150",
+      "4": "38;2;216;85;53",
+      "5": "38;2;255;244;219",
+      "6": "38;2;217;198;175",
+      "7": "38;2;168;153;153"
+    },
+    "padding": {
+      "right": 5
+    }
+  },
+  "display": {
+    "color": {
+      "keys": "38;2;255;120;69"
+    }
+  },
+  "modules": [
+    "os",
+    "kernel",
+    "uptime",
+    "shell",
+    "terminal",
+    "cpu",
+    "memory",
+    "break",
+    "colors"
+  ]
+}

@@ -7,6 +7,12 @@ menus = true
 # Case-insensitive substrings omitted from BAASH recall.
 exclude = ["my-private-command"]
 
+[appearance]
+theme = "ember"
+prompt = "auto"
+art = "auto"
+greeting = false
+
 [[snippets]]
 label = "List recently changed files"
 command = "find . -type f -mtime -1 -print"

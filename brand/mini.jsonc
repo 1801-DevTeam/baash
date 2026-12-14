@@ -1,0 +1,34 @@
+{
+  "logo": {
+    "type": "data",
+    "source": "       $1.:+osso+:.                  .:+osso+:.\n    $1:+ym$2NMMMMMM$1Nhs/.            .\\shN$2MMMMMMN$1my+:\n  $1:sm$2MMMMMMMM$1MMMMMNh:          :hNMMMMM$2MMMMMMMM$1ms:\n $1+m$2MMMNmmym$1MMMMMMMMN/   $7.--.   $1\\NMMMMMMMM$2mymmNMMM$1m+\n$1:m$2MMMm+.    $1+sNMM$4MMMNo $7:$6NMMN$7: $4oNMMM$1MMNs+    $2.+mMMM$1m:\n$1+$2MMMN:         $1:h$4MMNN$6/N$5MMMMMM$6N\\$4NNMM$1h:         $2:NMMM$1+\n$1N$2MMMy           $4+hm$6+$5MMMMMMMMMMMM$6+$4mh+           $2yMMM$1N\n$1MMMMs   $7.:+osso:$6. $5NMMNmh$6+$5NN$6+$5hmNMMN $6.$7:osso+:.   $1sMMMM\n$1MMMMs   $7-+y$6NNMNds$5MMNh+ +NMMN+ +hNMM$6sbNMNN$7y+-   $1sMMMM\n$1NMMMh       $7.-/+y$5my/. /MMMMMM\\ .\\ym$7y+\\-.       $1hMMMN\n$1+MMMN      .    $7: $3o$7. $5/MMMNNMMM\\ $7.$3o $7:    $1.      NMMM+\n$1:NMMMo      \\   $7/shhy/ $5MMNNMM $7\\yhhs\\   $1/      oMMMN:\n $1+MMMN:     :s    $6/NM$5MMMMMMMMMM$6MN\\    $1s:     :NMMM+\n  $1+MMMN+    s+     $6:$5MMMMMNNMMMMM$6:     $1+s    +NMMM+\n   $1:mMMNhoos/       $6\\$5MMMMNNMMMM$6/       $1\\soohNMMm:\n     $1.:oso:         $6\\$5M$7:--..--:$5M$6/         $1:oso:.\n                     $6\\$5M$7:    :$5M$6/\n                       $6\\$5N/\\N$6/\n                        $7:++:",
+    "color": {
+      "1": "38;2;255;120;69",
+      "2": "38;2;255;173;97",
+      "3": "38;2;255;218;150",
+      "4": "38;2;216;85;53",
+      "5": "38;2;255;244;219",
+      "6": "38;2;217;198;175",
+      "7": "38;2;168;153;153"
+    },
+    "padding": {
+      "right": 5
+    }
+  },
+  "display": {
+    "color": {
+      "keys": "38;2;255;120;69"
+    }
+  },
+  "modules": [
+    "os",
+    "kernel",
+    "uptime",
+    "shell",
+    "terminal",
+    "cpu",
+    "memory",
+    "break",
+    "colors"
+  ]
+}

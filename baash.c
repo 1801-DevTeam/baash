@@ -11,6 +11,7 @@
 #include "bashansi.h"
 #include "shell.h"
 #include "parser.h"
+#include "execute_cmd.h"
 #include "bashhist.h"
 #include <readline/readline.h>
 #include <readline/history.h>
@@ -38,7 +39,39 @@ is_off (const char *name)
 
 /* Prompt identity prevents decorations from leaking into read -e,
    password prompts, here-documents or continuation lines. */
+/* Accept exact stock Bash and Ubuntu templates only. Never remove a
+   remote or chroot identity in auto mode. Leave PS1 itself untouched. */
+static int
+stock_prompt (void)
+{
+  static const char title[] = "\\[\\e]0;\\u@\\h: \\w\\a\\]";
+  static const char base[] = "${debian_chroot:+($debian_chroot)}";
+  const char *s = ps1_prompt;
+  const char *chroot = get_string_value ("debian_chroot");
+  if (!s || (chroot && *chroot) || get_string_value ("SSH_CONNECTION") ||
+      get_string_value ("SSH_TTY"))
+    return 0;
+  if (strcmp (s, primary_prompt) == 0)
+    return 1;
+  if (strncmp (s, title, sizeof title - 1) == 0)
+    s += sizeof title - 1;
+  if (strncmp (s, base, sizeof base - 1))
+    return 0;
+  s += sizeof base - 1;
+  return strcmp (s, "\\u@\\h:\\w\\$ ") == 0 ||
+    strcmp (s, "\\[\\033[01;32m\\]\\u@\\h\\[\\033[00m\\]:\\[\\033[01;34m\\]\\w\\[\\033[00m\\]\\$ ") == 0;
+}
+
+/* The hook returns a borrowed string. Readline copies it immediately. */
+static char decorated[MAX_LINE+256];
 static void
+copy_prompt (const char *line, const char *unused)
+{
+  if (strlen (line) < sizeof decorated)
+    strcpy (decorated, line);
+}
+
+static const char *
 start_line (const char *prompt)
 {
   const char *term, *plain;
@@ -51,17 +84,21 @@ start_line (const char *prompt)
   if (!interactive || posixly_correct || prompt != current_readline_prompt ||
       current_prompt_string != ps1_prompt || !isatty (fileno (rl_instream)) ||
       !isatty (fileno (rl_outstream)))
-    return;
+    return prompt;
   term = get_string_value ("TERM");
   plain = get_string_value ("NO_COLOR");
   if (!term || !*term || !strcmp (term, "dumb") || (plain && *plain))
-    return;
+    return prompt;
   flags = engine_prompt (get_string_value ("PWD"), baash_private);
   primary = capturing = 1;
   rl_baash_menu_enabled = (flags & 4) && !is_off ("BAASH_MENU");
   highlight = (flags & 1) && !is_off ("BAASH_HIGHLIGHT");
   suggest = !baash_private && (flags & 2) && !is_off ("BAASH_SUGGESTIONS");
   enabled = highlight || suggest;
+  decorated[0] = 0;
+  engine_display (stock_prompt (),
+                  last_command_exit_value, copy_prompt);
+  return decorated[0] ? decorated : prompt;
 }
 
 static int

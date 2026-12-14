@@ -631,7 +631,7 @@ LOADABLES_DIR = ${top_builddir}/examples/loadables
 	@echo "$(Program) last made for a $(Machine) running $(OS)" >.made
 
 ENGINE = rust/release/libbaash_engine.a
-$(ENGINE): $(srcdir)/engine/Cargo.toml $(srcdir)/engine/Cargo.lock $(wildcard $(srcdir)/engine/src/*.rs) $(srcdir)/docs/config.toml
+$(ENGINE): $(srcdir)/engine/Cargo.toml $(srcdir)/engine/Cargo.lock $(wildcard $(srcdir)/engine/src/*.rs) $(srcdir)/docs/config.toml $(wildcard $(srcdir)/brand/*.jsonc)
 	cargo build --locked --release --manifest-path "$(srcdir)/engine/Cargo.toml" --target-dir "$(BUILD_DIR)/rust"
 
 $(Program): $(ENGINE) $(OBJECTS) $(BUILTINS_DEP) $(LIBDEP) .build
@@ -1098,7 +1098,7 @@ hashtest:	hashlib.c
 # to be changed
 array.o: $(srcdir)/config-top.h
 array2.o: $(srcdir)/config-top.h
-baash.o: interactive/session.h baash.c baash.h config.h shell.h parser.h bashhist.h interactive/lexer.h
+baash.o: execute_cmd.h interactive/session.h baash.c baash.h config.h shell.h parser.h bashhist.h interactive/lexer.h
 baash.o: $(RL_LIBSRC)/readline.h $(RL_LIBSRC)/history.h
 shell.o bashline.o version.o buildversion.o eval.o bashhist.o variables.o: baash.h
 baash.o shell.o bashhist.o: interactive/core.h

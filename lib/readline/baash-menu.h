@@ -170,6 +170,19 @@ _rl_baash_menu_row (int index, int rows, int *active)
       else
         snprintf (row, sizeof row, "%s %d/%d%s", label, menu.selected + 1,
                   menu.count, help);
+      /* Long project commands can hide their reason. Give the selected
+         row's label space in the heading without truncating the command. */
+      if (menu.count && !menu.length && menu.title && menu.labels &&
+          strcmp (menu.title, "Project") == 0)
+        {
+          int id = menu.order[menu.selected];
+          const char *detail = menu.labels[id];
+          int cells = rl_baash_width (detail, strlen (detail));
+          if (cells > 0 && cells + 23 < _rl_screenwidth &&
+              cells + 8 + rl_baash_width (menu.matches[id], strlen (menu.matches[id])) > _rl_screenwidth)
+            snprintf (row, sizeof row, "%s %d/%d   %s", label, menu.selected + 1,
+                      menu.count, detail);
+        }
       if ((int)strlen (row) >= _rl_screenwidth)
         snprintf (row, sizeof row, "%s %d/%d", label, menu.selected + 1, menu.count);
       return row;

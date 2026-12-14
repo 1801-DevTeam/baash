@@ -1,0 +1,23 @@
+{
+  "name": "BAASH Cobalt",
+  "background": "#1435BE",
+  "foreground": "#FCFCF7",
+  "cursorColor": "#BAE6FF",
+  "selectionBackground": "#253F9D",
+  "black": "#253F9D",
+  "red": "#FFE9B3",
+  "green": "#EDFD91",
+  "yellow": "#BAE6FF",
+  "blue": "#C6D9FF",
+  "purple": "#E3AEFF",
+  "cyan": "#BAE6FF",
+  "white": "#FCFCF7",
+  "brightBlack": "#C6D9FF",
+  "brightRed": "#FFE9B3",
+  "brightGreen": "#EDFD91",
+  "brightYellow": "#BAE6FF",
+  "brightBlue": "#C6D9FF",
+  "brightPurple": "#E8B5EA",
+  "brightCyan": "#BAE6FF",
+  "brightWhite": "#FCFCF7"
+}

@@ -128,15 +128,29 @@ pub fn store(row: &Entry, limit: usize) -> Result<()> {
     Ok(())
 }
 pub fn query(filter: &str, limit: usize) -> Result<Vec<Entry>> {
+    select(filter, limit, "")
+}
+pub fn project(root: &std::path::Path, limit: usize) -> Result<Vec<Entry>> {
+    let path = root
+        .to_str()
+        .ok_or_else(|| io::Error::other("non-UTF-8 path"))?;
+    if !root.is_absolute() {
+        return Ok(vec![]);
+    }
+    select("", limit, path)
+}
+fn select(filter: &str, limit: usize, root: &str) -> Result<Vec<Entry>> {
     if !data().join("history.sqlite3").try_exists()? {
         return Ok(vec![]);
     }
     let db = open(false)?;
     let mut stmt = db.prepare(
         "SELECT command,cwd,branch,status,elapsed_ms,started,session,pipeline FROM commands
-        WHERE (?1='' OR instr(command,?1)>0) ORDER BY id DESC LIMIT ?2",
+        WHERE (?1='' OR instr(command,?1)>0)
+          AND (?3='' OR cwd=?3 OR instr(cwd, rtrim(?3,'/') || '/')=1)
+        ORDER BY id DESC LIMIT ?2",
     )?;
-    let rows = stmt.query_map(params![filter, limit], |r| {
+    let rows = stmt.query_map(params![filter, limit, root], |r| {
         Ok(Entry {
             command: r.get(0)?,
             cwd: r.get(1)?,

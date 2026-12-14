@@ -1,0 +1,23 @@
+{
+  "name": "BAASH Ember",
+  "background": "#191821",
+  "foreground": "#FFF2D8",
+  "cursorColor": "#FF7549",
+  "selectionBackground": "#393542",
+  "black": "#393542",
+  "red": "#FF8A91",
+  "green": "#89D7B3",
+  "yellow": "#FF7549",
+  "blue": "#B2ACBF",
+  "purple": "#E3AEFF",
+  "cyan": "#FF7549",
+  "white": "#FFF2D8",
+  "brightBlack": "#B2ACBF",
+  "brightRed": "#FF8A91",
+  "brightGreen": "#89D7B3",
+  "brightYellow": "#FF7549",
+  "brightBlue": "#B2ACBF",
+  "brightPurple": "#E8B5EA",
+  "brightCyan": "#FF7549",
+  "brightWhite": "#FFF2D8"
+}

@@ -1,6 +1,6 @@
 # BAASH
 
-**Bourne Again Again SHell** · 1.0.0-rc.1 · GNU Bash 5.3.20
+**Bourne Again Again SHell** · 1.0.0-rc.2 · GNU Bash 5.3.20
 
 BAASH adds project commands, contextual history, snippets and pipeline
 inspection to Bash. It uses Bash's parser, execution engine, startup files
@@ -22,6 +22,98 @@ For a guided demo in an extracted package, run
 `sh interactive/demo.sh ./baash`. From the source checkout, use the
 path to your built binary instead. The demo creates a temporary project,
 home and history, then removes them when you exit. It runs real commands.
+
+## Appearance
+
+Run `baash --fetch` for the local shell summary with the Hook ram.
+`baash --art` prints just the artwork. Try `baash --art mini` or
+`baash --fetch system` for system details with optional Fastfetch.
+The ram is on demand by default. No extra software is needed for the
+built-in artwork. Run `baash --plain` to keep Bash editing and startup files.
+
+![BAASH Hook, the front-facing ram in Ember colors](brand/hook.png)
+
+Ember uses an orange working directory, mint Git branch and a visible exit
+code after failure. The prompt is drawn after Bash expands PS1. Auto mode
+recognizes the stock Bash and Ubuntu templates and leaves custom prompts,
+SSH and chroot sessions alone. Select `classic` to keep PS1 while using
+enhanced editing. No profile, font or terminal colors are installed.
+
+To personalize the shell without enabling saved history, put this section
+in `~/.config/baash/config.toml` or edit the existing section. The config
+directory follows XDG_CONFIG_HOME. Restart BAASH after saving.
+
+```toml
+[appearance]
+theme = "ember"  # ember, fern, cobalt, mallow, plain
+prompt = "auto"  # auto, compact, blocks, classic
+art = "auto"     # auto, hook, mini, custom, off
+greeting = false
+```
+
+Try a single session with `BAASH_THEME=fern BAASH_PROMPT=blocks baash`.
+Other overrides are `BAASH_ART` and `BAASH_GREETING=1`. The latter enables
+the built-in summary once on interactive startup. Private mode skips the
+greeting. The plain theme disables the branded prompt, auto art, editor
+colors, hints and menus. Use `--plain` to skip the integration entirely.
+
+For custom art save printable ASCII in `art.txt` beside the config, up
+to 96 columns by 48 lines. Use spaces for indentation. Try
+`baash --art custom` first. Automatic sizing uses Hook above 62 columns,
+Mini above 52 and text only below that. Redirected output is plain text.
+See [brand](brand/) for standalone Fastfetch presets and optional Windows
+Terminal schemes. Use a dark background with Ember and a light one with Mallow.
+
+## Project workflow
+
+Press Ctrl-X then **p** inside a Laravel project, including a subdirectory.
+The first choices can include up to three recently edited `*Test.php` files
+under `tests/`. Enter inserts an editable command. A second Enter runs it.
+Use Ctrl-X then **h** on a flag like `--filter=Cart` or `git diff --stat`
+for offline help. The reference covers a small set of Git, Laravel, Pint
+and Cargo options. It never runs the selected tool.
+
+Ctrl-X then **j** shows up to 100 recent outcomes in the project. With
+SQLite enabled, reopening this view reads completed commands from other
+sessions. `baash --timeline` prints stored results with Unix timestamps,
+working directory, branch if known, elapsed time and exit status. STALE
+marks missing or renamed paths in simple Artisan test commands. The view
+is read-only. Without persistence the interactive view uses this session.
+
+Discovery reads at most 1,024 entries down to five subdirectory levels in
+`tests/`. It uses modification times within the last day, so a fresh
+checkout can appear recent. It skips symlinked targets and paths outside
+a restricted set of filename characters. Each menu open refreshes discovery.
+Ranking uses up to 2,048 recent project outcomes, grouped by working directory
+and command after unwrapping BAASH's relative directory changes. Git roots
+take priority, with the closest recognized project or current directory
+as fallback. The query matches the directory tree, including nested projects.
+
+Ctrl-X then **i** keeps the actual pipeline codes and duration. Simple
+eligible pipelines also get stage names and hints, for example
+`echo apple | grep pear | cat`. For complex syntax, excluded history or
+private commands the numeric summary remains available. Names reflect the
+typed command words and cannot resolve aliases or functions.
+
+### Other shells
+
+`baash --project-json` exposes API 1 with a root, branch and ordered items
+containing a command and reason. `baash --project0` emits alternating
+NUL-terminated commands and reasons. Both share the native ranking logic.
+Treat results as suggestions. Never automatically execute them.
+
+To try the adapter in a stock Bash 4.4+ session from the extracted directory,
+choose an unused key. This example assigns Ctrl-X then p in this session.
+
+```bash
+export BAASH_BIN="$PWD/baash"
+source interactive/project.bash
+bind -x '"\C-xp":baash_project'
+```
+
+Change into a project and use the binding. Type a number and press Enter
+to insert the command, or press Enter with no number to cancel. Stock Bash
+does not contribute structured history via this adapter.
 
 ## The first five minutes
 
@@ -49,6 +141,8 @@ home and history, then removes them when you exit. It runs real commands.
 | Ctrl-X ? | Browse keys, also available via `baash --keys` |
 | Ctrl-R | Search up to 4,096 recent choices from the engine and Bash |
 | Ctrl-X r | Original Bash reverse search |
+| Ctrl-X j | Project timeline and stale test paths |
+| Ctrl-X h | Explain the flag at the cursor |
 | Ctrl-X d | Recent structured commands in this directory |
 | Ctrl-X a | Commands that previously succeeded after the last command |
 | Ctrl-X p | Project commands |
@@ -77,7 +171,8 @@ Directory, duration, status and command sequence metadata work in memory
 for eligible new commands. SQLite persistence starts **only if you opt in**.
 Run `baash --init` once and open a fresh session to enable it. This creates
 [config.toml](docs/config.toml) without replacing an existing file.
-There is no automatic import of previous Bash history.
+If you already created a config for appearance, set `history = true` at the
+top level before any section header to opt in. There is no automatic import of previous Bash history.
 
 - `baash --private` skips normal startup files, loads no Bash history,
   disables automatic history recording and bypasses SQLite. Programs you

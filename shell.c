@@ -280,6 +280,7 @@ static const struct {
   { "restricted", Int, &restricted, (char **)0x0 },
 #endif
   { "verbose", Int, &verbose_flag, (char **)0x0 },
+  { "plain", Int, &baash_vanilla, (char **)0x0 },
   { "private", Int, &baash_private, (char **)0x0 },
   { "vanilla", Int, &baash_vanilla, (char **)0x0 },
   { "version", Int, &do_version, (char **)0x0 },
@@ -2091,6 +2092,9 @@ show_shell_usage (FILE *fp, int extra)
              "  Ctrl-X ? shows keys. Ctrl-R searches. Ctrl-X p opens project commands.\n"
              "  --keys, --doctor, --plugins and --project print local information.\n"
              "  --init opts in to SQLite history. --search TEXT finds saved commands.\n"
+             "  --fetch prints BAASH info. --fetch system uses optional Fastfetch.\n"
+             "  --art [hook|mini|custom|off] prints art. --plain keeps standard Bash editing.\n"
+             "  --timeline shows saved project outcomes. --project-json exposes adapter API 1.\n"
              "  --private skips startup files and automatic history for this session.\n"
              "  --vanilla skips BAASH enhancements and keeps normal Bash startup files.\n\n", fp);
     }

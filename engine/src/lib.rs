@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+mod appearance;
+mod context;
+mod explain;
 mod history;
 mod project;
 mod settings;
@@ -36,8 +39,10 @@ struct Engine {
     pending: Option<(Instant, Entry)>,
     events: VecDeque<String>,
     pipeline: String,
+    stages: Vec<String>,
     last: String,
     triggers: Vec<&'static str>,
+    greeted: bool,
     warned: bool,
     private: bool,
 }
@@ -66,8 +71,10 @@ impl Engine {
             pending: None,
             events: VecDeque::new(),
             pipeline: String::new(),
+            stages: vec![],
             last: String::new(),
             triggers: vec!["shell.start", "prompt"],
+            greeted: false,
             warned: false,
             private,
         };
@@ -120,6 +127,11 @@ impl Engine {
         r.status = status;
         r.pipeline = pipeline.into();
         self.pipeline = format!("Stages [{}]   exit {}   {}ms", pipeline, status, r.elapsed);
+        self.stages = if record {
+            explain::stages(&r.command, pipeline)
+        } else {
+            vec![]
+        };
         self.triggers.push("command.finish");
         self.triggers.push(if status == 0 {
             "command.success"
@@ -183,7 +195,28 @@ impl Engine {
                     .map(|r| (r.command.clone(), r.label()))
                     .collect()
             }
-            2 | 3 => project::commands(Path::new(&self.cwd), &self.cfg, kind == 3, &self.triggers),
+            2 | 8 | 10 => {
+                let cwd = Path::new(&self.cwd);
+                let root = context::root(cwd);
+                let fresh = if self.cfg.history && kind != 10 {
+                    history::project(root, self.cfg.retention.min(2048)).ok()
+                } else {
+                    None
+                };
+                let records = if kind == 10 {
+                    vec![]
+                } else if let Some(ref rows) = fresh {
+                    context::rows(rows.iter(), root, &self.cfg)
+                } else {
+                    context::rows(self.recent.iter(), root, &self.cfg)
+                };
+                if kind == 8 {
+                    context::timeline(&records)
+                } else {
+                    context::ranked(cwd, &self.cfg, &self.triggers, &records)
+                }
+            }
+            3 => project::commands(Path::new(&self.cwd), &self.cfg, true, &self.triggers),
             4 => vec![(
                 if self.pipeline.is_empty() {
                     "No completed command".into()
@@ -191,7 +224,10 @@ impl Engine {
                     self.pipeline.clone()
                 },
                 String::new(),
-            )],
+            )]
+            .into_iter()
+            .chain(self.stages.iter().map(|s| (s.clone(), String::new())))
+            .collect(),
             5 => self
                 .events
                 .iter()
@@ -230,6 +266,8 @@ impl Engine {
 }
 const KEYS: &str = "Ctrl-R       Search recent history
 Ctrl-X p     Project commands
+Ctrl-X j     Project timeline
+Ctrl-X h     Explain flag at cursor
 Ctrl-X d     History in this directory
 Ctrl-X n     Snippets
 Ctrl-X a     Likely next commands
@@ -268,10 +306,34 @@ pub unsafe extern "C" fn engine_prompt(cwd: *const c_char, private: i32) -> i32 
             let mut borrow = c.borrow_mut();
             let e = borrow.get_or_insert_with(|| Engine::new(private != 0));
             e.prompt(string(cwd));
+            if e.cfg.appearance.theme == "plain" {
+                return 0;
+            }
+            if !e.greeted {
+                e.greeted = true;
+                if e.cfg.appearance.greeting
+                    && !e.private
+                    && std::io::IsTerminal::is_terminal(&std::io::stdout())
+                {
+                    if let Err(msg) = e.cfg.appearance.show("--fetch", None) {
+                        eprintln!("baash: {msg}")
+                    }
+                }
+            }
             e.cfg.highlight as i32 | (e.cfg.suggestions as i32) << 1 | (e.cfg.menus as i32) << 2
         })
     })
     .unwrap_or_default()
+}
+#[no_mangle]
+pub extern "C" fn engine_display(stock: i32, status: i32, cb: Emit) {
+    run(|e| {
+        if let Some(line) = e.cfg.appearance.prompt_line(&e.cwd, stock != 0, status) {
+            if let Ok(result) = CString::new(line) {
+                cb(result.as_ptr(), std::ptr::null())
+            }
+        }
+    })
 }
 #[no_mangle]
 pub unsafe extern "C" fn engine_begin(s: *const c_char, record: i32) {
@@ -300,11 +362,16 @@ pub unsafe extern "C" fn engine_hint(prefix: *const c_char, cb: Emit) {
 pub extern "C" fn engine_forget() {
     run(|e| {
         e.recent.clear();
+        e.stages.clear();
         e.last.clear();
         if let Some((_, r)) = &mut e.pending {
             r.command.clear()
         }
     })
+}
+#[no_mangle]
+pub unsafe extern "C" fn engine_flag(line: *const c_char, point: i32, cb: Emit) {
+    let _ = catch_unwind(|| emit(cb, explain::flag(string(line), point as usize), ""));
 }
 #[no_mangle]
 pub extern "C" fn engine_choices(kind: i32, cb: Emit) {
@@ -321,11 +388,24 @@ pub unsafe extern "C" fn engine_cli(flag: *const c_char, arg: *const c_char) -> 
 fn cli(flag: &str, arg: Option<&str>) -> i32 {
     if !matches!(
         flag,
-        "--keys" | "--doctor" | "--plugins" | "--project" | "--init" | "--search"
+        "--keys"
+            | "--doctor"
+            | "--plugins"
+            | "--project"
+            | "--timeline"
+            | "--project-json"
+            | "--project0"
+            | "--init"
+            | "--search"
+            | "--fetch"
+            | "--art"
     ) {
         return -1;
     }
-    if flag != "--search" && arg.is_some() {
+    if !matches!(flag, "--search" | "--art")
+        && !(flag == "--fetch" && arg == Some("system"))
+        && arg.is_some()
+    {
         eprintln!("baash: unexpected argument");
         return 2;
     }
@@ -347,11 +427,24 @@ fn cli(flag: &str, arg: Option<&str>) -> i32 {
         eprintln!("baash: {w:?}")
     }
     match flag {
+        "--art" | "--fetch" => {
+            if let Err(msg) = cfg.appearance.show(flag, arg) {
+                eprintln!("baash: {msg}");
+                return 1;
+            }
+        }
         "--doctor" | "--plugins" => {
             if flag == "--doctor" {
                 println!("BAASH {}   Linux {}\nConfig  {:?}\nData    {:?}\nSQLite history  {}   retention {}\nHighlight  {}   Suggestions  {}   Menus  {}",
                     env!("CARGO_PKG_VERSION"),std::env::consts::ARCH,settings::directory().join("config.toml"),settings::data(),
                     if cfg.history{"on"}else{"off"},cfg.retention,cfg.highlight,cfg.suggestions,cfg.menus);
+                println!(
+                    "Theme  {}   Prompt  {}   Art  {}   Greeting  {}",
+                    cfg.appearance.theme,
+                    cfg.appearance.prompt,
+                    cfg.appearance.art,
+                    cfg.appearance.greeting
+                );
                 if cfg.history {
                     if let Err(e) = history::query("", 1) {
                         eprintln!("History error: {:?}", e.to_string());
@@ -369,21 +462,78 @@ fn cli(flag: &str, arg: Option<&str>) -> i32 {
                 )
             }
         }
-        "--project" => {
+        "--project" | "--project-json" | "--project0" | "--timeline" => {
             let Ok(cwd) = std::env::current_dir() else {
                 return 1;
             };
+            let root = context::root(&cwd);
+            let records = if cfg.history {
+                match history::project(root, cfg.retention.min(2048)) {
+                    Ok(rows) => rows,
+                    Err(e) => {
+                        eprintln!("baash: project history unavailable: {:?}", e.to_string());
+                        if flag == "--timeline" {
+                            return 1;
+                        }
+                        vec![]
+                    }
+                }
+            } else {
+                vec![]
+            };
+            let rows = context::rows(records.iter(), root, &cfg);
+            if flag == "--timeline" {
+                if !cfg.history {
+                    eprintln!(
+                        "SQLite history is off. Ctrl-X j shows this session. Use --init to opt in."
+                    );
+                    return 1;
+                }
+                if rows.is_empty() {
+                    println!("No project history yet.")
+                }
+                for r in rows.into_iter().take(100) {
+                    let status = if context::stale(r) { "STALE " } else { "" };
+                    println!(
+                        "{status}{}  {}  {}  {}",
+                        r.time,
+                        r.label(),
+                        r.cwd,
+                        r.command
+                    )
+                }
+                return 0;
+            }
+            let mut commands = context::ranked(&cwd, &cfg, &["shell.start", "prompt"], &rows);
+            commands.retain(|(cmd, label)| clean(cmd) && clean(label));
             let branch = project::branch(&cwd);
-            if clean(&branch) {
-                println!("Branch  {branch}")
-            }
-            let commands = project::commands(&cwd, &cfg, false, &["shell.start", "prompt"]);
-            if commands.is_empty() {
-                println!("No project commands found.")
-            }
-            for (s, l) in commands {
-                if clean(&s) && clean(&l) {
-                    println!("{l:16} {s}")
+            match flag {
+                "--project-json" => {
+                    let items=commands.iter().map(|(command,reason)|serde_json::json!({"command":command,"reason":reason})).collect::<Vec<_>>();
+                    println!(
+                        "{}",
+                        serde_json::json!({"api":1,"root":root,"branch":branch,"items":items})
+                    )
+                }
+                "--project0" => {
+                    use std::io::Write;
+                    for (cmd, reason) in commands {
+                        print!("{cmd}\0{reason}\0")
+                    }
+                    if std::io::stdout().flush().is_err() {
+                        return 1;
+                    }
+                }
+                _ => {
+                    if clean(&branch) {
+                        println!("Branch  {branch}")
+                    }
+                    if commands.is_empty() {
+                        println!("No project commands found.")
+                    }
+                    for (cmd, reason) in commands {
+                        println!("{reason:16} {cmd}")
+                    }
                 }
             }
         }

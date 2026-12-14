@@ -1,0 +1,23 @@
+{
+  "name": "BAASH Fern",
+  "background": "#092D27",
+  "foreground": "#EEFADE",
+  "cursorColor": "#BFFA78",
+  "selectionBackground": "#1D463A",
+  "black": "#1D463A",
+  "red": "#FFBBA3",
+  "green": "#72DDC1",
+  "yellow": "#BFFA78",
+  "blue": "#ADCEBC",
+  "purple": "#E3AEFF",
+  "cyan": "#BFFA78",
+  "white": "#EEFADE",
+  "brightBlack": "#ADCEBC",
+  "brightRed": "#FFBBA3",
+  "brightGreen": "#72DDC1",
+  "brightYellow": "#BFFA78",
+  "brightBlue": "#ADCEBC",
+  "brightPurple": "#E8B5EA",
+  "brightCyan": "#BFFA78",
+  "brightWhite": "#EEFADE"
+}

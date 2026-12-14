@@ -1,0 +1,23 @@
+{
+  "name": "BAASH Mallow",
+  "background": "#FFF1E3",
+  "foreground": "#402138",
+  "cursorColor": "#AF2A58",
+  "selectionBackground": "#F8DACE",
+  "black": "#F8DACE",
+  "red": "#A32D14",
+  "green": "#6E408F",
+  "yellow": "#AF2A58",
+  "blue": "#795665",
+  "purple": "#7B3699",
+  "cyan": "#AF2A58",
+  "white": "#402138",
+  "brightBlack": "#795665",
+  "brightRed": "#A32D14",
+  "brightGreen": "#6E408F",
+  "brightYellow": "#AF2A58",
+  "brightBlue": "#795665",
+  "brightPurple": "#854781",
+  "brightCyan": "#AF2A58",
+  "brightWhite": "#402138"
+}

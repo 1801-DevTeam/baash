@@ -3,7 +3,7 @@
 # Run from the repository root with a built binary and an output directory.
 set -eu
 out=$2
-name=baash-1.0.0-rc.1-linux-x86_64
+name=baash-1.0.0-rc.2-linux-x86_64
 mkdir -p "$out"
 stage=$(mktemp -d)
 trap 'rm -rf -- "$stage"' EXIT
@@ -12,8 +12,9 @@ mkdir -p "$dir/docs" "$dir/interactive"
 install -m 755 "$1" "$dir/baash"
 strip --strip-unneeded "$dir/baash"
 cp COPYING README.md engine/Cargo.lock "$dir"
+cp -R brand "$dir/"
 cp docs/*.md docs/*.toml "$dir/docs"
-cp interactive/demo.sh "$dir/interactive"
+cp interactive/project.bash interactive/demo.sh "$dir/interactive"
 python3 - "$dir" <<'PY'
 import os
 from pathlib import Path

@@ -638,7 +638,7 @@ extern rl_voidfunc_t *rl_redisplay_function;
 extern int rl_baash_menu_enabled;
 extern int rl_baash_pick (const char *, char **, char **, int, int);
 extern int rl_baash_width (const char *, int);
-extern void (*rl_baash_start) (const char *);
+extern const char *(*rl_baash_start) (const char *);
 extern const char *(*rl_baash_styles) (void);
 extern const char *(*rl_baash_hint) (int);
 

@@ -117,12 +117,12 @@ append_choice (const char *s, const char *label)
 static int
 picker (int kind, int count, int key)
 {
-  static const char *titles[] = { "Keys", "History", "Project", "Snippets", "Pipeline", "Events", "Next", "Directory" };
+  static const char *titles[] = { "Keys", "History", "Project", "Snippets", "Pipeline", "Events", "Next", "Directory", "Timeline", "Flag" };
   int i, ok;
   if (!rl_baash_menu_enabled || rl_get_keymap () != emacs_standard_keymap ||
       rl_display_prompt != rl_prompt || rl_mark_active_p () || rl_explicit_arg)
     goto fallback;
-  if ((kind == 6 || kind == 7) && !record_allowed ())
+  if ((kind == 6 || kind == 7 || kind == 8) && !record_allowed ())
     return rl_ding ();
   if (kind == 1 && (!remember_on_history || baash_private))
     goto fallback;
@@ -132,8 +132,10 @@ picker (int kind, int count, int key)
   memset (slots, 0, sizeof slots);
   items[0] = savestring ("");
   labels[0] = savestring ("");
-  if (kind != 1 || record_allowed ())
-    engine_choices (kind, append_choice);
+  if (kind == 9)
+    engine_flag (rl_line_buffer, rl_point, append_choice);
+  else if (kind != 1 || record_allowed ())
+    engine_choices (kind == 2 && !record_allowed () ? 10 : kind, append_choice);
 #if defined (HISTORY)
   if (kind == 1)
     {
@@ -144,10 +146,10 @@ picker (int kind, int count, int key)
           append_choice (hist[i]->line, "");
     }
 #endif
-  ok = kind == 0 || kind == 4 || kind == 5;
+  ok = kind == 0 || kind == 4 || kind == 5 || kind == 8 || kind == 9;
   if (!count_items)
     {
-      append_choice ((kind == 1 || kind == 7) ? "No recent history" : kind == 6 ? "No previous sequence" : "No project commands found", "");
+      append_choice ((kind == 1 || kind == 7 || kind == 8) ? "No recent history" : kind == 6 ? "No previous sequence" : "No project commands found", "");
       ok = 1;
     }
   items[count_items+1] = labels[count_items+1] = 0;
@@ -168,6 +170,8 @@ PICK (pipeline, 4)
 PICK (events, 5)
 PICK (predict, 6)
 PICK (local_history, 7)
+PICK (timeline, 8)
+PICK (flag_help, 9)
 
 static void
 bind_tools (Keymap map)
@@ -183,6 +187,8 @@ bind_tools (Keymap map)
   BIND ('v', events);
   BIND ('a', predict);
   BIND ('d', local_history);
+  BIND ('j', timeline);
+  BIND ('h', flag_help);
   BIND ('r', rl_reverse_search_history);
   BIND ('t', rl_named_function ("shell-transpose-words"));
   BIND ('b', rl_named_function ("shell-backward-word"));

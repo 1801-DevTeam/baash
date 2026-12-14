@@ -15,6 +15,7 @@ printf 'harvest:\n\t@echo "Picked 12 apples"\n' > Makefile
 printf '%s\n' 'echo summer peaches' 'echo autumn apples' 'make harvest' > "$home/history"
 printf '%s\n' 'history = true' '[[snippets]]' 'label = "Name a fruit"' \
     'command = "echo Picking {} today"' > "$home/.config/baash/config.toml"
+env -i HOME="$home" TERM="${TERM:-xterm-256color}" "$binary" --art
 cat <<'GUIDE'
 
   BAASH    Practice in a temporary project
@@ -25,11 +26,12 @@ cat <<'GUIDE'
   3   Press Ctrl-X then n. Enter inserts a snippet. Type apples.
   4   Run false | true and press Ctrl-X then i to see both statuses.
   5   Press Ctrl-R to search. Esc closes any menu.
+  6   Try Ctrl-X then j for outcomes, or type git diff --stat and Ctrl-X h.
 
   Type exit to leave. Demo history and files are removed on exit.
   This is a real shell. Commands can still affect files outside the demo.
 
 GUIDE
 env -i HOME="$home" TERM="${TERM:-xterm-256color}" PATH=/usr/bin:/bin LC_ALL=C.UTF-8 \
-    HISTFILE="$home/history" PS1='orchard $ ' INPUTRC=/dev/null \
+    HISTFILE="$home/history" BAASH_PROMPT=compact INPUTRC=/dev/null \
     "$binary" --noprofile --norc -i

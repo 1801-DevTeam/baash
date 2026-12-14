@@ -81,6 +81,7 @@ pub struct Plugin {
 #[derive(Deserialize, Debug)]
 #[serde(deny_unknown_fields, default)]
 pub struct Settings {
+    pub appearance: crate::appearance::Appearance,
     pub history: bool,
     pub retention: usize,
     pub suggestions: bool,
@@ -96,6 +97,7 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Self {
+            appearance: Default::default(),
             history: false,
             retention: 50000,
             suggestions: true,
@@ -127,6 +129,7 @@ impl Settings {
                 ..Self::default()
             },
         };
+        cfg.appearance.resolve(&mut cfg.warnings);
         cfg.retention = cfg.retention.clamp(1, 1000000);
         if env::var("BAASH_HISTORY").as_deref() == Ok("0") {
             cfg.history = false
