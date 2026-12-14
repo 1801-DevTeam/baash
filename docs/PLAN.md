@@ -21,7 +21,7 @@ A checked box describes a capability in the baseline or a verified development b
 
 ## Delivery order
 
-**Current work** · A has bounded lookups and a tested resize fix. Platform and completion checks remain. B has a [working top-level report](RELEASE.md#first-script-report) in the private development build. D can now proceed. Each checkpoint closes on the demonstration below. Later items in the same section can ship separately.
+**Current work** · A has bounded lookups and a tested resize fix. Platform and cold-cache measurements remain. B has a [working top-level report](RELEASE.md#first-script-report) in the private development build. D can now proceed. Each checkpoint closes on the demonstration below. Later items in the same section can ship separately.
 
 | Checkpoint | Prerequisite | Demonstration and minimum scope |
 |---|---|---|
@@ -52,7 +52,7 @@ The following batches give every remaining item a place. A checkpoint above can 
 - [x] **E01** Highlight commands and offer ghost text. Accept a line with Right or Ctrl-F, a word with Alt-F, or ignore it. Keep the actual input separate.
 - [x] **E02** Filter Bash Tab candidates, undo an insertion, navigate or transpose words, preserve Vi bindings and custom shortcuts. Ctrl-X ? lists actions. Ctrl-X h explains a small set of flags offline.
 - [x] **E03** Erase reflowed menu rows on cancellation and resize. [tmux regression](RELEASE.md#prompt-reflow) covers immediate and delayed cancellation, interruption, cursor cells and the next typed key.
-- [ ] **E04** Park a draft, run a separate lookup and restore the draft, cursor and selection. Support a session-local buffer stack and undo. Never persist parked drafts.
+- [x] **E04** Park a draft, run a separate lookup and restore the draft, cursor and selection. Support a session-local buffer stack and undo. Never persist parked drafts.
 - [ ] **E05** Select, move, duplicate or reorder a whole argument, jump across pipeline stages and cycle equivalent quoting. Preserve empty arguments and nested substitutions. Refuse ambiguous rewrites with a reason.
 - [ ] **E06** Expand long commands into a multiline editor. Match brackets, indent, support multiple selections and round-trip an external editor. Preserve heredoc delimiters and literal indentation. Cancel restores the original.
 - [ ] **E07** Group completions by flags, values, paths and subcommands. Rank within a group, show short descriptions, explain key bindings on demand and let each command override defaults. Preserve provider quoting.
@@ -100,7 +100,7 @@ The following batches give every remaining item a place. A checkpoint above can 
 - [x] **C01** Embed Rust through a C interface, cache ordinary suggestions and share ranked project choices through `--project-json`, `--project0` and the insert-only stock Bash picker.
 - [x] **C02** Isolate Git metadata and project reads on Linux x86-64. Each request uses a generation, snapshot and private channel. New input cancels a pending picker before editing or changing directory. [Blocked lookup tests](RELEASE.md#bounded-lookups).
 - [x] **C03a** Bound BAASH history I/O, index scans and picker replies. Test timeouts, worker backpressure and refreshing changed manifests. Flag help uses an in-memory table. Bash providers stay on the shell thread.
-- [ ] **C03b** Bound additional completion work on large sets, including filter latency. Preserve Bash provider behavior. Test interrupted and failed providers.
+- [x] **C03b** Bound additional completion work on large sets, including filter latency. Preserve Bash provider behavior. Test interrupted and failed providers.
 - [ ] **C04** Extract a versioned Rust library with explicit inputs for context, history, completion and ranking. Publish fixture schemas, cancellation rules and a compatibility policy. No caller should need to link Bash.
 - [ ] **C05** Extend stock Bash and add Zsh. Test identical choices, quoting, cancellation, input restoration and explicit capability discovery. Keep a reduced widget mode where native hooks are unavailable.
 - [ ] **C06** Publish a conformance suite for adapters including missing fields, unknown API versions, unusual paths and private mode. Freeze the shared behavior before adding further adapters.
@@ -144,7 +144,8 @@ The following batches give every remaining item a place. A checkpoint above can 
 - [ ] **Q02b** Repeat on native Arch and plain Linux, over SSH and with a slow mounted directory. Record remaining differences.
 - [x] **Q03a** Measure clean and configured launch, key echo, repaint, warm Tab, a 10k-file fixture, 100k saved entries and ten idle sessions against stock. [Results](RELEASE.md#bounded-lookups).
 - [ ] **Q03b** Measure cold filesystem misses and key latency distribution during pending searches. Repeat on the wider platform matrix.
-- [ ] **Q04** Compare every candidate with its matching upstream Bash build. Explain each new failure, preserve job control and signals and repeat compatibility tests with Script enabled in the build. Include real Laravel and JS projects.
+- [x] **Q04a** Compare the initial Script-enabled build with matching upstream Bash, including signals and job control. [86-group comparison](RELEASE.md#compatibility-and-drafts).
+- [ ] **Q04b** Repeat on each candidate. Include real Laravel and JS projects.
 - [ ] **Q05** Test a clean install, upgrade, rollback and uninstall on supported distributions. State architecture and library requirements. Confirm existing profiles, history and system Bash survive. Validate source and binary archives include current documentation and licenses.
 - [ ] **Q06** Give a developer, an operator and a newcomer the jobs at the top without coaching. Record completion, wrong-target attempts, time to recover and unexpected side effects against their existing shell. Revise any flow that makes errors harder to detect.
 - [ ] **Q07** Compare equivalent startup and editing workflows with Bash, Bash plus ble.sh, Zsh, Fish and Nushell. Include configuration, fixtures and raw results. Avoid speed claims across unequal workloads.

@@ -71,7 +71,7 @@ static int
 open_menu (char **matches, int start, int end, int delimiter, char quote)
 {
   int i, width, widest = 0;
-  size_t len;
+  size_t len, remaining = 128 * 1024;
 
   if (!rl_baash_menu_enabled || menu.matches || _rl_keymap != emacs_standard_keymap ||
       _rl_executing_func != rl_complete || rl_executing_key != TAB ||
@@ -87,9 +87,11 @@ open_menu (char **matches, int start, int end, int delimiter, char quote)
     {
       if (i > BAASH_MATCH_LIMIT)
         return 0;
-      len = strlen (matches[i]);
-      if (len > 4096)
+      for (len = 0; len <= 4096 && matches[i][len]; len++)
+        ;
+      if (len > 4096 || len > remaining)
         return 0;
+      remaining -= len;
       width = rl_baash_width (matches[i], len);
       if (width <= 0 || width + 3 >= _rl_screenwidth)
         return 0;

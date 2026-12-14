@@ -184,6 +184,58 @@ PICK (local_history, 7)
 PICK (timeline, 8)
 PICK (flag_help, 9)
 
+/* A draft belongs to this editor session only. In particular it never
+   enters Bash history, the kill ring or the engine when parked. */
+#define DRAFT_LIMIT 16
+static struct {
+  char *line;
+  int point, mark, active;
+} drafts[DRAFT_LIMIT];
+static int draft_count;
+
+static int
+draft (int count, int key)
+{
+  int slot;
+
+  if (!rl_baash_menu_enabled || rl_get_keymap () != emacs_standard_keymap ||
+      rl_display_prompt != rl_prompt || rl_explicit_arg ||
+      RL_ISSTATE (RL_STATE_MACROINPUT | RL_STATE_MACRODEF))
+    return rl_ding ();
+  if (key == '[')
+    {
+      if (!rl_end || rl_end > 65536 || draft_count == DRAFT_LIMIT)
+        return rl_ding ();
+      slot = draft_count++;
+      drafts[slot].line = savestring (rl_line_buffer);
+      drafts[slot].point = rl_point;
+      drafts[slot].mark = rl_mark;
+      drafts[slot].active = rl_mark_active_p ();
+      rl_deactivate_mark ();
+      rl_begin_undo_group ();
+      rl_delete_text (0, rl_end);
+      rl_point = rl_mark = 0;
+      rl_end_undo_group ();
+    }
+  else
+    {
+      /* Refuse to overwrite a second draft. Park that one first. */
+      if (rl_end || !draft_count)
+        return rl_ding ();
+      slot = --draft_count;
+      rl_begin_undo_group ();
+      rl_insert_text (drafts[slot].line);
+      rl_end_undo_group ();
+      rl_point = drafts[slot].point;
+      rl_mark = drafts[slot].mark;
+      if (drafts[slot].active)
+        rl_activate_mark ();
+      free (drafts[slot].line);
+      drafts[slot].line = 0;
+    }
+  return 0;
+}
+
 static void
 bind_tools (Keymap map)
 {
@@ -192,6 +244,8 @@ bind_tools (Keymap map)
     rl_bind_keyseq_in_map ("\022", recall, map);
 #define BIND(key, fn) rl_bind_key_if_unbound_in_map (key, fn, emacs_ctlx_keymap)
   BIND ('?', show_keys);
+  BIND ('[', draft);
+  BIND (']', draft);
   BIND ('p', project);
   BIND ('n', snippet);
   BIND ('i', pipeline);

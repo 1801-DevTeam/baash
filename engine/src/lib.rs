@@ -272,6 +272,8 @@ impl Engine {
     }
 }
 const KEYS: &str = "Ctrl-R       Search recent history
+Ctrl-X [     Park current draft
+Ctrl-X ]     Restore draft on an empty line
 Ctrl-X p     Project commands
 Ctrl-X j     Project timeline
 Ctrl-X h     Explain flag at cursor

@@ -152,3 +152,26 @@ after a print statement prevents the print and exits 2. Module cycles,
 unexported names and top-level actions in imported files fail during
 checking. Bash startup, aliases, let, byte pipes, ordinary .baax files and
 `-c` still use Bash. No Script file is interpreted without explicit opt-in.
+
+## Compatibility and drafts
+
+Ran `sh interactive/compare_bash.sh "$stock_build" "$build" "$new_results"`
+with LOCPATH set to the same local locales on both sides. Use a fresh
+results directory and inspect the diff. The expected differences make
+diff return 1. Both GNU Bash 5.3.20 and the Script-enabled 49bc3558 build
+ran 86 groups. Differences between runs were paths, build number, version
+banner and BAASH usage flags. The six baseline fixture differences described
+under RC2 were shared, including the read timeout cases. The harness
+isolates HOME, TMPDIR and stdin and preserves each build's generated files.
+
+With draft and completion changes on 49bc3558, 80 tests (37 editor, 20
+engine, 9 RC2, 4 worker, 10 Script) and tmux passed with Ubuntu and Arch
+libraries. Use the reproduction commands above. In Emacs mode park
+`echo ac` with the cursor before c, run `pwd`, restore and type b.
+The submitted result is abc. Ctrl-X ] refuses to overwrite a busy line.
+The tests also check mark restoration, nested drafts, undo, absence from
+both histories and a fresh session. The completion fixture forces a
+3,000-item, over-128-KiB list through Bash's normal query prompt, dismisses
+it and checks the next input. Separate providers fail and are interrupted.
+The limit applies to BAASH's extra menu work. A custom Bash function
+itself can still block until interrupted.

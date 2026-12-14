@@ -281,6 +281,28 @@ class Tests(unittest.TestCase):
             t.send(b'\r')
             self.assertIn(b'abZ\r\n', t.submit(b'Z'))
 
+    def test_large_completion_fallback(self):
+        with session(width=100) as t:
+            t.submit(b'''_many() { local i; COMPREPLY=(); for ((i=0;i<3000;i++)); do COMPREPLY+=("$i-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"); done; }; complete -F _many echo''')
+            result = t.send(b"echo \t\t", until=b"3000")
+            self.assertNotIn(b"Matches", result)
+            self.assertIn(b"3000", result)
+            t.send(b"n")
+            self.assertIn(b"kept\r\n", t.submit(b"kept"))
+
+    def test_completion_provider_interrupt(self):
+        with session() as t:
+            t.submit(b"_slow() { sleep 5; COMPREPLY=(stale); }; complete -F _slow echo")
+            t.send(b"echo wait\t")
+            t.send(b"\x03", until=PROMPT)
+            self.assertIn(b"ready\r\n", t.submit(b"echo ready"))
+
+    def test_completion_provider_error(self):
+        with session() as t:
+            t.submit(b"_none() { return 1; }; complete -F _none echo")
+            self.assertNotIn(b"Matches", t.send(b"echo draft\t"))
+            self.assertIn(b"draft\r\n", t.submit())
+
     def test_menu_interrupt(self):
         with session() as t:
             t.submit(b"complete -W 'alpha beta' echo")

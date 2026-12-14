@@ -238,6 +238,34 @@ command = "echo 'hi {}!'"
             self.assertIn(b'Matches', result)
             self.assertNotIn(b'paths+=', result)
 
+    def test_draft_stack(self):
+        self.init()
+        with session(**self.opts) as t:
+            t.send(b"echo ac\x02"+X+b"[")
+            t.send(b"echo two"+X+b"[")
+            self.assertIn(b"lookup\r\n", t.submit(b"echo lookup"))
+            t.send(b"echo busy"+X+b"]")
+            self.assertIn(b"busy\r\n", t.submit())
+            self.assertNotIn(PROMPT, t.send(X+b"]"))
+            self.assertIn(b"two\r\n", t.submit())
+            t.send(X+b"]")
+            self.assertIn(b"abc\r\n", t.submit(b"b"))
+            t.send(b"echo parked"+X+b"[")
+            self.assertNotIn(b"parked", t.submit(b"history"))
+            t.send(X+b"]"+b"\x1f")
+            self.assertIn(b"clean\r\n", t.submit(b"echo clean"))
+        self.assertNotIn("echo parked", [r[0] for r in self.rows()])
+        with session(**self.opts) as t:
+            self.assertNotIn(b"parked", t.send(X+b"]"))
+
+    def test_draft_mark(self):
+        with session() as t:
+            t.send(b"echo ac\x02\x00\x05\x18\x18")
+            t.send(X+b"[")
+            t.submit(b"true")
+            t.send(X+b"]")
+            self.assertIn(b"acZ\r\n", t.submit(b"\x18\x18Z"))
+
     def test_argument_editing(self):
         with session(**self.opts) as t:
             self.assertIn(b'two one\r\n', t.submit(b'echo one two'+X+b't'))

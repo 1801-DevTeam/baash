@@ -142,6 +142,8 @@ does not contribute structured history via this adapter.
 | --- | --- |
 | Ctrl-X ? | Browse keys, also available via `baash --keys` |
 | Ctrl-R | Search up to 4,096 recent choices from the engine and Bash |
+| Ctrl-X [ | Park a draft. Keep up to 16 in this shell |
+| Ctrl-X ] | Restore the newest draft on an empty line |
 | Ctrl-X r | Original Bash reverse search |
 | Ctrl-X j | Project timeline and stale test paths |
 | Ctrl-X h | Explain the flag at the cursor |
@@ -159,11 +161,18 @@ does not contribute structured history via this adapter.
 | Esc or Ctrl-G | Close and preserve the draft |
 | Ctrl-C | Cancel the command |
 
+To pause a command, press Ctrl-X then [. Run a lookup such as `pwd`.
+At the empty prompt press Ctrl-X then ] to restore the command, cursor and
+mark. Ctrl-_ undoes the insertion. Drafts stay in memory until restored
+or the session ends. A full stack, an empty draft or a line over 64 KiB
+leaves the line untouched. Normal history rules apply after submission.
+
 Menus show up to five results. Filter by typing printable ASCII characters
 in order, ignoring ASCII case. A `...` suffix marks a clipped preview.
 History, project and snippet choices replace the whole draft on acceptance.
 Tab uses existing Bash completion providers, preserving quoting and
-provider order. Custom bindings take priority. Vi mode retains its movement
+provider order. Lists over 4,096 entries or 128 KiB use Readline's normal
+display. Custom bindings take priority. Vi mode retains its movement
 and completion keys. Use a terminal at least 32 columns wide and five rows high.
 
 ## History and privacy
