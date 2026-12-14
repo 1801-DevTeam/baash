@@ -98,6 +98,21 @@ impl V {
         }
         Err(invalid(p))
     }
+    fn equal(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::List(a), Self::List(b)) => {
+                a.len() == b.len() && a.iter().zip(b.iter()).all(|(x, y)| x.equal(y))
+            }
+            (Self::Object(a), Self::Object(b)) => {
+                a.len() == b.len()
+                    && a.iter()
+                        .zip(b.iter())
+                        .all(|((x, v), (y, w))| x == y && v.equal(w))
+            }
+            (Self::Bytes(a), Self::Bytes(b)) => a == b,
+            _ => self.compare(other) == Some(Ordering::Equal),
+        }
+    }
     fn compare(&self, other: &Self) -> Option<Ordering> {
         match (self, other) {
             (Self::Null, Self::Null) => Some(Ordering::Equal),
@@ -201,7 +216,12 @@ impl Env {
         for (param, value) in f.params.iter().zip(args) {
             env.vars.insert(param.name.clone(), value);
         }
-        env.block(&f.body)?;
+        env.block(&f.body).map_err(|mut err| {
+            if err.origin.is_none() {
+                err.origin = f.origin.clone()
+            }
+            err
+        })?;
         Ok(env.returned.unwrap_or(V::Unit))
     }
     fn row_key(&mut self, x: &Expr) -> Result<V> {
@@ -231,6 +251,7 @@ impl Env {
                     }
                     Do(e) => value = self.expr(e)?,
                     Defer(e) => deferred.push(e),
+                    Test(..) => (),
                     Main(f) => {
                         let args = self.main_args.take().ok_or_else(|| invalid(f.pos))?;
                         let mut defaults = Env::default();
@@ -387,6 +408,7 @@ impl Env {
                     _ => combine(p, op, a, self.expr(y)?)?,
                 }
             }
+            Module(body, _) => Env::default().block(body)?,
             Lambda(f) => V::Closure(f.clone(), Rc::new(self.vars.clone())),
             Match(subject, arms) => {
                 let v = self.expr(subject)?;
@@ -538,6 +560,37 @@ impl Env {
         let input = self.expr(&a[0])?;
         let arg = || a.get(1).ok_or_else(|| invalid(p));
         Ok(match name {
+            "assert" => {
+                if !matches!(input, V::B(true)) {
+                    return Err(error("B2701", p, "Expected true, found false"));
+                }
+                V::Unit
+            }
+            "assert_eq" => {
+                let expected = self.expr(arg()?)?;
+                if !input.equal(&expected) {
+                    let msg = match (&input, &expected) {
+                        (V::List(a), V::List(b)) => {
+                            let index = a
+                                .iter()
+                                .zip(b.iter())
+                                .position(|(x, y)| !x.equal(y))
+                                .unwrap_or(a.len().min(b.len()));
+                            format!(
+                                "Lists differ at index {index}. Expected {} elements, found {}",
+                                b.len(),
+                                a.len()
+                            )
+                        }
+                        (V::N(a), V::N(b)) | (V::Size(a), V::Size(b)) => {
+                            format!("Expected {b}, found {a}")
+                        }
+                        _ => "Values differ".into(),
+                    };
+                    return Err(error("B2701", p, msg));
+                }
+                V::Unit
+            }
             "write_stdout" => {
                 let V::Bytes(v) = input else {
                     return Err(invalid(p));

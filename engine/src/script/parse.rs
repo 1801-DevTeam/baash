@@ -3,6 +3,7 @@ use super::*;
 
 struct Parser<'s> {
     src: &'s str,
+    origin: Origin,
     tokens: Vec<(usize, &'s str, bool)>,
     i: usize,
     depth: usize,
@@ -50,6 +51,26 @@ fn parse(
             .checked_sub(src.len() + 64)
             .ok_or_else(|| limit(0))?,
     );
+    let tokens = tokenize(src)?;
+    let origin = chain
+        .last()
+        .map(|file| std::rc::Rc::new((file.to_string_lossy().into_owned(), src.to_owned())));
+    let mut parser = Parser {
+        origin,
+        src,
+        tokens,
+        chain,
+        remaining,
+        exports: HashMap::new(),
+        i: 0,
+        depth: 0,
+        types: HashMap::new(),
+    };
+    let block = parser.block(false)?;
+    Ok((block, parser.exports))
+}
+
+pub(super) fn tokenize(src: &str) -> Result<Vec<(usize, &str, bool)>> {
     let mut tokens = vec![];
     let mut nl = true;
     let mut i = 0;
@@ -135,18 +156,7 @@ fn parse(
         nl = false;
     }
     tokens.push((i, "", true));
-    let mut parser = Parser {
-        src,
-        tokens,
-        chain,
-        remaining,
-        exports: HashMap::new(),
-        i: 0,
-        depth: 0,
-        types: HashMap::new(),
-    };
-    let block = parser.block(false)?;
-    Ok((block, parser.exports))
+    Ok(tokens)
 }
 
 impl<'s> Parser<'s> {
@@ -421,6 +431,7 @@ impl<'s> Parser<'s> {
         let result = if self.eat("->") { self.ty()? } else { Unit };
         let body = self.block(true)?;
         Ok(std::rc::Rc::new(Routine {
+            origin: self.origin.clone(),
             pos,
             params,
             result,
@@ -438,10 +449,10 @@ impl<'s> Parser<'s> {
             let p = self.pos();
             let export = !nested && self.eat("export");
             let module = !nested && self.chain.len() > 1;
-            if export && !matches!(self.peek(), "type" | "let") {
-                return Err(wrong(p, "Export a type or immutable literal"));
+            if export && !matches!(self.peek(), "type" | "let" | "fn") {
+                return Err(wrong(p, "Export a type, function or immutable literal"));
             }
-            if module && !matches!(self.peek(), "type" | "let" | "use") {
+            if module && !matches!(self.peek(), "type" | "let" | "use" | "fn" | "test") {
                 return Err(wrong(p, "Imported modules cannot run top-level actions"));
             }
             match self.peek() {
@@ -493,19 +504,59 @@ impl<'s> Parser<'s> {
                     self.need("in")?;
                     out.push(For(p, n, self.expr(0)?, self.block(true)?))
                 }
+                "test"
+                    if !nested
+                        && self
+                            .tokens
+                            .get(self.i + 1)
+                            .is_some_and(|t| t.1.starts_with(['\'', '"'])) =>
+                {
+                    self.pop()?;
+                    let Text(name) = string(p, self.pop()?)? else {
+                        return Err(syntax(p, "Use a literal test name"));
+                    };
+                    if !crate::history::clean(&name) || name.len() > 160 {
+                        return Err(wrong(p, "Use a short printable test name"));
+                    }
+                    out.push(Test(p, name, self.block(true)?))
+                }
                 "fn" => {
                     self.pop()?;
                     if !nested && self.eat("main") {
+                        if export || module {
+                            return Err(wrong(p, "An imported module cannot have a main entry"));
+                        }
                         out.push(Main(self.routine(p, true)?));
                     } else {
                         let name = self.name()?;
-                        out.push(Bind(
-                            p,
-                            name,
-                            false,
-                            None,
-                            Expr(p, Lambda(self.routine(p, false)?)),
-                        ));
+                        let f = self.routine(p, false)?;
+                        let expr = Expr(p, Lambda(f.clone()));
+                        if export {
+                            if self.exports.len() >= 128 {
+                                return Err(limit(p));
+                            }
+                            let mut bindings = tooling::declarations(&out);
+                            bindings.push(Do(expr.clone()));
+                            let ty = Function(
+                                f.params.iter().map(|arg| arg.ty.clone()).collect(),
+                                Box::new(f.result.clone()),
+                            );
+                            let stmt = Bind(
+                                p,
+                                name.clone(),
+                                false,
+                                None,
+                                Expr(p, Module(std::rc::Rc::new(bindings), ty)),
+                            );
+                            if self
+                                .exports
+                                .insert(name.clone(), Export::Constant(stmt))
+                                .is_some()
+                            {
+                                return Err(wrong(p, "Duplicate export"));
+                            }
+                        }
+                        out.push(Bind(p, name, false, None, expr));
                     }
                 }
                 "return" => {
@@ -553,6 +604,7 @@ impl<'s> Parser<'s> {
                     }
                     out.push(Set(p, n, e))
                 }
+                _ if module => return Err(wrong(p, "Expected a module declaration")),
                 _ => out.push(Do(self.expr(0)?)),
             }
             if !self.tokens[self.i].2 && self.peek() != "}" {

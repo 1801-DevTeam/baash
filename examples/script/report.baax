@@ -1,9 +1,20 @@
-type Entry = {name: String, size: Size}
+type Entry = { name: String, size: Size }
 
 fn large(rows: Stream[Entry], min: Size) -> List[Entry] {
     return rows
         | where(.size > min)
         | sort_by(.size)
+}
+
+test "strict threshold and spaces in filenames" {
+    let rows = [
+        { name: "small.log", size: 12B },
+        { name: "exact.tar", size: 100MB },
+        { name: "nightly backup.tar", size: 240MB },
+        { name: "build.zip", size: 120MB }
+    ]
+    let result = large(stream(rows), 100MB)
+    assert_eq(result | map(.name) | collect(), ["build.zip", "nightly backup.tar"])
 }
 
 /// Report large files from a directory or a JSON inventory.

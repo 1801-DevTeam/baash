@@ -13,8 +13,9 @@ pub fn program(block: &Block) -> Result<()> {
         for stmt in block {
             match stmt {
                 Main(f) if std::rc::Rc::ptr_eq(f, main) => (),
+                Test(..) => (),
                 Bind(_, _, false, _, expr)
-                    if matches!(expr.1, Lambda(_)) || parse::literal(expr) =>
+                    if matches!(expr.1, Lambda(_) | Module(..)) || parse::literal(expr) =>
                 {
                     ()
                 }
@@ -28,7 +29,26 @@ pub fn program(block: &Block) -> Result<()> {
         }
         cli::validate(main)?;
     }
-    Env::default().block(block, false).map(|_| ())
+    let mut tests = std::collections::HashSet::new();
+    for s in block {
+        if let Test(pos, name, _) = s {
+            if !tests.insert(name) {
+                return Err(wrong(*pos, "Duplicate test name"));
+            }
+        }
+    }
+    Env::default().block(block, false)?;
+    if !tests.is_empty() {
+        let declarations = tooling::declarations(block);
+        let mut env = Env::default();
+        env.block(&declarations, false)?;
+        for s in block {
+            if let Test(_, _, body) = s {
+                env.clone().block(body, false)?;
+            }
+        }
+    }
+    Ok(())
 }
 fn expect(p: usize, want: &Ty, got: &Ty) -> Result<()> {
     if want == got {
@@ -49,6 +69,13 @@ fn sequence(t: Ty) -> Ty {
 }
 fn scalar(t: &Ty) -> bool {
     matches!(t, Int | Float | Size | Duration | Str | Bool | Path | Null)
+}
+fn comparable(t: &Ty) -> bool {
+    match t {
+        List(t) | Optional(t) => comparable(t),
+        Record(fields) => fields.iter().all(|(_, v)| comparable(v)),
+        _ => scalar(t) || matches!(t, ErrorKind | Bytes),
+    }
 }
 fn decodable(t: &Ty) -> bool {
     match t {
@@ -139,6 +166,7 @@ impl Env {
                     nested.loops += 1;
                     nested.block(b, false)?;
                 }
+                Test(..) => (),
                 Main(f) => {
                     self.routine(f)?;
                 }
@@ -290,6 +318,7 @@ impl Env {
                 *t
             }
             Lambda(f) => self.routine(f)?,
+            Module(_, ty) => ty.clone(),
             Match(subject, arms) => self.match_type(p, subject, arms)?,
             If(c, y, n) => self.condition(c, y, n, true)?,
             Unary(op, x) => {
@@ -539,6 +568,11 @@ impl Env {
         };
         Ok(match (name, &args[1..]) {
             ("print" | "warn", []) if scalar(&t) => Unit,
+            ("assert", []) if t == Bool => Unit,
+            ("assert_eq", [other]) if comparable(&t) => {
+                expect(other.0, &t, &self.expr(other)?)?;
+                Unit
+            }
             ("write_stdout", []) if t == Bytes => Unit,
             ("text.decode", []) if t == Bytes => Str,
             ("fs.plan_mkdir", []) if t == Path => DirectoryPlan,

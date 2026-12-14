@@ -7,6 +7,7 @@ mod json;
 mod parse;
 mod plan;
 mod process;
+mod tooling;
 use serde_json::json;
 use std::{
     collections::HashMap,
@@ -16,6 +17,7 @@ use std::{
 };
 
 const LIMIT: usize = 64 * 1024 * 1024;
+type Origin = Option<std::rc::Rc<(String, String)>>;
 type Result<T> = std::result::Result<T, Error>;
 const ERROR_KINDS: &[&str] = &[
     "NotFound",
@@ -32,6 +34,7 @@ const ERROR_KINDS: &[&str] = &[
 ];
 #[derive(Debug, Clone)]
 struct Error {
+    origin: Origin,
     kind: &'static str,
     cleanup: Vec<(&'static str, usize, Option<i32>)>,
     code: &'static str,
@@ -44,9 +47,10 @@ struct Error {
 }
 fn error(code: &'static str, at: usize, msg: impl Into<String>) -> Error {
     Error {
+        origin: None,
         kind: match code {
             "B2201" => "Io",
-            "B2601" => "Value",
+            "B2601" | "B2701" | "B2702" => "Value",
             "B2301" => "Limit",
             "B2501" => "Exit",
             "B2101" | "B2104" => "Data",
@@ -89,6 +93,8 @@ const GUIDE:&[(&str,&str)]=&[
  ("B2401","Check the divisor, index, range or stream lifetime. Collect a stream to reuse it."),
  ("B2501","Check the failed stage, program, working directory and timeout. Use accept: [0, 1] only for expected statuses."),
  ("B2601","Choose a directory below an existing parent. Resolve conflicts and inspect a fresh plan."),
+ ("B2701","Check the failing assertion and its fixture. Use baash --script test FILE to reproduce."),
+ ("B2702","Review baash --script fmt FILE, then use --write to apply formatting."),
  ("B1201","Use a supported command and check the file and arguments with baash --script --help."),
 ];
 fn fix(code: &str) -> Option<&'static str> {
@@ -207,9 +213,11 @@ enum Kind {
     If(Box<Expr>, Block, Block),
     Match(Box<Expr>, Vec<Arm>),
     Lambda(std::rc::Rc<Routine>),
+    Module(std::rc::Rc<Block>, Ty),
 }
 #[derive(Clone, Debug)]
 struct Routine {
+    origin: Origin,
     pos: usize,
     params: Vec<Param>,
     result: Ty,
@@ -253,6 +261,7 @@ enum Stmt {
     Defer(Expr),
     Return(usize, Option<Expr>),
     Main(std::rc::Rc<Routine>),
+    Test(usize, String, Block),
 }
 use Stmt::*;
 
@@ -270,7 +279,7 @@ fn read(mut r: impl Read, cap: usize, p: usize) -> Result<String> {
 fn run(args: &[&str], src: &mut String) -> Result<i32> {
     match args {
         ["--help"] | ["help"] | [] => {
-            println!("BAASH Script (experimental)\n  baash --script [--json] run FILE [ARGS]\n  baash --script [--json] check FILE\n  baash --script complete FILE\n  baash --script explain CODE\nUse - for source on stdin.");
+            println!("BAASH Script (experimental)\n  baash --script [--json] run FILE [ARGS]\n  baash --script [--json] check FILE\n  baash --script test FILE\n  baash --script fmt FILE [--check | --write]\n  baash --script complete FILE\n  baash --script explain CODE\nUse - for source on stdin.");
             return Ok(0);
         }
         ["explain", code] => {
@@ -282,7 +291,9 @@ fn run(args: &[&str], src: &mut String) -> Result<i32> {
             return Ok(0);
         }
         [mode, file, rest @ ..]
-            if *mode == "run" || (rest.is_empty() && matches!(*mode, "check" | "complete")) =>
+            if *mode == "run"
+                || (rest.is_empty() && matches!(*mode, "check" | "complete" | "test"))
+                || (*mode == "fmt" && matches!(rest, [] | ["--check"] | ["--write"])) =>
         {
             *src = if *file == "-" {
                 read(io::stdin(), 1024 * 1024, 0)?
@@ -294,7 +305,13 @@ fn run(args: &[&str], src: &mut String) -> Result<i32> {
                 )?
             };
             let program = parse::program(src, file)?;
+            if *mode == "fmt" {
+                return tooling::format(src, file, rest);
+            }
             check::program(&program)?;
+            if *mode == "test" {
+                return tooling::tests(&program, *file == "-");
+            }
             if *mode == "check" {
                 return Ok(0);
             }
@@ -318,7 +335,10 @@ fn main(args: &[&str]) -> i32 {
         Ok(status) => return status,
         Err(e) => e,
     };
-    let file = args.get(1).copied().unwrap_or("-");
+    let (file, src) = match &e.origin {
+        Some(origin) => (origin.0.as_str(), origin.1.as_str()),
+        None => (args.get(1).copied().unwrap_or("-"), src.as_str()),
+    };
     let text = src.get(..e.at).unwrap_or("");
     let line = 1 + text.bytes().filter(|&b| b == b'\n').count();
     let col = 1 + text.rsplit('\n').next().unwrap().chars().count();

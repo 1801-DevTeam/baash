@@ -405,3 +405,27 @@ produces usage and exit 2 before a marker can be created. Help, check
 and flag completion also leave it absent. Tests cover returned closures,
 callbacks, a missing return path, mutable capture rejection, cleanup
 during early return and main statuses 9 and 126 (the latter rejected).
+
+### Native tests and formatting
+
+Private build from 924ff1a0 plus L12 and function exports. Twenty
+Script groups passed on Ubuntu WSL and Arch libraries. This completes
+the D report demonstration with the process and preview checks above.
+From examples/script, using an absolute binary path, run
+
+```sh
+set -e
+"$bin" --script check report.baax
+"$bin" --script fmt report.baax --check
+"$bin" --script test report.baax
+"$bin" --script run report.baax --inventory inventory.json --min 100MB --as-json
+```
+
+The test passes and the JSON contains build.zip and nightly backup.tar.
+Change the comparison to >= in a disposable copy. The equality assertion
+identifies the first differing index with B2701 and status 1. Independent
+tests cannot see the previous test's files. Imported functions resolve
+private constants in the module, imported tests stay dormant, and an
+error in an imported function names its defining file and line. A second
+format pass produces the same bytes. Invalid source and symlinks remain
+untouched by write mode. See [limits](SCRIPT.md#modules-tests-and-packages).

@@ -1,9 +1,9 @@
-use "./schema.baax" {minimum}
+use "./schema.baax" { minimum }
 
 let rows = [
-    {name: "nightly backup.tar", size: 240MB},
-    {name: "exact.tar", size: 100MB},
-    {name: "build.zip", size: 120MB}
+    { name: "nightly backup.tar", size: 240MB },
+    { name: "exact.tar", size: 100MB },
+    { name: "build.zip", size: 120MB }
 ]
 
 rows

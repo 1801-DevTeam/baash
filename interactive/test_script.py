@@ -323,6 +323,87 @@ fn main(file: Path, *, size: Size, as_json: Bool=false) -> Int {
         self.script('fn main() {}\nfn main() {}', status=2)
         self.script('fn main(a: String=read_text("f")) {}', status=2)
 
+    def test_runner(self):
+        src = """run("touch", "marker")
+let expected = 42
+test "write fixture" {
+    let a = 1
+    run("touch", "isolated")
+    assert_eq(read_text("isolated"), "")
+}
+test "read clean fixture" {
+    let a = 2
+    assert(run("test", "!", "-e", "isolated").code == 0)
+    assert_eq(a + 40, expected)
+}"""
+        self.assertIn(b"2 passed",self.script(src, mode="test"))
+        self.assertFalse((self.root / "marker").exists())
+        self.assertFalse((self.root / "isolated").exists())
+        self.assertEqual(self.script('test "never" { assert(false) }'), b"")
+        self.script('test "never" { assert(false) }', mode="check")
+        self.script('test "same" {}\ntest "same" {}', mode="test", status=2)
+        self.script('test "bad" { assert(1) }', mode="test", status=2)
+        self.script('print("not a test")', mode="test", status=1)
+        err = json.loads(self.script('test "delta" {\nassert_eq([1, 3], [1, 2])\n}',
+                                   mode="test", machine=True, status=1))
+        self.assertEqual((err["code"], err["span"]["line"]), ("B2701",2))
+        self.assertIn("index 1", err["message"])
+        self.assertIn("delta",err["message"])
+        self.assertIn(b"1 passed", self.invoke("--script", "test", FIXTURES / "report.baax"))
+
+    def test_formatter(self):
+        src = """# leading comment
+fn main(){
+   let a=1+2 # keep  this
+   print("=> # (  inside )  ")
+    print(a)
+}"""
+        expected = b'# leading comment\nfn main() {\n    let a = 1 + 2 # keep  this\n    print("=> # (  inside )  ")\n    print(a)\n}\n'
+        formatted = self.script(src, mode="fmt")
+        self.assertEqual(formatted, expected)
+        self.assertEqual(self.job.read_text(),src)
+        fmt = ("--script","fmt",self.job)
+        self.assertIn(b"B2702", self.invoke(*fmt, "--check",status=1))
+        self.job.chmod(0o750)
+        self.invoke(*fmt,"--write")
+        self.assertEqual(self.job.stat().st_mode & 0o777, 0o750)
+        self.assertEqual(self.job.read_bytes(),formatted)
+        self.invoke(*fmt,"--check")
+        self.assertEqual(self.invoke(*fmt), formatted)
+        self.job.write_text("let x=(")
+        self.invoke(*fmt,"--write",status=2)
+        self.assertEqual(self.job.read_text(),"let x=(")
+        self.job.write_text(src)
+        link = self.root / "link"
+        link.symlink_to(self.job)
+        self.invoke("--script", "fmt",link,"--write",status=1)
+        self.assertEqual(self.job.read_text(),src)
+        for file in FIXTURES.glob("*.baax"):
+            self.invoke("--script", "fmt",file,"--check")
+
+    def test_function_module(self):
+        module = self.root / "labels.baax"
+        module.write_text("""let prefix = "module "
+export fn status_name(ok: Bool) -> String {
+    return prefix + if ok { "ready" } else { "stop" }
+}
+export fn bad() -> Int {
+    return 1 / 0
+}
+test "skip on import" { assert(false) }""")
+        src = """use "./labels.baax" {status_name, bad}
+let prefix = "caller "
+test "labels" { assert_eq(status_name(false), "module stop") }
+fn main() { print(status_name(true)) }"""
+        self.assertIn(b"1 passed", self.script(src, mode="test"))
+        self.assertEqual(self.script(src), b"module ready\n")
+        msg = json.loads(self.script('use "./labels.baax" {bad}\nprint(bad())',
+                                     status=1, machine=True))
+        self.assertEqual((msg["file"], msg["span"]["line"]), (str(module), 6))
+        self.script('use "./labels.baax" {prefix}', status=2)
+        module.write_text('export fn fail() -> Int { return "no" }')
+        self.script('use "./labels.baax" {fail}', mode="check", status=2)
+
     def test_terminal_error(self):
         import pty
         src = 'json.decode(read_stdin(), as: List[{size: Size}]) | json.write()'

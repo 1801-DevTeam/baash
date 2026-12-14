@@ -33,13 +33,16 @@ still selects Bash regardless of the filename.
 This subset includes top-level let and var, if, for, while, break and
 continue, named records, lists, nullable fields, units and interpolation.
 Shadowing is rejected. Local `use "./schema.baax" {Entry, minimum}` can
-import `export type` and literal `export let` declarations. Imported files
+import `export type`, `export fn` and literal `export let` declarations. Imported files
 are checked in full. Relative imports require a source file. File data
 paths use the invocation directory. The development build now runs the
 [report with flags](../examples/script/report.baax). From examples/script
 try these commands.
 
 ```sh
+"$bin" --script check report.baax
+"$bin" --script fmt report.baax --check
+"$bin" --script test report.baax
 "$bin" --script run report.baax --help
 "$bin" --script complete report.baax
 "$bin" --script run report.baax --inventory inventory.json --min 100MB --as-json
@@ -50,7 +53,7 @@ A closure such as `fn(y: Int) -> Int { return x + y }` can capture an
 earlier immutable x. Use this explicit form in place of arrow lambdas
 in the design below. Function values can be returned, bound and passed
 to row operators. Calls are limited to 48 nested invocations. Recursive
-definitions, function imports and general named arguments for user
+definitions and general named arguments for user
 functions are outside this subset. A file with main allows declarations
 and literal constants at top level. Only main takes CLI defaults and
 flags. Its preceding /// comment supplies help. Completion prints flag
@@ -495,6 +498,24 @@ fn main(url: String) {
 This example makes an explicit network request. The API requires a timeout and response limit. Non-success HTTP responses raise an error with the status. The helper does not follow redirects or retry by default. A nullable email can stay null. Missing `active` is a data error. A local fixture can exercise the same decoder offline.
 
 ## Modules, tests and packages
+
+The current runner checks all tests, runs those in the requested file in
+source order and stops at the first failure. Each runs in a fresh temporary
+directory with a new set of declarations. Actions outside tests and main
+are skipped. A test can refer to literal constants, imported names and
+functions. A test cannot depend on an effectful top-level initializer.
+No tests is a failure. Assertions give the location, test name and a
+bounded comparison, such as a differing list index. Treat test files as
+trusted executable code.
+
+The first formatter normalizes indentation, token spacing, blank lines
+and final newlines. It preserves comments, literal contents and existing
+line breaks inside expressions. It checks token equivalence and formats
+twice before returning output. `--check` reports B2702 and exits 1 on
+drift. `--write` replaces a changed regular file via a sibling temporary
+file. It rejects symlinks, multiple hard links and files owned by other
+users. It preserves ordinary mode bits. Extended attributes and ACLs are
+outside this first implementation.
 
 A single script needs no setup. Split shared code only when a second caller benefits. The module below could live at `lib/labels.baax`.
 
