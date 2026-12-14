@@ -21,7 +21,7 @@ A checked box describes a capability in the baseline or a verified development b
 
 ## Delivery order
 
-**Current work** · A has bounded lookups and a tested resize fix. Platform and cold-cache measurements remain. B has a [working top-level report](RELEASE.md#first-script-report) in the private development build. D can now proceed. Each checkpoint closes on the demonstration below. Later items in the same section can ship separately.
+**Current work** · A has bounded lookups and a tested resize fix. Platform and cold-cache measurements remain. B has a [working top-level report](RELEASE.md#first-script-report) in the private development build. C has worktree selection, scoped recall and parsed stage labels. D has direct program execution and bounded capture. Each checkpoint closes on the demonstration below. Later items in the same section can ship separately.
 
 | Checkpoint | Prerequisite | Demonstration and minimum scope |
 |---|---|---|
@@ -126,7 +126,7 @@ The following batches give every remaining item a place. A checkpoint above can 
 - [x] **L04** Stream records through filtering, projection and bounded consumption. Sort stably with explicit memory limits. Match output for in-memory rows, JSON and a filesystem fixture with spaces and Unicode.
 - [x] **L05** Deliver source diagnostics with codes, spans, expected and actual types, one useful repair and offline explanations. Verify terminal, plain text and machine-readable output against fixtures.
 - [x] **L06** Ship the minimal file, path, input and rendering functions for the first report. Test empty input, an inaccessible path, a malformed row and large data. Keep diagnostics off stdout.
-- [ ] **L07** Pass argument vectors to external tools, stream bytes and capture bounded output. Preserve empty arguments, newlines and tool exit codes. Test a failed middle stage, stderr pressure, timeout and Ctrl-C.
+- [x] **L07** Pass argument vectors to external tools, stream bytes and capture bounded output. Preserve empty arguments, newlines and tool exit codes. Test a failed middle stage, stderr pressure, timeout and Ctrl-C.
 - [ ] **L08** Implement native error propagation, typed recovery, explicit accepted statuses and scoped cleanup. Handle a missing program, no match and a real I/O error differently.
 - [ ] **L09** Implement first-class functions and closures, explicit parameters, return types and documentation. Generate CLI flags, usage and completion from a single entry signature with no code execution for help.
 - [ ] **L10** Add exhaustive pattern matching with record destructuring and guards. Diagnose uncovered cases and support a fallback for open-ended external values.

@@ -6,6 +6,8 @@ type Rows = Box<dyn Iterator<Item = Result<V>>>;
 #[derive(Clone)]
 pub(super) enum V {
     Unit,
+    Bytes(Rc<Vec<u8>>),
+    Process(Rc<Vec<process::Stage>>),
     Null,
     B(bool),
     N(i64),
@@ -37,6 +39,7 @@ impl V {
     }
     fn bytes(&self) -> usize {
         64 + match self {
+            Self::Bytes(b) => b.len(),
             Self::S(s) | Self::Raw(s) => s.len(),
             Self::P(path) => path.as_os_str().len(),
             Self::Object(fields) => fields.iter().map(|(k, v)| k.len() + v.bytes()).sum(),
@@ -201,6 +204,7 @@ impl Env {
     fn expr(&mut self, e: &Expr) -> Result<V> {
         let p = e.0;
         Ok(match &e.1 {
+            Named(..) | Spread(_) => return Err(invalid(p)),
             Nil => V::Null,
             BoolLit(b) => V::B(*b),
             Real(n) => V::F(*n),
@@ -271,7 +275,80 @@ impl Env {
             Call(name, a, ty) => self.call(p, name, a, ty.as_ref())?,
         })
     }
+    fn process(&mut self, p: usize, name: &str, args: &[Expr]) -> Result<V> {
+        let mut specs = vec![];
+        let mut stage = process::Stage {
+            accept: vec![0],
+            ..Default::default()
+        };
+        let mut bytes = 0;
+        let mut push = |v: V| -> Result<()> {
+            let arg = v.path(p)?.into_os_string();
+            bytes += arg.len() + 1;
+            if bytes > LIMIT {
+                return Err(limit(p));
+            }
+            if arg.as_bytes().contains(&0) {
+                return Err(error("B2401", p, "An argument contains NUL"));
+            }
+            stage.args.push(arg);
+            Ok(())
+        };
+        for arg in args {
+            match &arg.1 {
+                Named(key, x) => match (key.as_str(), self.expr(x)?) {
+                    ("cwd", V::P(path)) => stage.cwd = Some(path),
+                    ("timeout", V::N(n)) if n > 0 => {
+                        stage.timeout = Some(std::time::Duration::from_nanos(n as u64))
+                    }
+                    ("env", V::Object(fields)) => {
+                        for (k, v) in fields.iter() {
+                            stage.env.push((k.clone(), v.text(p)?))
+                        }
+                    }
+                    ("accept", V::List(values)) if !values.is_empty() => {
+                        stage.accept = values
+                            .iter()
+                            .map(|v| match v {
+                                V::N(n) if (0..=255).contains(n) => Ok(*n as i32),
+                                _ => Err(invalid(arg.0)),
+                            })
+                            .collect::<Result<_>>()?
+                    }
+                    _ => return Err(invalid(arg.0)),
+                },
+                Spread(x) => {
+                    for v in self.expr(x)?.rows(p)? {
+                        push(v?)?
+                    }
+                }
+                _ => match self.expr(arg)? {
+                    V::Process(v) => specs = v.as_ref().clone(),
+                    arg => push(arg)?,
+                },
+            }
+        }
+        if !stage.args.is_empty() {
+            if stage.args[0].is_empty() {
+                return Err(invalid(p));
+            }
+            specs.push(stage)
+        } else if let Some(timeout) = stage.timeout {
+            let last = specs.last_mut().ok_or_else(|| invalid(p))?;
+            last.timeout = Some(last.timeout.map_or(timeout, |old| old.min(timeout)))
+        }
+        if specs.len() > 64 {
+            return Err(limit(p));
+        }
+        if name == "cmd" {
+            return Ok(V::Process(specs.into()));
+        }
+        process::execute(&specs, name == "capture", p)
+    }
     fn call(&mut self, p: usize, name: &str, a: &[Expr], ty: Option<&Ty>) -> Result<V> {
+        if matches!(name, "run" | "cmd" | "capture") {
+            return self.process(p, name, a);
+        }
         if name == "read_stdin" {
             if self.source_stdin {
                 return Err(error(
@@ -285,6 +362,23 @@ impl Env {
         let input = self.expr(&a[0])?;
         let arg = || a.get(1).ok_or_else(|| invalid(p));
         Ok(match name {
+            "write_stdout" => {
+                let V::Bytes(v) = input else {
+                    return Err(invalid(p));
+                };
+                io::stdout().write_all(&v).map_err(|e| ioerr(p, e))?;
+                V::Unit
+            }
+            "text.decode" => {
+                let V::Bytes(v) = input else {
+                    return Err(invalid(p));
+                };
+                V::S(
+                    std::str::from_utf8(&v)
+                        .map_err(|_| error("B2201", p, "Expected UTF-8 bytes"))?
+                        .to_owned(),
+                )
+            }
             "path" => V::P(input.path(p)?),
             "join" => V::P(input.path(p)?.join(self.expr(arg()?)?.path(p)?)),
             "env.get" => std::env::var(input.text(p)?)

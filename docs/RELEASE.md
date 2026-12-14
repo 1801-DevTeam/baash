@@ -225,3 +225,16 @@ command substitution no longer changes the outer stage count. A function
 returning 7 and an alias expanding to false are labelled. Interrupting
 `sleep 15 | cat` shows 130. A command list without a reliable outer mapping
 reports unknown. No stages are rerun.
+
+### Script process pipelines
+
+Private x86-64 build from a75daf52 plus L07, same Ubuntu WSL build
+and Arch library harness. Run `python3 -B interactive/test_process.py
+/path/to/baash`. Six groups pass. In a .baax file run
+`let p = cmd("printf", "data") | cmd("grep", "absent") | cmd("cat")`
+then `capture(p)`. With `--script --json run` expect B2501 at stage 2,
+statuses [0,1,0] and exit 1. Put `accept: [0, 1]` on grep to proceed.
+Tests cover exact argv including empty strings and embedded newlines,
+binary data, invalid UTF-8, concurrent stdout and stderr, 8 MiB overflow,
+a missing stage, exit 17, timeout and SIGINT with direct child reaping.
+Check mode never starts the programs. See the [limits](SCRIPT.md#running-programs).

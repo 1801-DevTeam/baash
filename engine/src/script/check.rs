@@ -100,8 +100,11 @@ impl Env {
                         }
                     }
                     last = self.expr(e)?;
-                    if !value && matches!(last, Stream(_)) {
-                        return Err(wrong(e.0, "Unconsumed stream. Add a sink such as table()"));
+                    if !value && matches!(last, Stream(_) | Process) {
+                        return Err(wrong(
+                            e.0,
+                            "Unused stream or command. Choose an explicit sink",
+                        ));
                     }
                 }
             }
@@ -135,6 +138,7 @@ impl Env {
     fn expr(&self, e: &Expr) -> Result<Ty> {
         let p = e.0;
         Ok(match &e.1 {
+            Named(..) | Spread(_) => return Err(wrong(p, "Unexpected named or spread argument")),
             Nil => Null,
             BoolLit(_) => Bool,
             Number(_, t) => t.clone(),
@@ -241,9 +245,89 @@ impl Env {
             Call(name, args, ty) => self.call(p, name, args, ty)?,
         })
     }
+    fn process(&self, p: usize, name: &str, args: &[Expr]) -> Result<Ty> {
+        let mut positional = 0;
+        let mut pipeline = false;
+        let mut options = std::collections::HashSet::new();
+        for arg in args {
+            match &arg.1 {
+                Named(key, x) => {
+                    if !options.insert(key) {
+                        return Err(wrong(arg.0, "Duplicate process option"));
+                    }
+                    let t = self.expr(x)?;
+                    let ok = match key.as_str() {
+                        "cwd" => t == Path,
+                        "timeout" => t == Duration,
+                        "accept" => t == List(Box::new(Int)),
+                        "env" => {
+                            matches!(t,Record(ref fields) if fields.iter().all(|(_,v)|v==&Str))
+                        }
+                        _ => false,
+                    };
+                    if !ok {
+                        return Err(wrong(
+                            arg.0,
+                            format!("Invalid process option {key} with type {}", t.name()),
+                        ));
+                    }
+                }
+                Spread(x) => {
+                    if !options.is_empty()
+                        || positional == 0
+                        || pipeline && positional == 1
+                        || !matches!(self.expr(x)?,List(t) if matches!(*t,Path|Str))
+                    {
+                        return Err(wrong(
+                            arg.0,
+                            "Spread a List[String] or List[Path] after the program",
+                        ));
+                    }
+                    positional += 1;
+                }
+                _ => {
+                    if !options.is_empty() {
+                        return Err(wrong(arg.0, "Put arguments before named options"));
+                    }
+                    let t = self.expr(arg)?;
+                    if positional == 0 && t == Process {
+                        pipeline = true
+                    } else if !matches!(t, Str | Path) {
+                        return Err(wrong(
+                            arg.0,
+                            format!("Expected String or Path, found {}", t.name()),
+                        ));
+                    }
+                    positional += 1;
+                }
+            }
+        }
+        if positional == 0
+            || pipeline && (name == "cmd" && positional == 1 || name != "cmd" && positional != 1)
+        {
+            return Err(wrong(
+                p,
+                "Expected a program with arguments or a process description",
+            ));
+        }
+        if pipeline && name != "cmd" && options.iter().any(|k| k.as_str() != "timeout") {
+            return Err(wrong(
+                p,
+                "Set stage options on cmd, or a pipeline timeout on capture or run",
+            ));
+        }
+        Ok(if name == "cmd" {
+            Process
+        } else {
+            process::output_type(name == "capture")
+        })
+    }
     fn call(&self, p: usize, name: &str, args: &[Expr], ty: &Option<Ty>) -> Result<Ty> {
         if ty.is_some() && name != "json.decode" {
             return Err(wrong(p, "Only json.decode accepts as"));
+        }
+        if matches!(name, "run" | "cmd" | "capture") {
+            return self.process(p, name, args);
         }
         if name == "read_stdin" && args.is_empty() {
             return Ok(Str);
@@ -264,6 +348,8 @@ impl Env {
         };
         Ok(match (name, &args[1..]) {
             ("print" | "warn", []) if scalar(&t) => Unit,
+            ("write_stdout", []) if t == Bytes => Unit,
+            ("text.decode", []) if t == Bytes => Str,
             ("path", []) if t == Str => Path,
             ("join", [x]) if t == Path => {
                 expect(x.0, &Str, &self.expr(x)?)?;
@@ -287,7 +373,7 @@ impl Env {
                 }
                 t
             }
-            ("json.write", []) if !matches!(t, Stream(_) | Unit) => Unit,
+            ("json.write", []) if !matches!(t, Stream(_) | Unit | Bytes | Process) => Unit,
             ("table" | "json.lines.write", []) => {
                 t.element(p)?;
                 Unit

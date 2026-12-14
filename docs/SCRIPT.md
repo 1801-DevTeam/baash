@@ -248,6 +248,22 @@ for n in doubled {
 
 ## Running programs
 
+The development build supports direct argv, byte pipelines and the options
+below. Capture closes stdin and returns final stdout, final stderr and
+`errors`, a list of stderr buffers in stage order. There is no input option
+yet. A pipeline has at most 64 stages. The shortest timeout applies to
+the entire pipeline. Use a positive duration. This is a cooperative
+deadline between system calls. A blocked spawn or filesystem call can
+delay it. Captured and non-terminal commands use isolated process groups.
+With terminal stdin, `run` preserves foreground access and can stop only
+its direct children on timeout. Detached grandchildren can outlive a run.
+
+The rightmost unexpected status becomes the Script exit code. An unexpected
+zero still fails the script with 1. Launch errors use 126 or 127, timeout
+uses 124 and interruption uses 130. Machine diagnostics include the failing
+stage and completed pipeline statuses when available. They omit raw stderr
+and arguments.
+
 A command is a program plus arguments. Pass each argument once, even if it contains spaces, quotes, a newline or a wildcard. Script never reparses these values as shell source. Use `--` where the called program accepts it to distinguish options from filenames.
 
 ```text
@@ -296,7 +312,7 @@ The operator between two process descriptions builds a byte pipeline. `run` or `
 
 In Script, check every stage against its own accepted codes. A `[0, 2, 0]` pipeline fails at the second stage. If several fail, report the rightmost unexpected failure and retain every status and signal. Keep per-stage stderr separate in capture mode. The final stdout is the captured value. Earlier stdout flows directly to the next program. A broken pipe is reported unless the caller explicitly chose an early-ending consumer policy. Ordinary Bash continues to use its own pipeline rules.
 
-**Proposed initial limits.** Cap each captured stream at 8 MiB and materialized collections at 64 MiB per operation. Exceeding a capture limit stops and reaps children before returning a diagnostic. These figures are design assumptions for measurement. A per-operation limit cannot bound a whole process. Prefer streaming large data.
+**Development limits.** Cap each captured stream at 8 MiB and materialized collections at 64 MiB per operation. Exceeding a capture limit stops and reaps children before returning a diagnostic. These figures are design assumptions for measurement. A per-operation limit cannot bound a whole process. Prefer streaming large data.
 
 ## Errors and cleanup
 

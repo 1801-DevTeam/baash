@@ -4,6 +4,7 @@ mod check;
 mod eval;
 mod json;
 mod parse;
+mod process;
 use serde_json::json;
 use std::{
     collections::HashMap,
@@ -20,6 +21,9 @@ struct Error {
     at: usize,
     message: String,
     field: Option<String>,
+    status: Option<i32>,
+    stage: Option<usize>,
+    stages: Vec<i32>,
 }
 fn error(code: &'static str, at: usize, msg: impl Into<String>) -> Error {
     Error {
@@ -27,6 +31,9 @@ fn error(code: &'static str, at: usize, msg: impl Into<String>) -> Error {
         at,
         message: msg.into(),
         field: None,
+        status: None,
+        stage: None,
+        stages: vec![],
     }
 }
 fn syntax(at: usize, msg: impl Into<String>) -> Error {
@@ -49,6 +56,7 @@ const GUIDE:&[(&str,&str)]=&[
  ("B2201","Check the input path, permissions and encoding, then retry."),
  ("B2301","Reduce the input or use take before collecting. The materialization budget is 64 MiB."),
  ("B2401","Check the divisor, index, range or stream lifetime. Collect a stream to reuse it."),
+ ("B2501","Check the failed stage, program, working directory and timeout. Use accept: [0, 1] only for expected statuses."),
  ("B1201","Use a supported command and check the file and arguments with baash --script --help."),
 ];
 fn fix(code: &str) -> Option<&'static str> {
@@ -65,6 +73,8 @@ enum Ty {
     Duration,
     Str,
     Path,
+    Bytes,
+    Process,
     Json,
     Null,
     List(Box<Ty>),
@@ -131,6 +141,8 @@ enum Kind {
     Nil,
     Var(String),
     Row,
+    Named(String, Box<Expr>),
+    Spread(Box<Expr>),
     Show(Box<Expr>),
     Bin(String, Box<Expr>, Box<Expr>),
     Unary(String, Box<Expr>),
@@ -226,11 +238,14 @@ fn main(args: &[&str]) -> i32 {
         "B1101" if e.message.contains("import")||e.message.contains("export")=>"Check the path relative to the importing file and the explicitly exported names.",
         _=>fix(e.code).unwrap_or_default()
     };
-    let status = if e.code.starts_with("B1") { 2 } else { 1 };
+    let status = e
+        .status
+        .filter(|n| *n != 0)
+        .unwrap_or(if e.code.starts_with("B1") { 2 } else { 1 });
     if machine {
         eprintln!(
             "{}",
-            json!({"code":e.code,"file":file,"span":{"line":line,"column":col,"length":len},"field":e.field,"message":e.message,"fix":hint,"status":status})
+            json!({"code":e.code,"file":file,"span":{"line":line,"column":col,"length":len},"field":e.field,"message":e.message,"fix":hint,"status":status,"stage":e.stage,"stages":e.stages})
         );
     } else {
         eprintln!(

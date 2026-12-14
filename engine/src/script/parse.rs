@@ -222,6 +222,7 @@ impl<'s> Parser<'s> {
             "String" => Str,
             "Json" => Json,
             "Path" => Path,
+            "Bytes" => Bytes,
             "List" => {
                 self.need("[")?;
                 let t = self.ty()?;
@@ -489,7 +490,7 @@ impl<'s> Parser<'s> {
                 s if s.as_bytes()[0].is_ascii_digit() => number(p, s)?,
                 s if ident(s) => {
                     let mut name = s.to_string();
-                    if matches!(s, "json" | "env") {
+                    if matches!(s, "json" | "env" | "text") {
                         while self.eat(".") {
                             name.push('.');
                             name += &self.name()?
@@ -572,7 +573,19 @@ impl<'s> Parser<'s> {
                     self.need(")")?;
                     break;
                 }
-                args.push(self.expr(0)?);
+                let p = self.pos();
+                if self.peek() == "." && self.tokens.get(self.i + 1).is_some_and(|x| x.1 == ".") {
+                    self.need(".")?;
+                    self.need(".")?;
+                    self.need(".")?;
+                    args.push(Expr(p, Spread(Box::new(self.expr(0)?))));
+                } else if ident(self.peek()) && self.tokens[self.i + 1].1 == ":" {
+                    let key = self.name()?;
+                    self.need(":")?;
+                    args.push(Expr(p, Named(key, Box::new(self.expr(0)?))));
+                } else {
+                    args.push(self.expr(0)?);
+                }
                 if self.end(")")? {
                     break;
                 }
