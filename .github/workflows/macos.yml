@@ -1,0 +1,28 @@
+name: Private Darwin verification
+on:
+  push:
+    branches: ['macos/verify-arm']
+permissions:
+  contents: read
+jobs:
+  native:
+    if: github.repository == 'Fibonoir/baash' && github.event.repository.private
+    runs-on: macos-15
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - run: |
+          uname -a
+          sw_vers
+          rustc --version
+          test "$(uname -m)" = arm64
+          sh macos/build.sh "$RUNNER_TEMP/build"
+      - run: |
+          bin="$RUNNER_TEMP/build/baash"
+          status=0
+          for suite in test_script test_process test_engine test test_projects; do
+            python3 -B "interactive/$suite.py" "$bin" || status=1
+          done
+          exit "$status"
