@@ -17,7 +17,8 @@ def digest(path):
 def verify(source, binary):
     subprocess.run(["sha256sum", "--quiet", "-c", "SHA256SUMS"], cwd=binary, check=True)
     for name in ["COPYING", "README.md", "CONTRIBUTING.md", "REVISION",
-                 "interactive/project.bash", "interactive/project.zsh", "interactive/demo.sh"]:
+                 "interactive/project.bash", "interactive/project.zsh", "interactive/project.fish",
+                 "interactive/project.ps1", "interactive/trial.py", "interactive/demo.sh"]:
         assert digest(source / name) == digest(binary / name), name
     for folder in ("docs", "examples/script", "brand", "editors"):
         for path in (source / folder).rglob("*"):

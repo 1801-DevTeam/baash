@@ -256,7 +256,7 @@ fn load_plugins(dir: &Path) -> (Vec<(String, Plugin)>, Vec<String>) {
                 .unwrap_or_default()
                 .to_string_lossy()
                 .to_string();
-            match parse::<Plugin>(&p) {
+            match crate::extensions::load(&p) {
                 Ok(v) if v.api != 1 => warnings.push(format!("{name}: expected api = 1")),
                 Ok(v) if crate::widgets::validate(&v) => loaded.push((name, v)),
                 Ok(_) => warnings.push(format!("{name}: invalid widget. Plugin disabled")),

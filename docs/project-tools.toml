@@ -1,0 +1,26 @@
+api = 1
+
+[[commands]]
+marker = ".git"
+label = "Git working tree"
+command = "git status --short --branch"
+
+[[commands]]
+marker = "artisan"
+label = "Laravel routes"
+command = "php artisan route:list --except-vendor"
+
+[[commands]]
+marker = "compose.yaml"
+label = "Docker configuration"
+command = "docker compose config --profiles"
+
+[[commands]]
+marker = "nuxt.config.ts"
+label = "Nuxt type check"
+command = "npm run typecheck"
+
+[[commands]]
+marker = "schema.sql"
+label = "PostgreSQL client version"
+command = "psql --version"

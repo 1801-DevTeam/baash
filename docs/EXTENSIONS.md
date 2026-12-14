@@ -140,3 +140,36 @@ of the current session. A prompt section disappears on the next prompt.
 The draft stays editable. To start without plugins for diagnosis use
 `BAASH_PLUGINS=0 baash`. A separate CLI process reads its own settings.
 To disable one file across launches, give it a suffix other than .toml.
+
+## Local packages and rollback
+
+A package is one API 1 TOML source file. Start with the
+[project tools sample](project-tools.toml). Read the command strings
+before installing. The CLI works offline. Run these commands from the
+unpacked build or put its executable on PATH. Replace PIN with the full
+SHA-256 printed by inspect.
+
+```sh
+baash --plugin inspect docs/project-tools.toml
+baash --plugin install tools docs/project-tools.toml PIN
+baash --plugins
+baash --plugin review tools revised.toml
+baash --plugin update tools PIN revised.toml NEW_PIN
+baash --plugin remove tools NEW_PIN
+baash --plugin restore tools PIN
+```
+
+Review prints both normalized declarations and digests. Update checks
+the old and proposed pins together. Removal drops only the matching
+managed plugin. Restore requires a free name and a matching snapshot
+in the user configuration directory under `plugin-snapshots/`.
+Snapshots stay there after removal. Keep those files for offline rollback.
+Manual files are outside the manager. Do not edit the managed pin header.
+A pin detects changes relative to the reviewed bytes. It does not identify
+the author. Launch a new session to pick up changes.
+
+Source files may be up to 250 KiB with at most 128 commands and snippets
+combined. The existing session limits still apply. The sample checks
+Git, Laravel, Docker Compose, Nuxt and PostgreSQL project markers.
+Discovery reads local metadata. Only running the inserted command can
+invoke a project tool or contact a service.

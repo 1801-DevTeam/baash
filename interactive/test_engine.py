@@ -723,6 +723,61 @@ git = [{group="subcommand",text="help",help="Local help"}]
                 self.assertNotIn(b"\x1b[1;36m",view)
                 self.assertIn(raw+b"\r\nOK\r\n", t.send(b"\r",until=raw+b"\r\nOK\r\n"))
 
+    def test_local_plugin_lifecycle(self):
+        import hashlib
+        src=Path(__file__).resolve().parents[1]/'docs/project-tools.toml'
+        def tool(*args,ok=True):
+            return self.cli('--plugin',*args,ok=ok)
+        old=json.loads(tool('inspect',src))['sha256']
+        self.assertEqual(old,hashlib.sha256(src.read_bytes()).hexdigest())
+        self.assertFalse(self.base.exists())
+        tool('install','tools',src,old)
+        active=self.base/'plugins/tools.toml'
+        before=active.read_bytes()
+        new=self.root/'next.toml'
+        new.write_text(src.read_text().replace('psql --version','psql -V'))
+        review=json.loads(tool('review','tools',new))
+        pin=review['proposed']['sha256']
+        self.assertEqual(review['current']['sha256'],old)
+        tool('install','../tools',src,old,ok=False)
+        tool('update','tools',old,new,old,ok=False)
+        tool('update','tools',pin,new,pin,ok=False)
+        self.assertEqual(active.read_bytes(),before)
+        tool('update','tools',old,new,pin)
+        self.assertIn('psql -V',active.read_text())
+        tool('remove','tools',old,ok=False)
+        tool('remove','tools',pin)
+        self.assertFalse(active.exists())
+        new.unlink()
+        tool('restore','tools',old)
+        self.assertEqual(before,active.read_bytes())
+        active.write_bytes(before+b'\n')
+        self.assertIn(b'Pin mismatch',self.cli('--plugins',ok=False))
+        tool('remove','tools',old,ok=False)
+        new.write_text("api=1\n")
+        other=self.base/'plugins/manual.toml'
+        other.write_bytes(new.read_bytes())
+        tool('remove','manual',old,ok=False)
+        self.assertEqual(other.read_bytes(),new.read_bytes())
+
+    def test_plugin_discovery_no_services(self):
+        src=Path(__file__).resolve().parents[1]/'docs/project-tools.toml'
+        pin=json.loads(self.cli('--plugin','inspect',src))['sha256']
+        self.cli('--plugin','install','tools',src,pin)
+        for marker in ['.git','artisan','compose.yaml','nuxt.config.ts','schema.sql']:
+            (self.root/marker).touch()
+        for exe in ['git','php','docker','npm','psql']:
+            runner=self.root/exe
+            runner.write_text('#!/bin/sh\n: > invoked\n')
+            runner.chmod(0o700)
+        proc=subprocess.run([SHELL,'--project-json'],env=dict(HOME=str(self.root),
+                            PATH=str(self.root),**self.opts),cwd=self.root,capture_output=True,check=True)
+        cmds=[i['command'] for i in json.loads(proc.stdout)['items']]
+        for cmd in ['git status --short --branch','php artisan route:list --except-vendor',
+                    'docker compose config --profiles','npm run typecheck','psql --version']:
+            self.assertIn(cmd,cmds)
+        self.assertFalse((self.root/'invoked').exists())
+
     def test_bookmarks(self):
         self.base.mkdir()
         target=self.root/"team's files $HOME"

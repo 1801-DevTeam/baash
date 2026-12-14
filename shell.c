@@ -472,16 +472,19 @@ main (int argc, char **argv, char **env)
 
   shell_environment = env;
   set_shell_name (argv[0]);
-  if (!running_setuid && argc >= 2 && strcmp (argv[1], "--script") == 0
+  if (!running_setuid && argc >= 2 && (strcmp (argv[1], "--script") == 0 ||
+                                        strcmp (argv[1], "--plugin") == 0)
 #if defined (RESTRICTED_SHELL)
       && !shell_is_restricted (shell_name)
 #endif
       )
     {
 #if defined (READLINE) && defined (HISTORY)
-      if (argc == 3 && strcmp (argv[2], "prompt") == 0)
+      if (argc == 3 && strcmp (argv[1], "--script") == 0 && strcmp (argv[2], "prompt") == 0)
         exit (baash_script_prompt ());
 #endif
+      if (strcmp (argv[1], "--script"))
+        exit (engine_tools (argc - 1, argv + 1));
       exit (engine_script (argc - 2, argv + 2));
     }
   if (!running_setuid && argc >= 2 && argc <= 3 && strncmp (argv[1], "--", 2) == 0)

@@ -6,6 +6,7 @@ mod context;
 mod edit;
 mod editor;
 mod explain;
+mod extensions;
 mod history;
 mod inspect;
 mod navigation;
@@ -966,4 +967,30 @@ pub unsafe extern "C" fn engine_edit(
             }
         },
     )
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn engine_tools(argc: i32, argv: *const *const c_char) -> i32 {
+    catch_unwind(|| {
+        let Ok(args) = std::slice::from_raw_parts(argv, argc as usize)
+            .iter()
+            .map(|&s| CStr::from_ptr(s).to_str())
+            .collect::<Result<Vec<_>, _>>()
+        else {
+            eprintln!("baash: expected UTF-8 arguments");
+            return 2;
+        };
+        let result = match &args[..] {
+            ["--plugin", rest @ ..] => extensions::command(rest),
+            _ => return 2,
+        };
+        match result {
+            Ok(()) => 0,
+            Err(e) => {
+                eprintln!("baash: {e}");
+                2
+            }
+        }
+    })
+    .unwrap_or(1)
 }

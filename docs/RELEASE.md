@@ -867,3 +867,13 @@ A 15-column monochrome paste retained wide and combining characters.
 The tmux test verifies the cursor and a custom right-aligned PS1 label.
 Draft transfer now uses anonymous Linux memory files. An earlier
 scratch-file prototype could leave a file after abrupt termination.
+
+### Local plugin snapshots
+
+Development build after c1716ae2. Both library sets passed all 52
+engine tests. `test_local_plugin_lifecycle` covers a reviewed update,
+offline rollback after removing the source, tampering, an outdated
+pin and an unmanaged file. `test_plugin_discovery_no_services` placed
+fixture runners on PATH. The project menu offered all five integrations
+and none of the runners wrote its invocation marker. The fixture checks
+discovery only. Real service operations were outside this test.

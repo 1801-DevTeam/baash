@@ -572,3 +572,10 @@ commands are `:BaashAccept`, `:BaashCancel`, `:BaashMark` and
 profiles, modelines, swap and persistent undo are off. Use UTF-8 with
 LF endings up to 64 KiB. Private and restricted sessions skip the editor.
 Bash's Ctrl-X Ctrl-E keeps its usual edit-and-execute behavior.
+
+### Review a shared extension
+
+Start with `baash --plugin inspect docs/project-tools.toml`. Read the
+commands and copy the SHA-256 if you choose to install it. See
+[local packages and rollback](docs/EXTENSIONS.md#local-packages-and-rollback)
+for offline updates and recovery. No project installs its own extension.
