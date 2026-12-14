@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+use crate::context::{changed_tests, Suite};
 use crate::settings::{read, Item, Settings};
 use std::path::Path;
 pub type Choices = Vec<(String, String)>;
@@ -76,12 +77,20 @@ fn custom(out: &mut Choices, items: &[Item], root: &Path, events: &[&str]) {
         }
     }
 }
-fn scripts(out: &mut Choices, root: &Path, manifest: &str, prefix: &str) {
+fn scripts(out: &mut Choices, root: &Path, manifest: &str, prefix: &str, target: bool) {
     if let Some(obj) = read(&root.join(manifest))
         .ok()
         .and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok())
     {
         if let Some(scripts) = obj.get("scripts").and_then(|s| s.as_object()) {
+            if target
+                && manifest == "package.json"
+                && scripts.get("test").and_then(|v| v.as_str()) == Some("node --test")
+                && !scripts.contains_key("pretest")
+                && !scripts.contains_key("posttest")
+            {
+                changed_tests(root, out, Suite::Node);
+            }
             for name in scripts.keys().filter(|s| safe_name(s)).take(128) {
                 add(out, &format!("{prefix} {name}"), "Project script")
             }
@@ -111,8 +120,21 @@ pub fn commands(cwd: &Path, cfg: &Settings, snippets: bool, events: &[&str]) -> 
         let start = out.len();
         let git = file(root, ".git");
         let mut first = |name| !seen.contains(name) && file(root, name) && seen.insert(name);
+        // An override can only come from the user's own configuration.
+        // Match a single absolute package path and never interpolate repository data.
+        let reviewed = cfg.test_overrides.iter().find(|item| {
+            item.package.is_absolute()
+                && item.package == root
+                && crate::history::clean(&item.command)
+        });
+        let target = reviewed.is_none();
+        if let Some(item) = reviewed {
+            add(&mut out, &item.command, "Reviewed test");
+        }
         if first("artisan") {
-            crate::context::recent_tests(root, &mut out);
+            if target {
+                crate::context::recent_tests(root, &mut out);
+            }
             if file(root, "vendor")
                 && root
                     .join("vendor")
@@ -152,7 +174,7 @@ pub fn commands(cwd: &Path, cfg: &Settings, snippets: bool, events: &[&str]) -> 
                 "npm run"
             };
             let start = out.len();
-            scripts(&mut out, root, "package.json", run);
+            scripts(&mut out, root, "package.json", run, target);
             if ["nuxt.config.ts", "nuxt.config.js", "nuxt.config.mjs"]
                 .iter()
                 .any(|p| file(root, p))
@@ -163,18 +185,53 @@ pub fn commands(cwd: &Path, cfg: &Settings, snippets: bool, events: &[&str]) -> 
             }
         }
         if first("composer.json") {
-            scripts(&mut out, root, "composer.json", "composer run-script")
+            scripts(
+                &mut out,
+                root,
+                "composer.json",
+                "composer run-script",
+                false,
+            )
         }
         if first("Cargo.toml") {
+            if let Some(manifest) = read(&root.join("Cargo.toml"))
+                .ok()
+                .and_then(|s| s.parse::<toml::Table>().ok())
+            {
+                if target
+                    && manifest
+                        .get("package")
+                        .and_then(|s| s.as_table())
+                        .is_some_and(|p| {
+                            p.get("autotests").is_none_or(|v| v.as_bool() == Some(true))
+                        })
+                    && !manifest.contains_key("test")
+                {
+                    changed_tests(root, &mut out, Suite::Cargo);
+                }
+            }
             for c in ["cargo check", "cargo test", "cargo build", "cargo run"] {
                 add(&mut out, c, "Rust")
             }
         }
-        if first("pom.xml") && read(&root.join("pom.xml")).is_ok_and(|s| s.contains("spring-boot"))
-        {
-            let runner = if file(root, "mvnw") { "./mvnw" } else { "mvn" };
-            for task in ["test", "spring-boot:run"] {
-                add(&mut out, &format!("{runner} {task}"), "Spring Boot")
+        if first("pom.xml") {
+            if let Ok(pom) = read(&root.join("pom.xml")) {
+                let runner = if file(root, "mvnw") { "./mvnw" } else { "mvn" };
+                if target
+                    && runner == "mvn"
+                    && !pom.contains("<testSourceDirectory")
+                    && !pom.contains("<modules")
+                {
+                    changed_tests(root, &mut out, Suite::Maven);
+                }
+                add(&mut out, &format!("{runner} test"), "Maven");
+                if pom.contains("spring-boot") {
+                    add(
+                        &mut out,
+                        &format!("{runner} spring-boot:run"),
+                        "Spring Boot",
+                    );
+                }
             }
         }
         if first("Makefile") {

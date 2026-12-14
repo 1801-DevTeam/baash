@@ -67,7 +67,7 @@ The following batches give every remaining item a place. A checkpoint above can 
 - [x] **P04** Recognize staged, unstaged, renamed and untracked Laravel tests with safe literal paths. Discover available runners and scripts from metadata. Invalidate choices when configuration changes. Never source project files to discover actions.
 - [x] **P05** Show one plain-language ranking reason per suggestion. Compare a clean checkout, a recent edit and a failing command. Suppress stale choices and offer a reset for learned rankings.
 - [ ] **P06** Rank short sequences and argument suggestions by project, directory, branch, recency, frequency and outcome. Compare top-three results with simple recency on fixed histories. Exclude private and rejected inputs.
-- [ ] **P07** Repeat targeted test discovery for JS, Rust and JVM projects using real fixtures. Permit team overrides after explicit review. Fall back to the full test suite when target mapping is uncertain.
+- [x] **P07** Repeat targeted test discovery for JS, Rust and JVM projects using real fixtures. Permit team overrides after explicit review. Fall back to the full test suite when target mapping is uncertain.
 - [ ] **P08** Offer directory back and forward, a searchable directory stack and project bookmarks. Skip missing paths visibly and preserve the current directory when navigation fails.
 
 ## History and recovery
@@ -148,7 +148,7 @@ The following batches give every remaining item a place. A checkpoint above can 
 - [x] **Q03b** [Measure](RELEASE.md#pending-input-and-cold-history) cold database page misses and key latency during pending project searches on WSL with Ubuntu and Arch libraries.
 - [ ] **Q03c** Repeat on the wider platform matrix. Investigate variance above the 10 ms warm history budget.
 - [x] **Q04a** Compare the initial Script-enabled build with matching upstream Bash, including signals and job control. [86-group comparison](RELEASE.md#compatibility-and-drafts).
-- [ ] **Q04b** Repeat on each candidate. Include real Laravel and JS projects.
+- [x] **Q04b** Repeat on each candidate. Include real Laravel and JS projects.
 - [x] **Q05** Test a clean install, upgrade, rollback and uninstall on supported distributions. State architecture and library requirements. Confirm existing profiles, history and system Bash survive. Validate source and binary archives include current documentation and licenses.
 - [ ] **Q06** Give a developer, an operator and a newcomer the jobs at the top without coaching. Record completion, wrong-target attempts, time to recover and unexpected side effects against their existing shell. Revise any flow that makes errors harder to detect.
 - [ ] **Q07** Compare equivalent startup and editing workflows with Bash, Bash plus ble.sh, Zsh, Fish and Nushell. Include configuration, fixtures and raw results. Avoid speed claims across unequal workloads.

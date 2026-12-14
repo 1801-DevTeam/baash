@@ -123,6 +123,26 @@ Change into a project and use the binding. Type a number and press Enter
 to insert the command, or press Enter with no number to cancel. Stock Bash
 does not contribute structured history via this adapter.
 
+## Targeted tests
+
+Ctrl-X p can suggest changed Laravel tests, Node tests under test/
+when the test script is exactly `node --test` without pretest or posttest,
+standard Cargo integration tests in tests/ and conventional Maven Java
+tests in src/test/java. It uses Git status and conservative filename
+rules. Custom runners and layouts may only offer the full suite. Check
+the selected command and its directory before executing it.
+
+To override test suggestions, review the team command and add it to
+your own BAASH config.toml. Use an absolute package directory. The first
+matching entry replaces automatic test targeting for that directory and
+retains full suite choices. Repository config files cannot enable it.
+
+```toml
+[[test_overrides]]
+package = "/home/me/projects/shop"
+command = "make team-test"
+```
+
 ## The first five minutes
 
 1. Run `echo hello from BAASH`. Type `echo he`. Right or Ctrl-F accepts

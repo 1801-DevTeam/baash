@@ -367,3 +367,30 @@ cases, uncovered values, shadowing between arms, bad field names, invalid
 guards, incompatible results and rethrow with the original error location.
 An invalid match following a marker command prevents the marker from
 being created.
+
+### Real project runners
+
+Private build be99b1b8 with P07, Ubuntu WSL and Arch libraries.
+Four application groups passed on each. With Composer, PHP, Node,
+Cargo, a JDK and Maven available, use a fresh disposable application.
+
+```sh
+composer create-project --no-interaction --no-plugins --no-scripts --prefer-dist laravel/laravel "$scratch/laravel" '^12.0'
+python3 -B interactive/test_apps.py "$bin" "$scratch/laravel"
+python3 -B interactive/test_projects.py "$bin"
+```
+
+The test copies this skeleton, creates a Git repository, edits a unit
+test and picks it from app/. Inserting the command left it unexecuted.
+A second Enter ran Laravel 12.77.0 and PHPUnit 11.5.58. Another terminal
+saw the result and marked it stale after a rename. Node 22.22.1, Cargo
+1.93.1 and Maven 3.9.16 with JDK 21 and JUnit 4.13.2 each ran the exact
+changed test from the JSON choices. Their full suite remained available
+after deleting the target. Maven and Composer may fetch dependencies on
+first setup. Discovery never runs these tools. Five project groups include
+a user-only absolute-path override and an ignored repository config.
+
+The paired upstream comparison with the P07 changes ran all 86 groups
+on each side. The entire log diff contained only paths, version, build
+number, banner and usage. Shared baseline fixture differences remain.
+Repeat this comparison before promoting another candidate.

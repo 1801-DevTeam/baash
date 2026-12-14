@@ -106,6 +106,20 @@ class Projects(unittest.TestCase):
         self.assertIn(b"target file present", self.cli("--timeline"))
         self.assertFalse((self.pkg / "should_not_run").exists())
 
+    def test_reviewed_override(self):
+        self.old.write_text("changed fixture")
+        override = f'[[test_overrides]]\npackage = "{self.pkg}"\ncommand = "make team-test"\n'
+        (self.pkg / "config.toml").write_text(override)
+        self.assertNotIn("team-test", str(self.info()))
+        cfg = self.home / "baash"
+        cfg.mkdir(exist_ok=True)
+        (cfg / "config.toml").write_text(override)
+        data = self.info()["items"]
+        self.assertIn("make team-test", data[0]["command"])
+        self.assertNotIn("OldTest.php", str(data))
+        self.assertIn("php artisan test", str(data))
+        self.assertNotIn("team-test", str(self.info(self.link / "packages/other")))
+
     def test_outcome_scope_and_reset(self):
         self.cli("--init")
         self.old.write_text("changed fixture\n")

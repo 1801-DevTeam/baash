@@ -79,6 +79,12 @@ pub struct Plugin {
     pub snippets: Vec<Item>,
 }
 #[derive(Deserialize, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct TestOverride {
+    pub package: PathBuf,
+    pub command: String,
+}
+#[derive(Deserialize, Debug)]
 #[serde(deny_unknown_fields, default)]
 pub struct Settings {
     pub appearance: crate::appearance::Appearance,
@@ -89,6 +95,7 @@ pub struct Settings {
     pub menus: bool,
     pub snippets: Vec<Item>,
     pub exclude: Vec<String>,
+    pub test_overrides: Vec<TestOverride>,
     #[serde(skip)]
     pub plugins: Vec<(String, Plugin)>,
     #[serde(skip)]
@@ -105,6 +112,7 @@ impl Default for Settings {
             menus: true,
             snippets: vec![],
             exclude: vec![],
+            test_overrides: vec![],
             plugins: vec![],
             warnings: vec![],
         }

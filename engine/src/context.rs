@@ -74,9 +74,68 @@ fn regular(root: &Path, rel: &str) -> bool {
     path.is_file()
 }
 
-// Restrict Git's scan to this package's test directory. No executable
-// filters, shell commands, hooks, remote operations or index updates.
-fn changed_tests(package: &Path, out: &mut Choices) -> Option<()> {
+#[derive(Clone, Copy)]
+pub enum Suite {
+    Laravel,
+    Node,
+    Cargo,
+    Maven,
+}
+impl Suite {
+    fn directory(self) -> &'static str {
+        match self {
+            Self::Laravel | Self::Cargo => "tests",
+            Self::Node => "test",
+            Self::Maven => "src/test/java",
+        }
+    }
+    fn command(self, path: &str) -> Option<String> {
+        if path.len() > 220 || !path.split('/').all(safe_component) {
+            return None;
+        }
+        let relative = path.strip_prefix(self.directory())?.strip_prefix('/')?;
+        match self {
+            Self::Laravel if test_file(path) => Some(format!("php artisan test {path}")),
+            Self::Node
+                if [".test.js", ".test.mjs", ".test.cjs"]
+                    .iter()
+                    .any(|suffix| relative.ends_with(suffix)) =>
+            {
+                Some(format!("node --test {path}"))
+            }
+            Self::Cargo => {
+                let name = relative.strip_suffix(".rs")?;
+                if !name.starts_with('-')
+                    && !name.is_empty()
+                    && name
+                        .bytes()
+                        .all(|c| c.is_ascii_alphanumeric() || b"_-".contains(&c))
+                {
+                    Some(format!("cargo test --test {name}"))
+                } else {
+                    None
+                }
+            }
+            Self::Maven if relative.ends_with("Test.java") => {
+                let class = relative.strip_suffix(".java")?;
+                if !class.split('/').all(|segment| {
+                    segment.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
+                        && segment
+                            .bytes()
+                            .all(|c| c.is_ascii_alphanumeric() || c == b'_')
+                }) {
+                    return None;
+                }
+                Some(format!("mvn -Dtest={} test", class.replace('/', ".")))
+            }
+            _ => None,
+        }
+    }
+}
+
+// Limit status to the runner's conventional directory. Never execute
+// manifests, hooks or test runners to infer a target.
+pub fn changed_tests(package: &Path, out: &mut Choices, suite: Suite) -> Option<()> {
     let root = roots(package).repository?;
     project::git_dir(root)?;
     let repo = git2::Repository::open(root).ok()?;
@@ -93,7 +152,7 @@ fn changed_tests(package: &Path, out: &mut Choices) -> Option<()> {
         .renames_index_to_workdir(true)
         .no_refresh(true)
         .disable_pathspec_match(true)
-        .pathspec(prefix.join("tests"));
+        .pathspec(prefix.join(suite.directory()));
     // Status failures in a real checkout must not turn a clean checkout into
     // a list of mtime guesses.
     let Ok(statuses) = repo.statuses(Some(&mut options)) else {
@@ -113,7 +172,10 @@ fn changed_tests(package: &Path, out: &mut Choices) -> Option<()> {
         else {
             continue;
         };
-        if !test_file(path) || !regular(package, path) || state.is_conflicted() {
+        let Some(command) = suite.command(path) else {
+            continue;
+        };
+        if !regular(package, path) || state.is_conflicted() {
             continue;
         }
         let reason = if state.is_index_renamed() || state.is_wt_renamed() {
@@ -132,18 +194,18 @@ fn changed_tests(package: &Path, out: &mut Choices) -> Option<()> {
             .symlink_metadata()
             .and_then(|m| m.modified())
             .unwrap_or(UNIX_EPOCH);
-        candidates.push((std::cmp::Reverse(time), path.to_owned(), reason));
+        candidates.push((std::cmp::Reverse(time), command, reason));
     }
     candidates.sort();
-    for (_, rel, reason) in candidates.into_iter().take(5) {
-        project::add(out, &format!("php artisan test {rel}"), reason)
+    for (_, command, reason) in candidates.into_iter().take(5) {
+        project::add(out, &command, reason)
     }
     Some(())
 }
 // Use modification time as a hint, not a claim about a Git diff.
 // Bound both directory depth and entries inspected across the entire scan.
 pub fn recent_tests(root: &Path, out: &mut Choices) {
-    if changed_tests(root, out).is_some() {
+    if changed_tests(root, out, Suite::Laravel).is_some() {
         return;
     }
     let mut candidates = vec![];
@@ -297,7 +359,12 @@ pub fn ranked(cwd: &Path, cfg: &Settings, events: &[&str], recent: &[&Entry]) ->
             .unwrap_or_default();
         let targeted = matches!(
             label.as_str(),
-            "Recent test" | "Staged test" | "Unstaged test" | "Renamed test" | "Untracked test"
+            "Reviewed test"
+                | "Recent test"
+                | "Staged test"
+                | "Unstaged test"
+                | "Renamed test"
+                | "Untracked test"
         );
         let score = (wins as i32 * 2 - losses as i32).clamp(-25, 25);
         if wins > 0 {
