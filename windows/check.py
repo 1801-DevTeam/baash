@@ -55,9 +55,16 @@ with tempfile.TemporaryDirectory(prefix="baash qa é ") as d:
     assert b"opaque" in run("--settings").stdout
     assert b"false" in run("--settings",extra={"NO_COLOR":"1"}).stdout
     assert run("-c",'cygpath -aw "$HOME"').stdout.decode().strip().casefold()==d.casefold()
-    # Check the directory used by clients such as SSH without reading keys
-    # or contacting a server. The disposable profile includes spaces and é.
-    run("-c", """perl -e 'exit((getpwuid($<))[7] eq $ENV{HOME} ? 0 : 1)'""")
+    # Check where SSH will look for known_hosts, without opening it. Account
+    # paths can use a short Windows name or different drive letter case.
+    # The real user profile and the disposable shell HOME are distinct tests.
+    profile = Path(os.environ["USERPROFILE"])
+    account = run("--noprofile", "--norc", "-c",
+                  """pw=$(perl -e 'print((getpwuid($<))[7])') && test -n "$pw" && cygpath -aw "$pw" "$HOME" """,
+                  extra={"USERPROFILE":str(profile)}).stdout.decode().splitlines()
+    assert len(account)==2 and all(Path(name).is_dir() and profile.samefile(name)
+                                   for name in account), (profile,account)
+    print("Bash and SSH resolve the same Windows account profile")
     assert run("-c",r"""printf '%s' ./example.pem""").stdout == b"./example.pem"
     assert b"@" in run("--art","hook").stdout
     assert run("-c",'cygpath -u "C:\\Windows"').stdout==b"/c/Windows\n"
