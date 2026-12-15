@@ -171,6 +171,7 @@ start_line (const char *prompt)
                       tab && strcmp (tab, "menu") == 0 ? RL_BAASH_TAB_MENU :
                       RL_BAASH_TAB_REPEAT;
   rl_baash_glacial = flags & 64;
+  rl_baash_ridge = flags & 1024;
   rl_baash_opaque = flags & 128;
   rl_baash_preview_enabled = flags & 256;
   rl_baash_indexed = flags & 512;

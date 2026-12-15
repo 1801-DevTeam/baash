@@ -83,6 +83,35 @@ actions=[{label="Inspect", command="echo inspect-target"}]
         self.assertEqual(self.cfg.read_bytes(),before)
         self.assertFalse(self.db.exists())
 
+    def test_ridge_default(self):
+        for opts, command, focus in [
+                ({}, b"38;2;255;135;85m", b"38;2;255;255;255;48;2;69;89;245m"),
+                ({"TERM_PROGRAM":"Apple_Terminal"}, b"38;5;209m", b"38;5;231;48;5;62m")]:
+            with self.subTest(opts=opts), session(legacy_theme=False, width=104, **opts) as t:
+                self.assertIn(command, t.send(b"echo"))
+                t.submit(b" ok")
+                t.submit(b"complete -W 'ab ac' echo")
+                self.assertNotIn(b"Matches", t.send(b"echo a\t"))
+                screen = t.send(b"\t")
+                self.assertIn(focus, screen)
+                self.assertIn(b"Completion preview", screen)
+                if opts:
+                    self.assertNotIn(b"38;2;", screen)
+                    self.assertNotIn(b"48;2;", screen)
+                else:
+                    self.assertIn(b"48;2;25;34;53m", screen)
+                    self.assertIn(b"38;2;133;148;223", screen)
+                    self.assertIn(b"38;2;167;179;255", screen)
+                self.assertIn(b"ac\r\n", t.submit(CANCEL + b"c"))
+        self.assertIn(b"Ridge menus   opaque    Preview   auto", self.cli("--settings"))
+        self.init()
+        self.assertIn(b"Theme   ridge", self.cli("--settings"))
+        self.assertIn(b"Ridge menus   opaque    Preview   auto", self.cli("--settings"))
+        self.opts.update(BAASH_MENU_BG="terminal", BAASH_PREVIEW="off")
+        self.assertIn(b"Ridge menus   terminal    Preview   off", self.cli("--settings"))
+        self.opts.update(BAASH_THEME="ember")
+        self.assertIn(b"Theme   ember", self.cli("--settings"))
+
     def test_glacial_settings(self):
         self.base.mkdir()
         self.cfg.write_text('[appearance]\ntheme="glacial"\nmenu_background="opaque"\npreview="off"\n')
@@ -165,12 +194,12 @@ actions=[{label="Inspect", command="echo inspect-target"}]
         self.cli("--export-history", "known", ok=False)
 
     def test_settings_preview(self):
-        self.assertIn(b"Theme   glacial" if sys.platform in ("cygwin", "msys", "darwin") else b"Theme   ember", self.cli("--settings"))
+        self.assertIn(b"Theme   ridge", self.cli("--settings"))
         self.opts.update(BAASH_THEME="fern")
         self.assertIn(b"Theme   fern",self.cli("--settings"))
         self.assertIn(b"exit",self.cli("--tour"))
         self.opts.pop("BAASH_THEME")
-        self.assertIn(b"Theme   glacial" if sys.platform in ("cygwin", "msys", "darwin") else b"Theme   ember", self.cli("--settings"))
+        self.assertIn(b"Theme   ridge", self.cli("--settings"))
         self.assertFalse(self.base.exists())
         self.base.mkdir()
         for source, expected in (("baash", False), ("bash",True), ("both", True), ("off",False)):

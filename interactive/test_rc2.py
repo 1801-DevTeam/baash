@@ -97,7 +97,7 @@ class Release(unittest.TestCase):
         (self.cfg / "plugins" / "label.toml").write_text(
             'api=1\n[[widgets]]\nkind="prompt"\ntext="ops"\n'
         )
-        for width, theme in [(100, "ember"), (96, "glacial"), (54, "fern"), (40, "cobalt")]:
+        for width, theme in [(100, "ember"), (96, "glacial"), (94, "ridge"), (54, "fern"), (40, "cobalt")]:
             pid, fd = pty.fork()
             if pid == 0:
                 os.chdir(self.sub)
@@ -123,6 +123,8 @@ class Release(unittest.TestCase):
                 start = clean(raw)
                 if theme == "glacial":
                     self.assertIn(b"38;2;130;217;255", raw)
+                if theme == "ridge":
+                    self.assertIn(b"38;2;255;135;85", raw)
                 if width == 54:
                     self.assertIn(b"48;2;191;250;120", raw)
                 self.assertEqual(start.count(b"Bourne Again"), 1)

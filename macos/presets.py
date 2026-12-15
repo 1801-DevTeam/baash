@@ -1,15 +1,19 @@
 #!/usr/bin/env python3
-"""Generate opt-in terminal profiles from the shared Glacial palette."""
+"""Generate opt-in terminal profiles from the shared Ridge or Glacial palette."""
 # SPDX-License-Identifier: GPL-3.0-or-later
+import argparse
 import json
 from pathlib import Path
 import plistlib
-import sys
 import uuid
 
 root = Path(__file__).resolve().parents[1]
-palette = json.loads((root / "brand/palettes/glacial.json").read_text())
-out = Path(sys.argv[1])
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("output", type=Path)
+parser.add_argument("theme", nargs="?", choices=("ridge", "glacial"), default="ridge")
+args = parser.parse_args()
+palette = json.loads((root / "brand/palettes" / (args.theme + ".json")).read_text())
+out = args.output
 out.mkdir(parents=True, exist_ok=True)
 keys = "black red green yellow blue purple cyan white".split()
 names = keys + ["bright" + k.title() for k in keys]
@@ -40,7 +44,7 @@ def terminal(color, alpha=1.0):
 
 profiles = []
 for mode, opacity in (("Solid", 1.0), ("Glass", 0.88)):
-    name = "BAASH Glacial " + mode
+    name = palette["name"] + " " + mode
     directory = out / mode
     directory.mkdir(exist_ok=True)
     colors = {"BackgroundColor": terminal(bg, opacity), "TextColor": terminal(fg),
@@ -53,7 +57,7 @@ for mode, opacity in (("Solid", 1.0), ("Glass", 0.88)):
                    UseBrightBold=False, useOptionAsMetaKey=True)
     (directory / (name + ".terminal")).write_bytes(plistlib.dumps(profile))
     profiles.append({
-        "Name": name, "Guid": str(uuid.uuid5(uuid.NAMESPACE_URL, "baash:glacial:" + mode)),
+        "Name": name, "Guid": str(uuid.uuid5(uuid.NAMESPACE_URL, f"baash:{args.theme}:{mode}")),
         "Background Color": iterm(bg), "Foreground Color": iterm(fg),
         "Cursor Color": iterm(cursor), "Selection Color": iterm(selection),
         "Transparency": round(1 - opacity, 2), "Option Key Sends": 2,

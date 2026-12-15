@@ -2,7 +2,7 @@
    Included by baash-menu.h. One display row, with a face for each byte.
    Provider text is never interpreted as an escape sequence. */
 
-int rl_baash_glacial, rl_baash_opaque, rl_baash_preview_enabled, rl_baash_indexed;
+int rl_baash_glacial, rl_baash_ridge, rl_baash_opaque, rl_baash_preview_enabled, rl_baash_indexed;
 const char *(*rl_baash_preview) (const char *, char *);
 
 #define ICE_BG "48;2;25;34;53"
@@ -17,6 +17,21 @@ const char *
 _rl_baash_style (int face)
 {
 #define ICE_256(code) (rl_baash_opaque ? "\033[" code ";48;5;235m" : "\033[" code "m")
+  /* Ridge uses the Glacial layout, with warm command text and cobalt focus.
+     Use the same xterm approximation as the prompt on indexed terminals. */
+  if (rl_baash_ridge)
+    switch (face)
+      {
+      case RL_BAASH_COMMAND:
+        return rl_baash_indexed ? "\033[1;38;5;209m" : "\033[1;38;2;255;135;85m";
+      case 'B':
+        return rl_baash_indexed ? ICE_256 ("38;5;104") : ICE_COLOR ("38;2;133;148;223");
+      case 'T':
+        return rl_baash_indexed ? ICE_256 ("1;38;5;147") : ICE_COLOR ("1;38;2;167;179;255");
+      case 'S':
+        return rl_baash_indexed ? "\033[1;38;5;231;48;5;62m"
+                                : "\033[1;38;2;255;255;255;48;2;69;89;245m";
+      }
   if (rl_baash_indexed)
     switch (face)
       {

@@ -57,7 +57,7 @@ class Terminal:
 
 @contextlib.contextmanager
 def session(*args, history=b'echo first\necho final value\n', width=80,
-            inputrc=b'', **options):
+            inputrc=b'', legacy_theme=True, **options):
     with tempfile.TemporaryDirectory() as home:
         hist = Path(home, 'history')
         hist.write_bytes(history)
@@ -66,9 +66,9 @@ def session(*args, history=b'echo first\necho final value\n', width=80,
         env = dict(HOME=home, HISTFILE=str(hist), INPUTRC=str(rc), PS1='test$ ',
                    PS2='more> ', TERM='xterm-256color', LC_ALL='en_US.UTF-8' if sys.platform == 'darwin' else 'C.UTF-8',
                    PATH='/usr/bin:/bin')
-        # Legacy screen assertions compare Ember bytes. Test Windows
-        # defaults separately with the packaged entry point.
-        if sys.platform in ("cygwin", "msys", "darwin"):
+        # Legacy assertions compare Ember bytes. The Ridge default is
+        # tested with an unmodified environment by the palette tests.
+        if legacy_theme:
             env.update(BAASH_THEME="ember", BAASH_MENU_BG="terminal")
         env.update(options)
         pid, fd = pty.fork()
@@ -229,7 +229,7 @@ class Tests(unittest.TestCase):
             self.assertIn(b'ok echo f\r\n', t.submit(b'echo ok '))
 
     def test_tab_keeps_typing_in_path(self):
-        for theme in ('ember', 'glacial'):
+        for theme in ('ember', 'glacial', 'ridge'):
             with self.subTest(theme=theme), session(BAASH_THEME=theme) as t:
                 t.submit(b'mkdir -p workspace/{api,app}/src')
                 for keys in (b'echo wo\t', b'ap\t', b'i\t', b's\t'):

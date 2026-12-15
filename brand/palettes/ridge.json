@@ -1,0 +1,23 @@
+{
+  "name": "BAASH Ridge",
+  "background": "#171F30",
+  "foreground": "#E3ECFF",
+  "cursorColor": "#FF8755",
+  "selectionBackground": "#4357F1",
+  "black": "#27354A",
+  "red": "#FF9EAE",
+  "green": "#87E1CD",
+  "yellow": "#FFAD70",
+  "blue": "#A7B3FF",
+  "purple": "#C5AFFF",
+  "cyan": "#82D9FF",
+  "white": "#D2DFF3",
+  "brightBlack": "#9BB1D1",
+  "brightRed": "#FFB9C1",
+  "brightGreen": "#B2F2DC",
+  "brightYellow": "#FFE0AF",
+  "brightBlue": "#B4C9FF",
+  "brightPurple": "#DBCAFF",
+  "brightCyan": "#B6EBFF",
+  "brightWhite": "#F1F7FF"
+}

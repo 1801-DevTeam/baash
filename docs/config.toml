@@ -8,7 +8,9 @@ menus = true
 exclude = ["my-private-command"]
 
 [appearance]
-theme = "ember"
+theme = "ridge"
+menu_background = "opaque"
+preview = "auto"
 prompt = "auto"
 art = "auto"
 greeting = false

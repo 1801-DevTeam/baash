@@ -22,7 +22,7 @@ with tempfile.TemporaryDirectory() as home:
 
     if sys.platform == "darwin":
         cmd[cmd.index("TERM=tmux-256color")] = "TERM=xterm-256color"
-        cmd.insert(cmd.index(binary), "BAASH_THEME=ember")
+    cmd.insert(cmd.index(binary), "BAASH_THEME=ember")
 
     def tm(*args):
         return subprocess.check_output(['tmux', '-S', sock, '-f', '/dev/null', *args],
@@ -146,8 +146,7 @@ with tempfile.TemporaryDirectory() as home:
         print('PASS: custom right prompt and combined cursor cells')
         # Restart with the same terminal and history. Check rendered cells,
         # since a PTY transcript alone cannot detect leftover pane fragments.
-        cmd.insert(cmd.index(binary), "BAASH_THEME=glacial")
-        cmd.insert(cmd.index(binary), "BAASH_MENU_BG=opaque")
+        cmd.remove("BAASH_THEME=ember")
         tm("respawn-pane", "-k", shlex.join(cmd))
         check_screen("baash$", 7)
 
@@ -200,6 +199,6 @@ with tempfile.TemporaryDirectory() as home:
         tm("send-keys", "C-c")
         check_screen("baash$", 7)
         assert "╭" not in tm("capture-pane", "-p")
-        print("PASS: Glacial preview, resize, filtering, UTF-8 and draft recovery")
+        print("PASS: Ridge preview, resize, filtering, UTF-8 and draft recovery")
     finally:
         tm('kill-server')

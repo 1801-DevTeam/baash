@@ -50,7 +50,8 @@ with tempfile.TemporaryDirectory(prefix="baash qa é ") as d:
     args = ["", "a b", "*", "x\"y", "a'b", "line\nbreak", "$HOME", "café 猫", "a b\\", r"C:\sample dir\file"]
     assert run("-c",r'''printf '%s\0' "$@"''',"test",*args).stdout == b"".join(v.encode()+b"\0" for v in args)
     assert b"Windows (MSYS2) x86_64" in run("--doctor").stdout
-    assert b"glacial" in run("--settings").stdout
+    assert b"Theme   ridge" in run("--settings").stdout
+    assert b"Theme   glacial" in run("--settings",extra={"BAASH_THEME":"glacial"}).stdout
     assert b"opaque" in run("--settings").stdout
     assert b"false" in run("--settings",extra={"NO_COLOR":"1"}).stdout
     assert run("-c",'cygpath -aw "$HOME"').stdout.decode().strip().casefold()==d.casefold()

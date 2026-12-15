@@ -25,8 +25,8 @@ pub struct Appearance {
 impl Default for Appearance {
     fn default() -> Self {
         Self {
-            theme: if cfg!(any(target_os = "cygwin", target_os = "macos")) { "glacial" } else { "ember" }.into(),
-            menu_background: if cfg!(any(target_os = "cygwin", target_os = "macos")) { "opaque" } else { "terminal" }.into(),
+            theme: "ridge".into(),
+            menu_background: "opaque".into(),
             preview: "auto".into(),
             prompt: "auto".into(),
             art: "auto".into(),
@@ -62,17 +62,20 @@ pub fn indexed() -> bool {
 
 type Palette = [&'static str; 10]; // horn x4, wool x3, context, error, background
 impl Appearance {
+    pub fn preview_menu(&self) -> bool {
+        matches!(self.theme.as_str(), "ridge" | "glacial")
+    }
     pub fn resolve(&mut self, warnings: &mut Vec<String>) {
         for (key, value, allowed) in [
             (
                 "BAASH_THEME",
                 &mut self.theme,
-                "ember cobalt fern glacial mallow plain",
+                "ridge ember cobalt fern glacial mallow plain",
             ),
             (
                 "BAASH_MENU_BG",
                 &mut self.menu_background,
-                "terminal opaque",
+                "opaque terminal",
             ),
             ("BAASH_PREVIEW", &mut self.preview, "auto off"),
             (
@@ -96,6 +99,10 @@ impl Appearance {
     }
     fn colors(&self) -> Palette {
         match self.theme.as_str() {
+            "ridge" => [
+                "ff8755", "ffad70", "ffda96", "ff6938", "e3ecff", "b8cae8", "96aaca", "87e1cd",
+                "ff9eae", "192235",
+            ],
             "glacial" => [
                 "82d9ff", "b6ebff", "e1f4ff", "91afff", "e3ecff", "b8cae8", "96aaca", "87e1cd",
                 "ff9eae", "192235",

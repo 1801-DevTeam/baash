@@ -20,7 +20,7 @@ subprocess.run([SHELL, '--noprofile', '--norc', '-i', '-c',
                 '(exit 17) | cat; [[ $? == 17 ]]'], check=True)
 caps = {k: os.environ[k] for k in ('TERM', 'TERM_PROGRAM', 'COLORTERM',
                                    'TERMINFO', 'TERMINFO_DIRS') if k in os.environ}
-opts = dict(caps, BAASH_THEME='glacial', BAASH_MENU_BG='opaque')
+opts = dict(caps, legacy_theme=False)
 with session(width=108, **opts) as shell:
     def show(keys, until=None):
         # The echoed draft can arrive before the first menu frame.
