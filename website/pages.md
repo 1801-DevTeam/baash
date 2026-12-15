@@ -5,13 +5,13 @@ The same executable includes **[BAASH Script](#script)**, an experimental progra
 
 ## Get started
 
-Build BAASH on your computer, then open it in your usual terminal. Your default shell stays the same. If you already have BAASH open, start with the [first five minutes](#tour).
+[Download BAASH](#install) for your computer and open it in your usual terminal. Your default shell stays the same. If you already have BAASH open, start with the [first five minutes](#tour).
 
 <div class="choices"><a href="#windows">@i:windows@Windows</a><a href="#macos">@i:macos@macOS</a><a href="#linux">@i:linux@Linux &amp; WSL</a><a href="#build">@i:code@Build from source</a></div>
 
 ## Try both modes
 
-Run the following in a terminal where `baash` is on your [PATH](#build/run-baash-by-name).
+Run the following in a terminal where `baash` is on your [PATH](#install/run-baash-by-name).
 
 ```sh
 baash -c 'echo "Bash $BASH_VERSION"'
@@ -47,7 +47,7 @@ Choose a [shell theme](#themes), set up a [terminal profile](#profiles) or brows
 
 Run `baash --keys` for a shortcut list. If a command or shortcut doesn’t work, see [Troubleshooting](#help). Type `exit` and press Enter to leave BAASH.
 %% |tour|First five minutes
-[Build and start BAASH](#install) first. Use a normal session for this walkthrough. A private session skips the history you’ll use here.
+[Download and start BAASH](#install) first. Use a normal session for this walkthrough. A private session skips the history you’ll use here.
 
 ## Check where you are
 
@@ -57,7 +57,7 @@ The prompt is where you type a command. Type this line, then press Enter.
 echo "$BASH_VERSION"
 ```
 
-A BAASH build from this guide prints a Bash version beginning with `5.3.20`. Press **Ctrl-X ?** to check that the BAASH shortcuts are available. Hold Ctrl and tap X, release both keys, then type the question mark. Press **Ctrl-G** to close the menu.
+The Bash version begins with `5.3.20`. Press **Ctrl-X ?** to check that the BAASH shortcuts are available. Hold Ctrl and tap X, release both keys, then type the question mark. Press **Ctrl-G** to close the menu.
 
 ## Accept a suggestion
 
@@ -81,176 +81,265 @@ Nothing prints. Before you run anything else, press **Ctrl-X i**. Look for `1` a
 
 ## Try a project
 
-If you followed the build guide, open the source folder and list the commands BAASH found there.
+Open a Git repository or a project with a `package.json` or `Makefile`. In that folder, list the tasks BAASH found.
 
 ```sh
-cd "$HOME/baash" && baash --project
+baash --project
 ```
 
 Press **Ctrl-X p** to browse the same project in a menu. Enter puts a choice on the command line for you to review. Press **Ctrl-C** to clear the line.
 
-## Test a script
+## Try BAASH Script
 
-From the same source folder, run the bundled report’s test.
+Paste this into BAASH. Bash sends a one-line program to the Script interpreter.
 
 ```sh
-baash --script test examples/script/report.baax
+echo 'print(6 * 7)' | baash --script run -
 ```
 
-Look for `1 passed`. The test checks a size threshold and a filename with a space in it. [Run the report on JSON](#report) or type `exit` to return to your original shell.
-%% Install|install|Get started|Overview
-One build gives you an enhanced GNU Bash shell and the experimental BAASH Script language. You can try both alongside your usual shell. Your login shell stays the same.
+Look for `42`. Next, [test a report on JSON](#report) or type `exit` to return to your original shell.
+%% Install|install|Download BAASH|Downloads
+One download includes the enhanced Bash shell and BAASH Script. Run it in your usual terminal. Your login shell stays the same.
 
 ## Choose a platform
 
-BAASH is in development. For now, you build it from [the source code on GitHub](https://github.com/Fibonoir/baash). Each guide takes you from the tools you need to your first command.
+Preview <a data-preview="@PREVIEW@" href="https://github.com/Fibonoir/baash/releases/tag/@PREVIEW@">@REVISION@</a> · [SHA256SUMS](https://github.com/Fibonoir/baash/releases/download/@PREVIEW@/SHA256SUMS)
 
-<div class="platform">
-<a href="#windows">@i:windows@<strong>Windows</strong><span>Start with Ubuntu inside Windows, or see the native build notes.</span></a>
-<a href="#macos">@i:macos@<strong>macOS</strong><span>Build for your Mac with Apple’s command line tools and Rust.</span></a>
-<a href="#linux">@i:linux@<strong>Linux &amp; WSL</strong><span>Follow the Ubuntu guide in a terminal.</span></a>
-<a href="#build">@i:code@<strong>Build from source</strong><span>Use an existing checkout, update a build or diagnose an error.</span></a>
+<div class="downloadList">
+<div class="downloadRow"><div>@i:windows@<strong>Windows x64</strong><a href="#windows">PowerShell setup</a></div><a class="btn" aria-label="Download ZIP for Windows x64" href="https://github.com/Fibonoir/baash/releases/download/@PREVIEW@/baash-windows-x64.zip">@i:download@ Download ZIP</a></div>
+<div class="downloadRow"><div>@i:macos@<strong>Mac · Apple silicon</strong><a href="#macos">ARM64 setup</a></div><a class="btn" aria-label="Download .tar.gz for Mac · Apple silicon" href="https://github.com/Fibonoir/baash/releases/download/@PREVIEW@/baash-macos-arm64.tar.gz">@i:download@ Download .tar.gz</a></div>
+<div class="downloadRow"><div>@i:macos@<strong>Mac · Intel</strong><a href="#macos">x86_64 setup</a></div><a class="btn" aria-label="Download .tar.gz for Mac · Intel" href="https://github.com/Fibonoir/baash/releases/download/@PREVIEW@/baash-macos-x86_64.tar.gz">@i:download@ Download .tar.gz</a></div>
+<div class="downloadRow"><div>@i:linux@<strong>Linux &amp; WSL · x86_64</strong><a href="#linux">Ubuntu 24.04 or compatible</a></div><a class="btn" aria-label="Download .tar.gz for Linux and WSL x86_64" href="https://github.com/Fibonoir/baash/releases/download/@PREVIEW@/baash-linux-x86_64.tar.gz">@i:download@ Download .tar.gz</a></div>
 </div>
 
-## How to follow a guide
+The native Windows ZIP runs without WSL and is unsigned. Mac builds use ad hoc signatures and haven’t been notarized. If your system blocks a download, keep its protections enabled and [build from source](#build).
 
-A terminal is an app where you type commands. Paste one block at a time and press Enter. Wait for the prompt to return before continuing. If you see an error, stop at that step and check [Troubleshooting](#help).
+[Source with dependencies](https://github.com/Fibonoir/baash/releases/download/@PREVIEW@/baash-source.tar.gz) · [MSYS2 runtime sources](https://github.com/Fibonoir/baash/releases/download/@PREVIEW@/baash-windows-msys2-sources.zip) · [All releases](https://github.com/Fibonoir/baash/releases)
 
-In the examples, `~` and `$HOME` mean your home folder. A command starting with `./` runs a program in the current folder. The guides keep two folders side by side, `~/baash` for the source and `~/baash-build` for the program you’ll run.
+## Verify the download
+
+Download `SHA256SUMS` from the same release. The platform guides show how to calculate your file’s SHA-256 checksum. Compare the entire value against the line for your filename. If it differs, stop. A matching checksum confirms the bytes match the listed file. It doesn’t establish the publisher’s identity.
 
 ## Start a session
 
-After the build succeeds, open a terminal and run these two lines. The first tells your shell where to find the program.
+After following the platform instructions, type `baash` at your usual prompt. Your terminal stays open while BAASH runs inside it. Type `exit` to return to the shell that started BAASH.
 
-```sh
-export PATH="$HOME/baash-build:$PATH"
-baash
-```
-
-You’ll get another prompt in the same window. A normal session can read your Bash settings and save Bash history. To skip both for a session, add `--private` after `baash` on the second line. See [history and privacy](#history).
+A normal session can read Bash startup files and save Bash history. To skip both for a session, start with `baash --private`. See [history and privacy](#history).
 
 ## Check the build
 
 ```sh
 baash --version
 baash --script version
+baash --doctor
 ```
 
-The shell banner currently says `1.0.0-rc.2`. The second command should print `BAASH Script edition 1 (experimental)`. An older build can have the same banner without Script.
+Check for `BAASH Script edition 1 (experimental)`. Some older binaries share a shell version but lack Script. The last command shows your platform and settings paths. Continue to the [first five minutes](#tour).
 
-If `baash` is missing, see [how to run it by name](#build/run-baash-by-name). Continue to the [first five minutes](#tour), or use `exit` to leave.
+## Run BAASH by name
+
+On Windows, [add the package folder to your user PATH](#windows/run-baash-by-name). For the Linux and Mac downloads, put this line in your usual shell’s startup file, such as `~/.bashrc` for interactive Bash or `~/.zshrc` for Zsh. Add it once and adjust the folder if you extracted elsewhere.
+
+```sh
+export PATH="$HOME/baash-app:$PATH"
+```
+
+Open a new terminal and run `command -v baash`. The path should point to the folder you chose. Leave the `baash` command itself out of your startup file so it won’t launch a nested shell every time.
+
+## Check for updates
+
+BAASH doesn’t update itself. Check [GitHub Releases](https://github.com/Fibonoir/baash/releases) for a newer release. Compare the revision in your extracted folder’s `REVISION` file with the release commit if the shell banner hasn’t changed.
+
+Download the new archive and its checksums. Extract into a fresh folder beside the current one. Test the new executable by full path with `--version` and `--script version` before switching your PATH or profile. On Windows, keep each package’s files together and close its running sessions before moving folders. Open a fresh terminal to check the switch.
+
+Keep the old folder until you’re happy with the new one. To roll back, point the profile or PATH entry at the old folder. To uninstall, remove the entry and the extracted files. Your personal [settings](#config) and [history](#history) live separately.
+
 %% Install|windows|Windows
-On Windows, the simplest way to build BAASH is in Ubuntu using Windows Subsystem for Linux (WSL). This gives you a Linux terminal alongside PowerShell.
+[Download BAASH for Windows x64](https://github.com/Fibonoir/baash/releases/download/@PREVIEW@/baash-windows-x64.zip) · [SHA256SUMS](https://github.com/Fibonoir/baash/releases/download/@PREVIEW@/SHA256SUMS)
 
-## Check for Ubuntu
+Choose the native ZIP to use BAASH from PowerShell or Command Prompt with Windows files. It includes the MSYS2 runtime and works without WSL. For projects in Ubuntu, [use the Linux package inside WSL](#windows/use-wsl).
 
-Open PowerShell from the Start menu and run this command.
+## Native Windows builds
+
+The Windows package is unsigned. Download the ZIP and checksums from the same [release](https://github.com/Fibonoir/baash/releases/tag/@PREVIEW@). Open PowerShell in your Downloads folder.
+
+```powershell
+(Get-FileHash .\baash-windows-x64.zip -Algorithm SHA256).Hash
+Select-String -Path .\SHA256SUMS -SimpleMatch 'baash-windows-x64.zip'
+```
+
+Compare both hashes, ignoring capitalization. If they match, extract the package. This example leaves an existing installation alone.
+
+```powershell
+$programs = Join-Path $env:LOCALAPPDATA 'Programs'
+$folder = Join-Path $programs 'BAASH'
+if (Test-Path -LiteralPath $folder) {
+    throw 'BAASH folder exists. Follow the update instructions.'
+} else {
+    Expand-Archive -LiteralPath .\baash-windows-x64.zip -DestinationPath $programs -ErrorAction Stop
+    & "$folder\baash.exe" --script version
+    & "$folder\baash.exe"
+}
+```
+
+Type `exit` to return to PowerShell. To start another session in the same window, use the top-level executable again.
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\BAASH\baash.exe"
+```
+
+Keep the whole BAASH folder together. If Windows blocks the executable, see [building on Windows](#build/windows).
+
+## Run BAASH by name
+
+Open **Edit environment variables for your account** from Windows Search. In **User variables**, edit **Path** and add one new entry. To get the exact folder path, run this in PowerShell.
+
+```powershell
+Join-Path $env:LOCALAPPDATA 'Programs\BAASH'
+```
+
+Add only the folder containing the top-level `baash.exe`. Keep the existing entries. Adding BAASH’s internal `usr\bin` can replace other programs on your PATH.
+
+Close and reopen the terminal app so it picks up the change. Open a fresh PowerShell session in Windows Terminal, your editor or another terminal and run these commands.
+
+```powershell
+(Get-Command baash).Source
+baash
+```
+
+The path should end in `Programs\BAASH\baash.exe`. You can now enter BAASH with `baash` and return to PowerShell with `exit`. In Command Prompt, `where baash` shows which copy will run. To open directly into BAASH, [add a terminal profile](#profiles/windows-terminal).
+
+## Windows paths in Bash
+
+After you type `baash`, use a forward slash for a file in the current folder. Bash reads a bare backslash as an escape. For example, `.\example.pem` becomes `.example.pem`, which is a different filename.
+
+```sh
+ls -l ./example.pem
+ssh -i ./example.pem user@example.com
+```
+
+Replace the example with your own filename and host. Quote paths that contain spaces. To convert a full Windows path, run `cygpath -u 'C:\Users\Sam\Desktop'`.
+
+The bundled SSH client uses the same home folder as BAASH. Run `echo "$HOME"` to see it and `type -a ssh` to see which client runs first. A normal installation uses your Windows user profile. The [Linux package](#linux) uses your Linux home.
+
+## Use WSL
+
+PowerShell runs the native Windows copy when you type `baash`. To use Linux programs and paths, open a WSL distribution separately. List your distributions in PowerShell.
 
 ```powershell
 wsl --list --verbose
 ```
 
-If the list includes Ubuntu, open **Ubuntu** from Start. Otherwise, follow [Microsoft’s WSL setup guide](https://learn.microsoft.com/en-us/windows/wsl/install) to install Ubuntu. The first time it opens, choose a Linux username and password. When you type the password, the terminal shows no characters.
+If Ubuntu is available, start it with `wsl -d Ubuntu`. Substitute your distribution name if needed. Follow the [Linux instructions](#linux) inside that shell. When you launch `baash` from Ubuntu, `exit` returns to Ubuntu. A second `exit` returns to PowerShell. If WSL isn’t installed, use the native ZIP or follow [Microsoft’s WSL setup guide](https://learn.microsoft.com/en-us/windows/wsl/install).
 
-## Build in Ubuntu
+The Windows and Linux packages have separate executables, home folders and settings. Use `baash --doctor` to check which one you’re running. See [Windows runtime notes](https://github.com/Fibonoir/baash/blob/main/docs/WINDOWS.md) for path conversion and bundled tools.
 
-Run the [Linux and WSL steps](#linux) inside Ubuntu. Keep the two build folders in your Linux home directory. A path like `C:\Users` belongs to Windows. Inside Ubuntu, the same folder is `/mnt/c/Users`.
-
-## Open BAASH again
-
-After the build, open Ubuntu and run the following.
-
-```sh
-export PATH="$HOME/baash-build:$PATH"
-baash
-```
-
-If your distribution is named `Ubuntu`, you can also start the same program directly from PowerShell.
-
-```powershell
-wsl -d Ubuntu -- sh -c 'exec "$HOME/baash-build/baash"'
-```
-
-Type `exit` to leave BAASH. For a shortcut straight into BAASH, [add a Windows Terminal profile](#profiles/windows-terminal).
-
-## Native Windows builds
-
-The repository also includes an experimental Windows x64 build that uses MSYS2, a collection of Unix tools for Windows. It takes more setup and has no public installer yet. For that route, read the [native build instructions](https://github.com/Fibonoir/baash/blob/main/CONTRIBUTING.md#building-on-windows-x64) and [Windows runtime notes](https://github.com/Fibonoir/baash/blob/main/docs/WINDOWS.md).
 %% Install|macos|macOS
-Open Terminal from Applications, then Utilities. These steps build a copy for the Mac you’re using. BAASH has been tested on Apple Silicon and Intel Macs running macOS 15.
+[Download for Apple silicon](https://github.com/Fibonoir/baash/releases/download/@PREVIEW@/baash-macos-arm64.tar.gz) · [Download for Intel](https://github.com/Fibonoir/baash/releases/download/@PREVIEW@/baash-macos-x86_64.tar.gz) · [SHA256SUMS](https://github.com/Fibonoir/baash/releases/download/@PREVIEW@/SHA256SUMS)
 
-## Get the tools
+Check **About This Mac** in the Apple menu. Choose arm64 for an Apple chip or x86_64 for an Intel processor. The binaries are ad hoc signed and unnotarized. If macOS blocks launch, keep Gatekeeper enabled and [build locally](#build/macos).
 
-Run this to check for Apple’s command line tools.
+## Verify the archive
 
-```sh
-xcode-select -p
-```
+Keep the archive compressed in Downloads. If a browser expands it automatically, download the original `.tar.gz` again with automatic opening turned off. In Terminal, set the filename for your chip. Choose just one of these two lines.
 
-If you see a folder path, continue. If you see an error, run `xcode-select --install` and finish the installer. Next, follow the [Rust installation guide](https://rust-lang.org/tools/install/). Open a fresh Terminal window and check all three tools.
+**Apple silicon**
 
 ```sh
-git --version
-rustc --version
-cargo --version
+archive=baash-macos-arm64.tar.gz
 ```
 
-Each should print a version. Git downloads the source code. Rust and Cargo build the part that powers the interactive features.
-
-## Download and build
-
-Use a home folder path without spaces. If you already have a folder called `baash` or `baash-build` there, see [building again](#build/update-a-build) first.
+**Intel**
 
 ```sh
-cd "$HOME" &&
-git clone https://github.com/Fibonoir/baash.git &&
-cd baash &&
-sh macos/build.sh "$HOME/baash-build"
+archive=baash-macos-x86_64.tar.gz
 ```
 
-The first build downloads libraries and may take a few minutes. The script prints information about your new executable, including its version and settings.
+In the same window, check the hash against the matching line in `SHA256SUMS`.
+
+```sh
+cd "$HOME/Downloads" &&
+shasum -a 256 "$archive" &&
+grep -F "$archive" SHA256SUMS
+```
 
 ## Start BAASH
 
+If the hashes match, extract into a new folder. If `~/baash-app` already exists, [update side by side](#install/check-for-updates).
+
 ```sh
-export PATH="$HOME/baash-build:$PATH"
+mkdir "$HOME/baash-app" &&
+tar -xzf "$archive" -C "$HOME/baash-app" --strip-components=1 &&
+export PATH="$HOME/baash-app:$PATH" &&
+baash --script version &&
 baash
 ```
 
-This adds the build folder to the places Terminal looks for commands in this window. Your Zsh settings stay unchanged. Try the [first five minutes](#tour) or [import a terminal profile](#profiles/macos). Type `exit` to leave. In a new window, repeat the two lines above or [set up a personal copy](#build/run-baash-by-name).
+Type `exit` to return to your previous shell. The PATH change lasts for this window. [Keep BAASH on PATH](#install/run-baash-by-name) for future windows or [import a terminal profile](#profiles/macos).
+
 %% Install|linux|Linux and WSL|Linux & WSL
-These steps use Ubuntu, either on its own or inside Windows. Open Terminal on Ubuntu. If you’re in PowerShell, [open Ubuntu first](#windows). For another Linux distribution, use the equivalent packages from your package manager.
+[Download Linux x86_64](https://github.com/Fibonoir/baash/releases/download/@PREVIEW@/baash-linux-x86_64.tar.gz) · [SHA256SUMS](https://github.com/Fibonoir/baash/releases/download/@PREVIEW@/SHA256SUMS)
 
-## Install the tools
+Use this archive for Ubuntu 24.04 or a compatible x86_64 Linux system. On Windows, [open Ubuntu in WSL](#windows/use-wsl) first. Run the steps below in Linux. Use `uname -m` to check your architecture. For other architectures or incompatible libraries, [build locally](#build/linux).
 
-Git downloads the source code. The compiler and Make turn it into a program. BAASH uses the ncurses library to draw menus in your terminal.
+## Download and verify
 
-```sh
-sudo apt update &&
-sudo apt install git build-essential libncurses-dev pkg-config
-```
-
-Ubuntu may ask for your password and confirmation to install packages. Your password won’t appear as you type.
-
-Install the current stable Rust toolchain from [rust-lang.org](https://rust-lang.org/tools/install/). Open a new terminal afterward. Check that the Rust compiler and its package manager, Cargo, are available.
+Save both files in the same folder and open a terminal there. In WSL, you can download directly into a new folder in your Linux home with `curl`.
 
 ```sh
-rustc --version
-cargo --version
+mkdir "$HOME/baash-download" &&
+cd "$HOME/baash-download" &&
+curl -fLO https://github.com/Fibonoir/baash/releases/download/@PREVIEW@/baash-linux-x86_64.tar.gz &&
+curl -fLO https://github.com/Fibonoir/baash/releases/download/@PREVIEW@/SHA256SUMS
 ```
 
-Both commands should print a version. We tested the Linux build with Rust 1.93.1.
+Compare the two hashes. If they differ, stop and check the [release files](https://github.com/Fibonoir/baash/releases/tag/@PREVIEW@).
 
-## Download the source
+```sh
+sha256sum baash-linux-x86_64.tar.gz &&
+grep -F baash-linux-x86_64.tar.gz SHA256SUMS
+```
+
+## Start BAASH
+
+Extract into a new folder. If `~/baash-app` already exists, [update side by side](#install/check-for-updates).
+
+```sh
+mkdir "$HOME/baash-app" &&
+tar -xzf baash-linux-x86_64.tar.gz -C "$HOME/baash-app" --strip-components=1 &&
+export PATH="$HOME/baash-app:$PATH" &&
+baash --script version &&
+baash
+```
+
+Type `exit` to return to your previous shell. The PATH change lasts for this window. To keep it, [set up future sessions](#install/run-baash-by-name). For a [WSL profile](#profiles/windows-terminal), use the same Linux path.
+
+%% Install|build|Build from source
+[Download the release source](https://github.com/Fibonoir/baash/releases/download/@PREVIEW@/baash-source.tar.gz) · [SHA256SUMS](https://github.com/Fibonoir/baash/releases/download/@PREVIEW@/SHA256SUMS)
+
+For a ready-to-run copy, use the [platform downloads](#install). Build locally to change the code, use a different architecture or run on a system that blocks unsigned binaries.
+
+## Get the source
+
+[Verify the archive](#install/verify-the-download) and extract it to a new folder. The steps below assume the source files, including `configure`, are in `~/baash`. Keep the build folder separate. Use paths without spaces. If you already have a source tree, [check it before updating](#build/update-a-build).
+
+For the latest development code instead of the release archive, use Git.
 
 ```sh
 cd "$HOME" &&
 git clone https://github.com/Fibonoir/baash.git
 ```
 
-Git creates a folder called `baash`. If that folder or `baash-build` already exists, see [updating an existing build](#build/update-a-build). Keep your source files and compiled files separate.
+## Linux
 
-## Build BAASH
+Install the tools in Ubuntu or WSL. Other distributions use different package names.
+
+```sh
+sudo apt update &&
+sudo apt install git build-essential libncurses-dev pkg-config
+```
+
+Install the [stable Rust toolchain](https://rust-lang.org/tools/install/) with Cargo. Open a fresh terminal and check `rustc --version` and `cargo --version`. Build from a new directory beside the source.
 
 ```sh
 mkdir "$HOME/baash-build" &&
@@ -260,42 +349,22 @@ make -j4 baash &&
 ./baash --version
 ```
 
-The first build needs an internet connection to download libraries. You’ll see a lot of output. When it finishes, look for a line starting with `BAASH`. If the build stops, see [build errors](#build/linux).
-
-## Start BAASH
-
-```sh
-export PATH="$HOME/baash-build:$PATH"
-baash
-```
-
-The first line tells this terminal where to find the program. The second opens a BAASH prompt in the same window. Try the [first five minutes](#tour), then [choose a profile](#profiles). Type `exit` when you’re done.
-
-In a new window, repeat the two lines above or [set up a personal copy](#build/run-baash-by-name).
-%% Install|build|Build from source
-For a first build, follow the steps for [Linux or WSL](#linux), [macOS](#macos) or [Windows](#windows). This page explains the directory layout, common errors and how to rebuild.
-
-## Linux
-
-Start with the source in `~/baash`. Run `configure` from an empty folder beside the source. It checks which libraries are available. Keep the bundled Readline editor, which handles keystrokes.
-
-```sh
-mkdir "$HOME/baash-build" &&
-cd "$HOME/baash-build" &&
-../baash/configure --prefix="$HOME/.local" --without-bash-malloc &&
-make -j4 baash
-```
-
-If `configure` is missing, run `ls "$HOME/baash/configure"` and check where you cloned the repository. If Cargo can’t find a compiler, check `rustc --version` in a new terminal. If menus are missing, install the ncurses development headers and configure again in a fresh build directory.
+Keep the bundled Readline editor. If menus are missing, install the ncurses development headers and configure again in a fresh build directory. The first build can download dependencies.
 
 ## macOS
 
-From the source folder, use the included script. It builds for your Mac’s processor. If it fails, look at the last lines of `configure.log` or `build.log` in the build folder.
+Install Apple’s command line tools with `xcode-select --install` if needed. Install [Rust and Cargo](https://rust-lang.org/tools/install/), then open a fresh terminal. The included script builds for your Mac’s processor.
 
 ```sh
 cd "$HOME/baash" &&
 sh macos/build.sh "$HOME/baash-build"
 ```
+
+If it fails, check `configure.log` or `build.log` in the build folder.
+
+## Windows
+
+For native Windows x64, follow the [MSYS2 packaging instructions](https://github.com/Fibonoir/baash/blob/main/CONTRIBUTING.md#building-on-windows-x64). To compile in Ubuntu on WSL, follow the [Linux steps](#build/linux).
 
 ## Run BAASH by name
 
@@ -335,7 +404,7 @@ Change the [prompt and menus](#themes) in `config.toml`. Change the font, backgr
 
 ## Find your config
 
-In a terminal where [baash is on your PATH](#build/run-baash-by-name), run these commands.
+In a terminal where [baash is on your PATH](#install/run-baash-by-name), run these commands.
 
 ```sh
 baash --doctor
@@ -542,7 +611,7 @@ baash --art
 baash --art mini
 ```
 
-`--fetch` shows a shell summary. `--art` prints just the ram. Automatic sizing uses Hook above 62 columns, Mini at 53 through 62 and no art below that. The animated ram on the homepage is separate website artwork.
+`--fetch` shows a shell summary. `--art` prints just the ram. Both terminal sizes use a still version of the homepage portrait. Automatic sizing uses Hook above 62 columns, Mini at 53 through 62 and no art below that. If you see the older drawing, [check which copy you’re running](#profiles/check-the-active-profile).
 
 For a custom drawing, save printable ASCII as `art.txt` beside your config, up to 96 columns and 48 lines. Check it with `baash --art custom`. Set `art = "custom"` under `[appearance]` to keep it. Add `greeting = true` to see your summary on startup.
 
@@ -551,7 +620,7 @@ For a custom drawing, save printable ASCII as `art.txt` beside your config, up t
 Use `baash --plain` for ordinary Bash editing with your normal startup files. A nonempty `NO_COLOR` also skips the enhanced prompt. To turn off only syntax highlighting while keeping menus, use `BAASH_HIGHLIGHT=0 baash`.
 
 %% Configuration|profiles|Terminal profiles|Profiles
-A profile lets you open a separate window with its own command, colors and font. You can keep your usual terminal and login shell. First [build BAASH](#install). The examples assume the executable is at `~/baash-build/baash` on Linux or macOS.
+A profile lets you open a separate window with its own command, colors and font. You can keep your usual terminal and login shell. First [install BAASH](#install). The examples assume the downloads are in `~/baash-app` on Linux and macOS or `%LOCALAPPDATA%\Programs\BAASH` on Windows. Substitute the folder you chose.
 
 ## Match the colors
 
@@ -570,13 +639,19 @@ The shell draws its own selection with white text on `#4559F5`. The slightly dar
 
 ## Windows Terminal
 
-For an Ubuntu build on WSL, open Windows Terminal settings. Add a profile called `BAASH`. Enter this as its [Command line](https://learn.microsoft.com/en-us/windows/terminal/customize-settings/profile-general#command-line), replacing `Ubuntu` if your distribution has another name.
+Open Windows Terminal settings and add a profile called `BAASH`. For the [native Windows app](#windows/native-windows-builds), use the full Windows path to the top-level executable as its [Command line](https://learn.microsoft.com/en-us/windows/terminal/customize-settings/profile-general#command-line). Print that path in PowerShell.
 
-```text
-wsl.exe -d Ubuntu --cd ~ --exec sh -c "PATH=$HOME/baash-build:$PATH exec baash"
+```powershell
+Join-Path $env:LOCALAPPDATA 'Programs\BAASH\baash.exe'
 ```
 
-If you built the [native Windows package](#windows/native-windows-builds), use the full Windows path to its top-level `baash.exe` instead. Save the profile, open a tab with it and run `baash --script version`.
+For [Ubuntu in WSL](#windows/use-wsl), create a separate profile named `BAASH WSL` and use this command line. Replace `Ubuntu` if your distribution has another name.
+
+```text
+wsl.exe -d Ubuntu --cd ~ --exec sh -c "PATH=$HOME/baash-app:$PATH exec baash"
+```
+
+Save the profile, open a tab with it and run `baash --doctor` to check which platform is active.
 
 To add the matching colors, back up your Windows Terminal `settings.json`. Copy the object from [ridge.json](https://github.com/Fibonoir/baash/blob/main/brand/palettes/ridge.json) into the top-level [schemes array](https://learn.microsoft.com/en-us/windows/terminal/customize-settings/color-schemes). Keep the existing schemes and separate objects with commas. Select **BAASH Ridge** under your profile’s Appearance settings and save.
 
@@ -592,51 +667,16 @@ To keep a solid version, duplicate the profile as `BAASH Solid`, set its opacity
 
 ## macOS
 
-Generate optional presets from the source with Python 3. Use a fresh folder so you keep any existing presets.
-
-```sh
-cd "$HOME/baash" &&
-mkdir "$HOME/baash-presets" &&
-python3 macos/presets.py "$HOME/baash-presets"
-```
+Look in `~/baash-app/presets` for terminal profiles. If you built from source, [generate the presets with Python](https://github.com/Fibonoir/baash/blob/main/docs/MACOS.md#terminal-profiles).
 
 In Terminal, open **Settings**, then **Profiles**. [Import](https://support.apple.com/guide/terminal/import-and-export-terminal-profiles-trml4299c696/mac) `BAASH Ridge Solid.terminal` from the `Solid` folder, or choose `BAASH Ridge Glass.terminal` in `Glass` for 88% opacity. Open that profile and start BAASH.
 
 ```sh
-export PATH="$HOME/baash-build:$PATH"
+export PATH="$HOME/baash-app:$PATH"
 baash
 ```
 
-The presets set colors and keyboard options. They leave the shell choice to you. To generate Glacial presets, pass `glacial` after a different output folder. See the [macOS guide](https://github.com/Fibonoir/baash/blob/main/docs/MACOS.md#terminal-profiles) for iTerm2, Ghostty, Kitty and WezTerm.
-
-## Alacritty
-
-On Linux or macOS, save this as a separate file named `~/baash-alacritty.toml`. These are [Alacritty settings](https://alacritty.org/config-alacritty.html). Keep them separate from `baash/config.toml`.
-
-```toml
-[window]
-opacity = 1.0
-
-[colors.primary]
-background = "#171F30"
-foreground = "#E3ECFF"
-
-[colors.cursor]
-text = "#171F30"
-cursor = "#FF8755"
-
-[colors.selection]
-text = "#FFFFFF"
-background = "#4357F1"
-```
-
-Launch a window with the [alternate config](https://alacritty.org/cmd-alacritty.html). Adjust the colors in that file and reopen the window to compare.
-
-```sh
-PATH="$HOME/baash-build:$PATH" alacritty --config-file "$HOME/baash-alacritty.toml" -e "$HOME/baash-build/baash"
-```
-
-Open Alacritty normally to return to your usual settings.
+The presets set colors and keyboard options. They leave the shell choice to you. See the [macOS guide](https://github.com/Fibonoir/baash/blob/main/docs/MACOS.md#terminal-profiles) for iTerm2, Ghostty, Kitty and WezTerm.
 
 ## Check the active profile
 
@@ -669,11 +709,7 @@ Type `BAASH_TAB=bash` at the prompt and press Enter to use Readline’s own list
 
 **Ctrl-O** toggles a wide Ridge or Glacial preview. In history search, **Ctrl-T** changes scope and **Ctrl-Y** refreshes it. To see the key list without opening a menu, run `baash --keys`.
 %% Using BAASH|projects|Project commands
-Open BAASH in a project folder. Press **Ctrl-X p** to see tasks you can run there. If you followed the [setup guide](#install), try the BAASH repository itself.
-
-```sh
-cd "$HOME/baash"
-```
+Open BAASH in a Git repository and press **Ctrl-X p**. If you have the BAASH source checkout, try `cd "$HOME/baash"` first. The extracted download works from any project folder.
 
 Hold Ctrl and tap X, release both, then tap p. Type `status` and look for `git status -sb`. Press Enter to insert it, read the line and press Enter again to run it. Git shows the branch and any changed files.
 
@@ -949,7 +985,21 @@ The bundled example lists files larger than 100 MB. One filename contains a spac
 
 ## Read the data
 
-The example files are in the [source repository](https://github.com/Fibonoir/baash/tree/main/examples/script). If you followed the setup guide, change to their folder and print the input file.
+Find [the example files](https://github.com/Fibonoir/baash/tree/main/examples/script) under `examples/script` in the package or source tree. Use the command for your installation inside BAASH.
+
+**Linux, WSL or macOS download**
+
+```sh
+cd "$HOME/baash-app/examples/script" && cat inventory.json
+```
+
+**Native Windows download** at the [suggested location](#windows)
+
+```sh
+cd "$(cygpath -u "$LOCALAPPDATA")/Programs/BAASH/examples/script" && cat inventory.json
+```
+
+**Source checkout**
 
 ```sh
 cd "$HOME/baash/examples/script" && cat inventory.json
@@ -1013,11 +1063,7 @@ printf '%s\n' '[{"name":"build.zip","size":"120MB"}]' | baash --script run repor
 
 Look for `B2104` and `$[0].size`. The decoder found a string in the first record’s `size` field. Use the number `120000000` there. Run `baash --script explain B2104` for the full explanation.
 %% BAASH Script|script-cli|Script command reference|Command reference
-Use `baash --script` before the action. These examples use `report.baax` from the [inventory guide](#report). Start in the folder containing that file.
-
-```sh
-cd "$HOME/baash/examples/script"
-```
+Use `baash --script` before the action. These examples use `report.baax`. Start in the [folder containing that file](#report/read-the-data).
 
 ## Check and format
 
@@ -1146,7 +1192,7 @@ The digest covers the runbook, typed inputs, resolved directories and argument l
 
 The run stops at the first failed step. To request an interactive retry, add `--ask-retry` immediately after the pin. Check for partial changes before typing `retry`. Press Enter to stop. Retrying a step won’t undo earlier work.
 %% Extensions|adapters|Other shells
-An adapter lets you browse project commands from a different shell. Use only the block for your own shell. The examples assume the [Linux build](#linux) and source folders are in your home directory. Check that the shortcut is free first. The change lasts until you close this session.
+An adapter lets you browse project commands from a different shell. Use only the block for your own shell. The examples below assume the [source checkout and local build](#build) are in `~/baash` and `~/baash-build`. For the Linux download, replace both directory names with `baash-app`. Check that the shortcut is free first. The change lasts until you close this session.
 
 ## Bash
 
@@ -1220,13 +1266,19 @@ baash --settings
 
 ## Command not found
 
-If you followed [Get started](#install), check the program directly.
+For a native Windows download, open PowerShell and check the full path.
 
-```sh
-"$HOME/baash-build/baash" --version
+```powershell
+& "$env:LOCALAPPDATA\Programs\BAASH\baash.exe" --version
 ```
 
-If that works, [add the build folder to PATH](#build/run-baash-by-name). If the file is missing, check the last few lines from your build. A failed build can leave a folder without an executable.
+For a Linux or macOS download, run this in the terminal.
+
+```sh
+"$HOME/baash-app/baash" --version
+```
+
+If that works, [add the package folder to PATH](#install/run-baash-by-name). For a [local build](#build/run-baash-by-name), use `~/baash-build` in place of `~/baash-app`. If the file is missing, check the extraction location or build output.
 
 ## The prompt prints internal commands
 
@@ -1248,7 +1300,7 @@ By default, BAASH keeps its extra history details in memory. Private sessions al
 
 ## Script is missing
 
-Run `"$HOME/baash-build/baash" --script version`. If this works but `baash --script version` fails, your shell is finding another copy first. Check `type -a baash` and [update your path](#build/run-baash-by-name).
+Run the [full-path check](#help/command-not-found) with `--script version` in place of `--version`. If this works but `baash --script version` fails, your shell is finding another copy first. Check `type -a baash` inside Bash or BAASH and [update your path](#install/run-baash-by-name).
 
 ## Report a problem
 
@@ -1264,7 +1316,7 @@ Your terminal draws the window. Your shell reads and runs the commands inside it
 
 ## Builds and source
 
-This guide follows the [main branch on GitHub](https://github.com/Fibonoir/baash). For build instructions, see [Get started](#install). Read the [test notes](https://github.com/Fibonoir/baash/blob/main/docs/RELEASE.md) for what has been tested on each platform.
+This guide follows the [main branch on GitHub](https://github.com/Fibonoir/baash). See [downloads](#install) or [build from source](#build). Read the [test notes](https://github.com/Fibonoir/baash/blob/main/docs/RELEASE.md) for what has been tested on each platform.
 
 ## License
 

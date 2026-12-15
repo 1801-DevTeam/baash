@@ -20,3 +20,9 @@ The heading `%% group|id|title|short title` in `pages.md` starts a page. Keep ex
 `shell.html` contains the common layout. `home.html` and `home.css` define the homepage. Run the build from a full checkout, since the theme gallery uses the palettes under `brand/` and the code excerpt comes from `examples/script/report.baax`. `app.js` handles search, navigation, light and dark mode and playback. The character data lives in `source.json` and `poise.js` draws it. The bundled fonts are licensed under the SIL Open Font License. Keep each matching OFL text file with its font.
 
 Before publishing, check that the six theme previews agree on the homepage and in the theme guide. Try keyboard selection and copy the matching TOML. Check that the ram, recordings and code blocks stay dark in light mode. Test keyboard navigation, reduced motion, narrow screens, search, code copying and section links. Check the getting started commands against the current shell build.
+
+## Preview downloads
+
+Follow the [release procedure](../release/README.md). `preview.txt` pins a published GitHub prerelease for offline use and network failures. The live download pages request the public release list without credentials or a referrer. Allow `connect-src https://api.github.com/repos/Fibonoir/baash/releases` in the site policy. The site accepts complete BAASH preview sets, builds download links using the project’s fixed GitHub URL and keeps the selected release consistent once a download starts. GitHub’s latest-release alias excludes prereleases.
+
+Before deployment, verify links with GitHub unavailable and with a newer complete preview. Confirm the Linux copy command, package links and SHA256SUMS all refer to the same tag. Verify the four downloads, matching source archives and checksums from a fresh page after deployment.

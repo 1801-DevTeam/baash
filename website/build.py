@@ -28,7 +28,11 @@ def highlight(m):
     s=re.sub(r'''".*?"|'.*?'|(?m:^#.*$)|(?<!\w)--[\w-]+|\b(?:baash|fn|let|var|test|type|return|true|false|print|where|map|json\.write|sort_by|use|stream|echo|printf|exit|make|sudo|tar|shasum|sha256sum|Get-FileHash|export|bind|source|assert_eq|cd)\b''',color,s)
     lang=m.group(1)
     return f'<div class="snippet"><div class="lang">{lang}<button class="copy" aria-label="Copy code" title="Copy code">@i:copy@</button></div><pre tabindex="0"><code>{s}</code></pre></div>'
+preview = read('preview.txt').strip()
+if not re.fullmatch(r'preview-[0-9a-f]{12}', preview):
+    raise ValueError('Expected preview-<12 hex characters>')
 def page_html(raw):
+    raw=raw.replace('@PREVIEW@',preview).replace('@REVISION@',preview[8:])
     raw=raw.replace('@KEYS@',read('keys.md') if Path('keys.md').exists() else '')
     out=markdown.markdown(raw,extensions=['fenced_code','tables','sane_lists'])
     out=re.sub(r'<pre><code class="language-([\w.-]+)">(.*?)</code></pre>',highlight,out,flags=re.S)

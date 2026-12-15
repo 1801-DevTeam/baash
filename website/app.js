@@ -174,11 +174,55 @@ function track(){
  });
 }
 addEventListener('scroll',track,{passive:true});addEventListener('resize',track);
+// A prerelease has no GitHub /latest alias. Pin the whole page to one verified set.
+let checkedRelease=false,downloadStarted=false;
+const releases='https://github.com/Fibonoir/baash/releases';
+const fallbackTag=$('[data-preview]').dataset.preview;
+const requiredFiles=['baash-windows-x64.zip','baash-macos-arm64.tar.gz','baash-macos-x86_64.tar.gz',
+ 'baash-linux-x86_64.tar.gz','baash-source.tar.gz','baash-windows-msys2-sources.zip','SHA256SUMS'];
+function completePreview(r){
+ return !r.draft&&r.prerelease&&/^preview-[0-9a-f]{12}$/.test(r.tag_name)&&Array.isArray(r.assets)
+   &&requiredFiles.every(name=>r.assets.some(a=>a.name===name&&a.state==='uploaded'&&a.size>0));
+}
+for(const link of $$('a[href^="'+releases+'/download/"]')){
+ link.addEventListener('pointerdown',()=>{downloadStarted=true});
+ link.addEventListener('click',()=>{downloadStarted=true});
+}
+async function checkRelease(){
+ if(checkedRelease||location.protocol==='file:')return;
+ checkedRelease=true;
+ try{
+  const response=await fetch('https://api.github.com/repos/Fibonoir/baash/releases?per_page=10',{
+   credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(4500)
+  });
+  if(!response.ok)return;
+  const items=await response.json();
+  const next=items.find(completePreview);
+  if(!next||next.tag_name===fallbackTag||downloadStarted)return;
+  const tag=next.tag_name;
+  for(const a of $$('a[href^="'+releases+'/"]'))a.href=a.href.replace('/'+fallbackTag,'/'+tag);
+  for(const block of $$('pre code')){
+   if(block.textContent.includes(releases+'/download/'+fallbackTag))
+    block.textContent=block.textContent.replaceAll('/'+fallbackTag+'/', '/'+tag+'/');
+  }
+  $('[data-preview]').textContent=tag.slice(8);
+ }catch{/* Offline, blocked or rate-limited. Keep the complete embedded release. */}
+}
+const formerSections=new Map([
+ ['profiles/alacritty','profiles/match-the-colors'],['tour/test-a-script','tour/try-baash-script'],
+ ['windows/check-for-ubuntu','windows/use-wsl'],['windows/build-in-ubuntu','build/linux'],
+ ['windows/open-baash-again','windows/run-baash-by-name'],['install/how-to-follow-a-guide','install/choose-a-platform'],
+ ['macos/get-the-tools','build/macos'],['macos/download-and-build','build/macos'],
+ ['linux/install-the-tools','build/linux'],['linux/download-the-source','build/get-the-source'],
+ ['linux/build-baash','build/linux']
+]);
 function route(){
  if(finder.open)finder.close();
  let hash=location.hash.slice(1);
  if(hash==='content'){$('#content').focus();return}
+ hash=formerSections.get(hash)||hash;
  let key=hash.split('/')[0];
+ if(['install','windows','linux','macos','build'].includes(key))checkRelease();
  const page=byId.get(key);
  toggleDrawer();
  if(active)active.hidden=true;
@@ -225,6 +269,7 @@ $('.keyfilter').addEventListener('input',filterKeys);
 let toast;
 function notify(s){clearTimeout(toast);$('#message').textContent=s;toast=setTimeout(()=>$('#message').textContent='',2300)}
 for(let btn of $$('.copy'))btn.onclick=async()=>{
+ if(btn.closest('[data-page=linux]'))downloadStarted=true;
  const code=$('pre code',btn.closest('.snippet'));
  let ok=false;
  try{await navigator.clipboard.writeText(code.textContent);ok=true}

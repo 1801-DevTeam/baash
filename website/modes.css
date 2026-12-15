@@ -179,3 +179,17 @@ a.btn:not(.outline):active,.cta .btn:not(.outline):active{background:var(--press
 .window:not(:fullscreen) .stage{margin:1px}
 .cta .btn:not(.outline):active{box-shadow:inset 0 0 0 2px var(--onTint)}
 @media(hover:hover){.topics a:hover,.platform a:hover{border-color:var(--hair)}}
+
+/* Keep archive links adjacent to their setup guide, even on narrow screens. */
+.downloadList{margin-block:1rem 1.5rem;border-block:1px solid var(--hair)}
+.downloadRow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.5rem 1rem;padding:1rem 0}
+.downloadRow+.downloadRow{border-top:1px solid var(--hair)}
+.downloadRow>div{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:.875rem}
+.downloadRow>div .ico{width:1.35rem;height:1.35rem;grid-row:1/3;color:var(--ink)}
+.downloadRow>div a{color:var(--link);text-decoration:underline;text-underline-offset:.2em;font-size:.9375rem;line-height:1.7;justify-self:start}
+.downloadRow>.btn{gap:.625rem;min-height:44px;padding:.625rem 1rem;font-size:.9375rem;font-weight:650;min-width:12rem}
+.downloadRow>.btn .ico{width:1.125rem;height:1.125rem}
+@container reading (max-width:31rem){
+ .downloadRow{grid-template-columns:1fr;gap:.75rem}
+ .downloadRow>.btn{min-width:0}
+}
