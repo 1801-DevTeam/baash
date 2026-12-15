@@ -1,0 +1,16 @@
+Try BAASH and experimental BAASH Script in your terminal. Each archive contains the full source revision in `REVISION`. The shell banner can be shared by multiple preview builds.
+
+| Platform | Download |
+| --- | --- |
+| Windows x64, no WSL required | `baash-windows-x64.zip` |
+| macOS, Apple silicon | `baash-macos-arm64.tar.gz` |
+| macOS, Intel | `baash-macos-x86_64.tar.gz` |
+| Linux or WSL x86_64, Ubuntu 24.04 or compatible | `baash-linux-x86_64.tar.gz` |
+
+Compare the download with `SHA256SUMS`. Extract into a fresh folder and keep the previous one for rollback. On Windows run the top-level `BAASH\baash.exe`. On Linux and Mac run `./baash` in the extracted folder. Type `exit` to return.
+
+**Preview software.** Windows builds are unsigned. The Mac executables carry ad hoc signatures and are not notarized. Keep platform protections enabled. If a binary is blocked, use the [source build instructions](https://baashell.com/#build).
+
+[Installation and updates](https://baashell.com/#install) · [First five minutes](https://baashell.com/#tour)
+
+The matching source is `baash-source.tar.gz`, including locked Rust dependencies, license notices and build scripts. The Windows runtime also uses `baash-windows-msys2-sources.zip`. GitHub’s automatically generated source archives omit these bundled dependencies.

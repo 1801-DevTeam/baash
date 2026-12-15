@@ -4,7 +4,7 @@
 
 BAASH extends GNU Bash with project commands, scoped history, command editing and pipeline inspection. Use ordinary Bash syntax at the prompt. The same executable includes an experimental language for building typed command-line tools. Run `baash --script version` to check for it and [try the report](#write-and-test-a-command) when you’re ready.
 
-This reference assumes you have already [built BAASH](../README.md#install-or-build). Run `baash --version` to check that your terminal can find the program. For examples that use project files, start in the source folder. The commands below assume the source is in `~/baash` with the build in `~/baash-build`.
+This reference assumes you have already [installed BAASH](../README.md#install-or-build). Run `baash --version` to check that your terminal can find the program. For examples that use project files, start in the source folder. The commands below assume the source is in `~/baash` with the build in `~/baash-build`.
 
 ```sh
 cd "$HOME/baash" &&
@@ -88,7 +88,6 @@ No profiles, fonts or terminal colors are installed by a source build. For an op
 
 - [Windows Terminal and WSL](https://baashell.com/#profiles/windows-terminal) covers creating a profile and a desktop shortcut. See [native Windows](WINDOWS.md) for the packaged executable.
 - [macOS profiles](MACOS.md#terminal-profiles) cover Terminal, iTerm2, Ghostty, Kitty and WezTerm.
-- [Alacritty](https://baashell.com/#profiles/alacritty) has a standalone TOML example for trying Ridge in one window.
 
 ### Ram artwork
 

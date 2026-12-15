@@ -65,13 +65,15 @@ The extension alone doesn’t select a parser. Use `baash --script run file.baax
 
 ## Install or build
 
-BAASH is in development. Build it from source to try the current version. There are no official binary releases yet.
+[Download a preview](https://baashell.com/#install) or browse [GitHub releases](https://github.com/Fibonoir/baash/releases). Pick your platform and compare the file with the same release’s `SHA256SUMS`. Keep the old folder until you’ve tried the update.
 
-- **[Linux and WSL](https://baashell.com/#linux)** covers the Ubuntu packages and the first build.
-- **[macOS](https://baashell.com/#macos)** uses Apple’s command line tools and Rust.
-- **[Windows](https://baashell.com/#windows)** starts with Ubuntu in WSL. There’s also an [experimental native x64 build](CONTRIBUTING.md#building-on-windows-x64).
+- **[Windows x64](https://baashell.com/#windows)** · Extract the whole ZIP. Run the top-level `BAASH\baash.exe` from PowerShell. No WSL required. The executable is unsigned.
+- **[macOS](https://baashell.com/#macos)** · Choose Apple silicon or Intel. The binaries have ad hoc signatures and haven’t been notarized.
+- **[Linux and WSL](https://baashell.com/#linux)** · Extract the x86_64 archive on Ubuntu 24.04 or compatible and run `./baash` in the extracted folder.
 
-### Linux quick start
+Type `exit` to return to the shell you started from. If your system blocks a binary, keep its protections enabled and [build from source](https://baashell.com/#build).
+
+### Optional Linux source build
 
 You’ll need Git, GCC, GNU Make, ncurses development headers and a current stable [Rust toolchain](https://rust-lang.org/tools/install/) with Cargo. Start in a directory that doesn’t already contain `baash` or `baash-build`. The first build downloads dependencies.
 

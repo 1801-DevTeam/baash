@@ -1,0 +1,112 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: BAASH preview
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish a GitHub prerelease if all packages pass
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: baash-preview
+  cancel-in-progress: false
+
+jobs:
+  unix:
+    if: github.repository == 'Fibonoir/baash' && github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {runner: ubuntu-24.04, arch: x86_64, platform: linux}
+          - {runner: macos-15, arch: arm64, platform: macos}
+          - {runner: macos-15-intel, arch: x86_64, platform: macos}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.13'
+      - name: Build, package and test the extracted shell
+        shell: bash
+        run: bash release/unix.sh "${{ matrix.platform }}" "${{ matrix.arch }}"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: preview-${{ matrix.platform }}-${{ matrix.arch }}
+          path: dist/*.tar.gz
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+
+  windows:
+    if: github.repository == 'Fibonoir/baash' && github.ref == 'refs/heads/main'
+    runs-on: windows-2025
+    timeout-minutes: 55
+    steps:
+      - name: Preserve POSIX line endings in shell and build scripts
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.14'
+      - name: Build the native ZIP and package the corresponding MSYS2 sources
+        shell: pwsh
+        run: python windows/release.py --workspace D:\bw --out D:\dist
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: preview-windows-x64
+          path: D:\dist\baash-windows-*.zip
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+
+  verify:
+    runs-on: ubuntu-24.04
+    needs: [unix, windows]
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53
+        with:
+          pattern: preview-*
+          merge-multiple: true
+          path: dist
+      - run: python3 release/verify.py dist "$GITHUB_SHA"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: verified-checksums
+          path: dist/SHA256SUMS
+          retention-days: 1
+          if-no-files-found: error
+
+  publish:
+    needs: verify
+    if: inputs.publish && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53
+        with:
+          merge-multiple: true
+          path: dist
+      - name: Publish the complete set from this run only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash release/publish.sh
