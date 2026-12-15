@@ -1,6 +1,6 @@
 # BAASH for Windows x64
 
-Private development build. Extract the entire ZIP to a short folder on local NTFS, such as `C:\Tools\BAASH`. Open **baash.exe** at its top level or run it from PowerShell in your project. Keep the adjacent folders together. There is no installer, WSL dependency, registry change or package setup. You can move the folder after closing all its sessions.
+These notes describe the experimental native Windows package. For a first build, see [Windows setup](https://baashell.com/#windows) or the [x64 packaging instructions](../CONTRIBUTING.md#building-on-windows-x64). If you built a ZIP, extract the entire folder to a short path on local NTFS such as `C:\Tools\BAASH`. Run `baash.exe` from that folder. Keep the adjacent folders together. The native package runs without WSL.
 
 ## Try it
 
@@ -33,4 +33,4 @@ For upgrades, extract into a fresh sibling folder. Verify the new executable, th
 
 ## Compatibility
 
-This build uses the MSYS2 POSIX environment and its bundled runtime. Windows file locking, permissions, case sensitivity, process startup costs and console signals can differ from Linux. A pinned parent directory may resist renaming during Script preview. MSYS emulated symlinks are understood by the bundled tools. Native Windows applications can see a different representation. This package is unsigned and private. See REVISION, docs/RELEASE.md, COPYING, licenses and usr/share/licenses.
+This build uses the MSYS2 POSIX environment and its bundled runtime. Windows file locking, permissions, case sensitivity, process startup costs and console signals can differ from Linux. A pinned parent directory may resist renaming during Script preview. MSYS emulated symlinks are understood by the bundled tools. Native Windows applications can see a different representation. Development packages are unsigned. See REVISION, docs/RELEASE.md, COPYING, licenses and usr/share/licenses.

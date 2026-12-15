@@ -1,6 +1,6 @@
 # BAASH on macOS
 
-Private development builds only. Use `REVISION` to identify the checkout. The banner still says rc.2. See [native test evidence](RELEASE.md) for what has run on real hosts. The compiler targets macOS 13 or later. Script plans require readable directories on macOS to pin directory identities. A deployment target alone cannot establish compatibility.
+To build BAASH on your Mac, start with the [macOS guide](https://baashell.com/#macos). The archive instructions below describe development packages. There is no official binary release yet. See [native test results](RELEASE.md) for platform coverage. The compiler targets macOS 13 or later. A deployment target alone cannot establish compatibility. Script plans require readable directories on macOS to identify working directories.
 
 ## Run alongside your current shell
 

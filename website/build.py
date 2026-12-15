@@ -1,0 +1,70 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+from pathlib import Path
+import base64, os, re
+os.chdir(Path(__file__).parent)
+
+import markdown
+from bs4 import BeautifulSoup
+
+def read(n):return Path(n).read_text('utf-8-sig')
+def b64(data):return base64.b64encode(data).decode()
+def font(f):return b64(Path(f+'.woff2').read_bytes())
+icons=dict(terminal="m4 5 7 7-7 7m9 0h8",search="M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6",out="M6 18 18 6M6 6h12v12",arrow="M4 12h16m-7-7 7 7-7 7",book="M12 6c-3-2-6-2-10-1v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1Zm0 0v14",pause="M8 5v14m8-14v14",play="M6 4v16l13-8Z",left="m15 6-6 6 6 6",right="m9 6 6 6-6 6",down="m6 9 6 6 6-6",menu="M3 6h18M3 12h18M3 18h18",copy="M8 10a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2ZM15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2",check="m4 12 5 5L20 6",link="m10 13 4-4M8 10l-3 3a4.25 4.25 0 0 0 6 6l3-3m2-2 3-3a4.25 4.25 0 0 0-6-6l-3 3",file="M5 3h9l5 5v13H5Zm8 0v6h6M9 13h6m-6 4h6",hash="M10 3 6 21M18 3l-4 18M4 9h17M3 15h17",keys="M2 5h20v14H2Zm4 4h.3m3.7 0h.3m3.7 0h.3m3.7 0h.3M7 15h10",paint="M12 3a9 9 0 1 0 0 18c4 0-1-6 3-6h2c6 0 5-12-5-12ZM7 12h.2M9 8h.2M14 7h.2M17 10h.2",history="M3 12a9 9 0 1 1 3 7m-3-12v5h5m4-5v6l4 2",code="M7 7l-5 5 5 5M17 7l5 5-5 5M14 4l-4 16",git="M6 3v14m0 0a2.5 2.5 0 1 0 .1 0M18 8a2.5 2.5 0 1 0-.1 0M6 16c7 0 12-1 12-8",info="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0Zm-9 4v-5m0-4v.5")
+icons={k:v for k,v in icons.items() if k in ['terminal','search','pause','play','down','menu','copy','check','link','file','hash','info']}
+icons.update({'sun': 'M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5', 'moon': 'M21 13A9.1 9.1 0 1 1 11 3a7.5 7.5 0 0 0 10 10Z', 'download': 'M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4', 'sliders': 'M3 7h3m5 0h10M3 17h10m5 0h3M11 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0Zm7 10a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0Z', 'plug': 'M9 3v5m6-5v5M5 8h14M7 8v4a5 5 0 1 0 10 0V8m-5 9v4', 'help': 'M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 1 1 19 0ZM9.1 9a3 3 0 1 1 4.7 2.6C12.4 12.5 12 13 12 14m0 3h.01', 'prompt': 'M5 3.5h14A2.5 2.5 0 0 1 21.5 6v12a2.5 2.5 0 0 1-2.5 2.5H5A2.5 2.5 0 0 1 2.5 18V6A2.5 2.5 0 0 1 5 3.5ZM7 9l3 3-3 3m6 0h4', 'compass': 'M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 0 1 19 0ZM16.3 7.7l-2.8 5.8-5.8 2.8 2.8-5.8 5.8-2.8Z', 'branch': 'M6 4v12m0 0a2.75 2.75 0 1 0 .01 0M18 8.5a2.75 2.75 0 1 0-.01 0M6 16c0-6 12 0 12-7.5', 'pipe': 'M2 4h6v6H2zM16 14h6v6h-6zM8 7h2a2 2 0 0 1 2 2v6a2 2 0 0 0 2 2h2', 'keyboard': 'M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 12h.01M10 12h.01M14 12h.01M18 12h.01M9 15h6', 'linux': 'M8 9c0-4 1.25-7 4-7s4 3 4 7c1.8 2.4 3.5 5.1 3.5 8M4.5 17C4.5 14 6 11.6 8 9M9.3 7h.01m5.4 0h.01M10 9.4l2 1.2 2-1.2M8 15c.2-1.1.6-2 1.2-2.8M16 15a9 9 0 0 0-1.2-2.8M5.2 17l-2.4 2.3q-.5 1 1 1.3l4.8 1q2 .3 1-1.6l-2.7-3q-.9-1-1.7 0ZM18.8 17l2.4 2.3q.5 1-1 1.3l-4.8 1q-2 .3-1-1.6l2.7-3q.9-1 1.7 0ZM10 20h4', 'folder': 'M2.5 7V5c0-1 .8-1.5 1.8-1.5h5l2.4 3H20A1.5 1.5 0 0 1 21.5 8v10a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2V7Z', 'code': 'm7 7-5 5 5 5m10-10 5 5-5 5M14 3l-4 18', 'book': 'M12 20c-2-2-6-2.5-10-1.5v-14c4-1 8-.5 10 1.5 2-2 6-2.5 10-1.5v14c-4-1-8-.5-10 1.5Zm0-14v14'})
+symbols='<svg style="display:none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">'+''.join(f'<symbol id="i-{i}" viewBox="0 0 24 24"><path d="{d}"/></symbol>' for i,d in icons.items())+'''<symbol viewBox="0 0 24 24" id="i-github"><path stroke="none" fill="currentColor" d="M12 .8a11.5 11.5 0 0 0-3.63 22.42c.58.1.79-.25.79-.56v-2.14c-3.21.7-3.88-1.36-3.88-1.36-.52-1.34-1.28-1.7-1.28-1.7-1.04-.72.08-.7.08-.7 1.16.08 1.77 1.2 1.77 1.2 1.02 1.77 2.69 1.26 3.35.96.11-.75.4-1.26.73-1.55-2.56-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.16 1.19a11 11 0 0 1 5.76 0c2.19-1.5 3.16-1.19 3.16-1.19.64 1.59.24 2.76.12 3.05.74.81 1.18 1.84 1.18 3.1 0 4.43-2.7 5.4-5.25 5.68.41.36.78 1.06.78 2.14v3.16c0 .31.2.67.79.56A11.5 11.5 0 0 0 12 .8Z"/></symbol></svg>'''
+symbols=symbols[:-6]+'<symbol id="i-windows" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M2 3h9v8H2zM13 3h9v8h-9zM2 13h9v8H2zM13 13h9v8h-9z"/></symbol>\n<symbol id="i-macos" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M16.5 1c.2 2.6-1.8 5.3-4.5 5.2C11.8 3.9 14 1.2 16.5 1ZM20.5 8.5c-3 1.8-3.5 6.1.5 8.1-1 2.9-3.1 6.3-5.2 6-1.3-.1-1.8-.9-3.6-.9-1.7 0-2.6 1-3.9.9C5.7 22.4 2 15.9 3 11.7c.9-4.4 4.4-6.1 7.5-4.9 1.3.5 1.6.7 2.9.1 3.1-1.3 5.7-.4 7.1 1.6Z"/></symbol>'+'</svg>'
+logo=read('Horizontal.svg')
+favicon=logo.split('</g>')[0]+'</g></svg>'
+favicon=re.sub(r'width="2000".*?viewBox=".*?"','viewBox="-0.1 -0.1 1.57 1.57"',favicon)
+player=read("poise.js")
+def highlight(m):
+    s=m.group(2).rstrip('\n')
+    def color(t):
+        v=t.group()
+        cl='str' if v.startswith(('"',"'")) else 'opt' if v.startswith('-') else 'note' if v.startswith('#') else 'cmd'
+        return f'<span class="{cl}">{v}</span>'
+    s=re.sub(r'''".*?"|'.*?'|(?m:^#.*$)|(?<!\w)--[\w-]+|\b(?:baash|fn|let|var|test|type|return|true|false|print|where|map|json\.write|sort_by|use|stream|echo|printf|exit|make|sudo|tar|shasum|sha256sum|Get-FileHash|export|bind|source|assert_eq|cd)\b''',color,s)
+    lang=m.group(1)
+    return f'<div class="snippet"><div class="lang">{lang}<button class="copy" aria-label="Copy code" title="Copy code">@i:copy@</button></div><pre tabindex="0"><code>{s}</code></pre></div>'
+def page_html(raw):
+    raw=raw.replace('@KEYS@',read('keys.md') if Path('keys.md').exists() else '')
+    out=markdown.markdown(raw,extensions=['fenced_code','tables','sane_lists'])
+    out=re.sub(r'<pre><code class="language-([\w.-]+)">(.*?)</code></pre>',highlight,out,flags=re.S)
+    return out.replace('<table>','<div class="tablewrap"><table>').replace('</table>','</table></div>')
+groups={'Install':'download','Configuration':'sliders','Using BAASH':'prompt','BAASH Script':'code','Extensions':'plug','Help':'help'}
+pages=[];nav='';last=None
+for raw in re.split(r'^%% ',read('pages.md'),flags=re.M)[1:]:
+    line,raw=raw.split('\n',1)
+    group,key,title,short=(line+'|').split('|')[:4]
+    short=short or title
+    if group!=last:
+        if last:nav+='</details>'
+        last=group
+        if group:nav+=f'<details><summary>@i:{groups[group]}@<span>{group}</span>@i:down@</summary>'
+    lead={"docs":"@i:book@","tour":"@i:compass@"}.get(key,"")
+    nav+=f'<a class="navlink" href="#{key}">{lead}<span>{short}</span></a>'
+    tree=BeautifulSoup(page_html(raw),'html.parser')
+    for h in tree.find_all('h2'):
+        anchor=key+'/'+re.sub('[^a-z0-9]+','-',h.get_text().lower()).strip('-')
+        h['id']='sec-'+anchor;h['tabindex']='-1'
+        h.append(BeautifulSoup(f'<a href="#{anchor}" aria-label="Link to this section">@i:link@</a>','html.parser'))
+    trail='<a href="#docs">BAASH Docs</a>'+(f' <span aria-hidden="true" class="divider">/</span> <span>{group}</span>' if group else '')+(' <span aria-hidden="true" class="divider">/</span> '+short if key!='docs' else '')
+    pages.append((key,title,f'<article data-page="{key}" data-group="{group}" hidden><div class="crumb">{trail}</div><h1 tabindex="-1">{title}</h1>{tree}'))
+nav+='</details>'
+articles=''
+for i,(key,title,body) in enumerate(pages):
+    pager=''
+    for j in [i-1,i+1]:
+        if 0<=j<len(pages):
+            k,t,_=pages[j]
+            pager+=f'<a href="#{k}"><small>'+('Previous' if j<i else 'Next')+'</small>'+t+'</a>'
+        else:pager+='<span></span>'
+    if key=='docs':body=re.sub(r'<div class="crumb">.*?</div>', '', body)
+    articles+=body+'<nav class="pager" aria-label="Continue reading">'+pager+'</nav></article>\n'
+s=read('shell.html')
+for k,v in dict(ICON=b64(favicon.encode()),STYLE=read("base.css")+read("docs.css")+read('modes.css'),SPACE=font('spacegrotesk'),JET=font('jetbrainsmono'),MAN=font('manrope'),LOGO=logo,SYMBOLS=symbols,PLAYER=player,DATA=read('source.json').replace('<','\\u003c'),APP=read('app.js'),NAV=nav,PAGES=articles,LICENSES='\n'.join(read(f+'.OFL.txt') for f in ['spacegrotesk','jetbrainsmono','manrope'])).items():
+    s=s.replace('@'+k+'@',v)
+s=re.sub(r'@i:(\w+)@',r'<svg aria-hidden="true" class="ico"><use href="#i-\1"/></svg>',s)
+Path('index.html').write_text(s, encoding='utf-8', newline='\n')
+print(len(pages),'pages',len(s),'chars')

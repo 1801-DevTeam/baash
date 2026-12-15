@@ -612,7 +612,7 @@ The entire diff was paths, build, banner and usage.
 Private build 2579e165 plus H05 and H07, Ubuntu WSL and Arch libraries.
 Run test_engine.py with -k history_queries, -k private_artifacts,
 -k retention_across_views and -k slow_export_consumer. All four groups passed. The [history
-example](../README.md#find-a-saved-result) combines a specific pipeline
+example](GUIDE.md#find-a-saved-result) combines a specific pipeline
 stage, flag, duration and outcome. Tests cover exclusive date boundaries,
 an invalid date, a flag after --, quoted text and stale removal keys.
 One targeted deletion leaves the native history fixture unchanged.

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en" data-accent="cobalt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0e0e11">
+<meta name="description" content="BAASH is a version of GNU Bash that helps you find project commands, search history and see which commands failed. Build it on Linux, macOS or Windows with WSL.">
+<link rel="canonical" href="https://baashell.com/">
+<meta property="og:title" content="BAASH · Bash that knows your project">
+<meta property="og:description" content="Find a test, recall a command and see which part of a pipeline failed.">
+<title>BAASH — Bourne Again Again SHell</title>
+<link rel="icon" href="data:image/svg+xml;base64,@ICON@">
+<script>
+try{
+ const saved=localStorage.getItem('baash-web-appearance')||'';
+ const [mode]=saved.split('/');
+ if(mode==='light')document.documentElement.dataset.mode='light';
+
+}catch{}
+</script>
+<style>@STYLE@</style>
+</head>
+<body>
+<noscript>Turn on JavaScript to browse the guides, or read the <a href="https://github.com/Fibonoir/baash#readme">BAASH README on GitHub</a>.</noscript>
+@SYMBOLS@
+<a class="skip" href="#content">Skip to content</a>
+<header><nav class="bar" aria-label="Main">
+<a class="brand" href="#home" aria-label="BAASH home">@LOGO@</a>
+<button class="search" aria-label="Search documentation" aria-keyshortcuts="Control+k Meta+k">@i:search@<span>Search docs</span><kbd class="hot">Ctrl K</kbd></button>
+<a class="hdlink" href="#docs" id="docslink">Docs</a>
+<a class="hdlink scriptlink" href="#script">BAASH Script</a>
+<a class="gh" target="_blank" rel="noopener" title="BAASH on GitHub" aria-label="GitHub (opens in new tab)" href="https://github.com/Fibonoir/baash">@i:github@<span>GitHub</span></a>
+<button type="button" class="themeSwitch" id="appearance" aria-label="Switch to light mode" title="Switch to light mode">@i:sun@</button>
+<a class="btn small" href="#install">Get started</a>
+</nav></header>
+<main id="content" tabindex="-1">
+<section id="landing" aria-labelledby="headline">
+<div class="window" role="region" aria-label="BAASH animated portrait">
+<div class="titlebar">
+<div class="traffic" aria-hidden="true"><i></i><i></i><i></i></div>
+<span>@i:terminal@ baash</span>
+<div class="tools"><button id="pause" aria-label="Pause animation" title="Pause animation">@i:pause@</button></div>
+</div>
+<div class="stage">
+<canvas role="img" width="1600" height="1120" aria-label="Front-facing ram with orange horns, drawn in ASCII"></canvas>
+</div>
+</div>
+<div class="below">
+<div class="intro">
+<h1 id="headline">Bash that knows your project.</h1>
+<p>BAASH adds shortcuts to GNU Bash. Find the right test for a file you changed, recall a command or see which part of a pipeline failed.</p>
+</div>
+<div class="cta"><a class="btn" href="#install">Get started</a><a class="btn outline" href="#docs">@i:book@ Documentation</a></div>
+</div>
+</section>
+<div id="manual" hidden>
+<div class="mobilebar"><button id="browse" aria-controls="side" aria-expanded="false">@i:menu@ Topics</button><button id="inside" aria-controls="toc" aria-expanded="false">On this page @i:down@</button></div>
+<button class="shade" hidden aria-label="Close navigation" tabindex="-1"></button>
+<aside id="side" aria-label="Documentation navigation"><nav>@NAV@</nav></aside>
+<div id="pages">@PAGES@</div>
+<aside id="toc" aria-label="On this page"></aside>
+</div>
+</main>
+<dialog id="finder" aria-label="Search documentation">
+<div class="findinput">@i:search@<input type="search" autocomplete="off" placeholder="Search guides, settings, shortcuts…" aria-label="Search docs" aria-controls="matches" role="combobox" aria-expanded="true" aria-autocomplete="list"><button aria-label="Close search"><kbd>Esc</kbd></button></div>
+<div class="sr" id="searchCount" role="status"></div>
+<div id="matches" role="listbox" aria-label="Results"></div>
+<div class="helpkeys"><span>Up and Down to navigate</span><span>Enter to open</span></div>
+</dialog>
+<div id="message" aria-live="polite"></div>
+<noscript>Enable JavaScript to view the ASCII portrait and browse the offline documentation.</noscript>
+<script>
+@PLAYER@
+const portrait=@DATA@;
+@APP@
+</script>
+<!-- Embedded font notices
+@LICENSES@
+-->
+</body></html>
