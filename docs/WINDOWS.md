@@ -21,6 +21,17 @@ After you type `baash` in PowerShell, Bash reads your commands. Write `./file.tx
 
 The bundled OpenSSH client uses the Windows profile as its home by default. The portable package sets `db_home: env windows` in its own `etc/nsswitch.conf` so clients that look up the account directory agree with Bash’s `$HOME`. A custom HOME takes precedence. The Windows and WSL installations have separate homes.
 
+Use forward slashes for relative paths in BAASH. For example, `./example.pem` names a file in the current folder. Bash reads an unquoted `.\example.pem` as `.example.pem`.
+
+On the first launch, the MSYS2 account lookup can misread accented characters in a profile path. If SSH reports an unexpected home directory, compare the two paths.
+
+```sh
+printf 'Shell home   %s\n' "$HOME"
+perl -e 'print "Account home ", (getpwuid($<))[7], "\n"'
+```
+
+If the paths disagree, use the Windows OpenSSH client from PowerShell or run `/c/Windows/System32/OpenSSH/ssh.exe` from BAASH if installed there. Verify the server’s fingerprint through a trusted channel before accepting a new host key.
+
 ## Terminal profiles
 
 Ridge is the default shell theme. It uses an orange path and cobalt selection. To restore the ice-blue Glacial theme, run `BAASH_THEME=glacial baash` inside BAASH. Use `baash --doctor` to find your config, then edit `[appearance]` as shown in the [settings guide](GUIDE.md#save-settings). Run `baash --settings` and open a fresh session. To keep Bash’s own completion list while retaining other menus, set `BAASH_TAB=bash`. Run `unset BAASH_TAB` to reset.
