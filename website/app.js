@@ -105,7 +105,7 @@ function route(){
  document.body.classList.toggle('reading',!!page);
  $('#landing').hidden=!!page;$('#manual').hidden=!page;
  refresh();
- if(!page){document.title='BAASH — Bourne Again Again SHell';scrollTo(0,0);$$('.hdlink').forEach(el=>el.removeAttribute('aria-current'));if(hash)$('#content').focus({preventScroll:true});return}
+ if(!page){document.title='BAASH · Find commands. See what failed.';scrollTo(0,0);$$('.hdlink').forEach(el=>el.removeAttribute('aria-current'));if(hash)$('#content').focus({preventScroll:true});return}
  page.hidden=false;
  const title=plain($('h1',page));
  document.title=title+(key==='docs'?'':' · BAASH Docs');
