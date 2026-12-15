@@ -1,5 +1,8 @@
 | Keys in Emacs mode | Action |
 | --- | --- |
+| Tab | Complete with Bash, including a unique path or shared prefix |
+| Tab twice | Browse ambiguous completions when no more text can be inserted |
+| Ctrl-O | Toggle a wide Ridge or Glacial preview inside a menu |
 | Ctrl-X ? | Browse keys, also available via `baash --keys` |
 | Ctrl-R | Search up to 4,096 recent choices from the engine and Bash |
 | Ctrl-X [ | Park a draft. Keep up to 16 in this shell |
@@ -26,8 +29,8 @@
 | Ctrl-X , or Ctrl-X . | Jump backward or forward to a stage start on the unchanged, recalled simple pipeline |
 | Ctrl-X v | Session events without command text |
 | Ctrl-X b, Ctrl-X f, Ctrl-X t | Move back, move forward or transpose shell arguments |
-| Tab, Down, Ctrl-N | Next choice |
-| Shift-Tab, Up, Ctrl-P | Previous choice |
+| Tab, Down, Ctrl-N | Next choice inside a menu |
+| Shift-Tab, Up, Ctrl-P | Previous choice inside a menu |
 | Backspace | Erase one filter character, then close when empty |
 | Enter | Insert an editable selection or close a read-only view |
 | Esc or Ctrl-G | Close and preserve the draft |

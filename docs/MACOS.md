@@ -23,11 +23,22 @@ Type `exit` to leave. Try the report from the extracted directory.
 
 Use `./install.sh` for `~/.local/bin/baash` and `./uninstall.sh` to remove that managed binary. Set `BAASH_PREFIX` to the same absolute prefix for both commands if you prefer another location. Neither script uses sudo, edits profiles, replaces Bash or enrolls a login shell. A receipt beside the binary protects unrelated or modified installs. To upgrade, keep the old archive and run the new installer. To roll back, run the old installer again. Keep config and history backups separately.
 
-Run `~/.local/bin/baash` normally to read your Bash startup files. Zsh settings do not automatically carry over. An interactive Bash shell can save `~/.bash_history`. SQLite history is separate and off until explicit opt-in with `baash --init`. Use `baash --private` to skip startup files and automatic history. This also suppresses history suggestions. Config and data follow XDG_CONFIG_HOME and XDG_DATA_HOME, defaulting to ~/.config/baash and ~/.local/share/baash. Use physical paths from `pwd -P` in reviewed project overrides.
+Run `~/.local/bin/baash` normally to read your Bash startup files. Zsh settings do not automatically carry over. An interactive Bash shell can save `~/.bash_history`. SQLite history is separate and off by default. To enable it, set `history = true` at the top of your config, or run `baash --init` if no config exists. Use `baash --private` to skip startup files and automatic history. This also suppresses history suggestions. Config and data follow XDG_CONFIG_HOME and XDG_DATA_HOME, defaulting to ~/.config/baash and ~/.local/share/baash. Use physical paths from `pwd -P` in reviewed project overrides.
 
-## Glacial
+## Terminal profiles
 
-The presets pair Neovim-style dark editor surfaces with icy blues inspired by Arch Linux and optional Hyprland-style transparency. Solid and Glass use the shared Glacial palette, mint cursor and blue selection. Glass requests 88% window opacity. Both keep menus opaque for readability, with optional `BAASH_MENU_BG=terminal` to inherit the terminal surface. Choose Solid for busy desktops or reduced transparency. No new font, shell integration or background service is required. Profiles set colors, window geometry or padding, and Option handling. Start BAASH explicitly in that profile.
+Ridge is the default shell theme. It uses an orange path and a cobalt selection. Set `theme = "glacial"` under `[appearance]` to restore the ice-blue prompt and mint selection. See [save settings](GUIDE.md#save-settings) for all theme and preview options.
+
+The optional Solid and Glass presets set terminal colors, geometry or padding, and Option handling. Start BAASH explicitly in that profile. Glass requests 88% window opacity. Both shell themes use opaque menus by default. Try `BAASH_MENU_BG=terminal baash` to inherit the terminal surface. Choose Solid for busy desktops or reduced transparency.
+
+Development archives include a `presets` directory. For a source build, run this from the source root using Python 3 and a fresh output directory. In the table below, use that directory in place of `presets`.
+
+```sh
+mkdir "$HOME/baash-presets" &&
+python3 macos/presets.py "$HOME/baash-presets"
+```
+
+For the older palette, use `python3 macos/presets.py "$HOME/baash-glacial-presets" glacial` with a separate output directory.
 
 | Terminal | Opt-in setup |
 |---|---|
@@ -37,7 +48,9 @@ The presets pair Neovim-style dark editor surfaces with icy blues inspired by Ar
 | Kitty | Use kitty --config /absolute/path/to/kitty.conf for one window. |
 | WezTerm | Use wezterm --config-file /absolute/path/to/wezterm.lua start for a separate session. |
 
-Keep the terminal's terminfo available to system ncurses, including across SSH. If a custom TERM has no entry, try `TERM=xterm-256color ~/.local/bin/baash` for that invocation. Apple Terminal uses indexed Glacial unless `COLORTERM` advertises `truecolor` or `24bit`. `NO_COLOR` and `--plain` remain available.
+Keep the terminal's terminfo available to system ncurses, including across SSH. If a custom TERM has no entry, try `TERM=xterm-256color ~/.local/bin/baash` for that invocation. Apple Terminal uses indexed colors unless `COLORTERM` advertises `truecolor` or `24bit`. `NO_COLOR` and `--plain` remain available.
+
+Tab completes with Bash. A second Tab opens the picker for ambiguous matches when the prefix can’t grow. Set `BAASH_TAB=bash` to keep Readline’s own completion list, or run `unset BAASH_TAB` to reset.
 
 At 108 columns, type `echo draft` and press Ctrl-X then n. Move with Tab, toggle preview with Ctrl-O, narrow to 40 columns and widen again. Ctrl-G should keep the draft. Enter inserts a menu item for review. A second Enter executes. Right or Ctrl-F accepts a suggestion. Ctrl-X then o opens the system Vim with an unlinked scratch file. F2 accepts and F3 cancels. Use Fn with the function keys on keyboards that reserve the media row, or use :BaashAccept and :BaashCancel. Interrupt `sleep 20` with Ctrl-C and check `echo $?` for 130. Repeat with `NO_COLOR=1` to check plain input.
 

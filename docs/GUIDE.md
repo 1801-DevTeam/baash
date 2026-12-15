@@ -2,6 +2,8 @@
 
 [Get started](https://baashell.com/#install) · [Shortcuts](#shortcuts) · [Project workflow](#project-workflow) · [History](#history-and-privacy) · [BAASH Script](SCRIPT.md#try-the-development-build)
 
+BAASH extends GNU Bash with project commands, scoped history, command editing and pipeline inspection. Use ordinary Bash syntax at the prompt. The same executable includes an experimental language for building typed command-line tools. Run `baash --script version` to check for it and [try the report](#write-and-test-a-command) when you’re ready.
+
 This reference assumes you have already [built BAASH](../README.md#install-or-build). Run `baash --version` to check that your terminal can find the program. For examples that use project files, start in the source folder. The commands below assume the source is in `~/baash` with the build in `~/baash-build`.
 
 ```sh
@@ -13,84 +15,106 @@ To try the interactive demo, run `sh interactive/demo.sh "$HOME/baash-build/baas
 
 ## Appearance
 
-Run `baash --fetch` for the local shell summary with the Hook ram.
-`baash --art` prints just the artwork. Try `baash --art mini` or
-`baash --fetch system` for system details with optional Fastfetch.
-The ram is on demand by default. No extra software is needed for the
-built-in artwork. Run `baash --plain` to keep Bash editing and startup files.
+Ridge is the default in current builds. It uses an orange directory and command, a mint Git branch and a cobalt selection on dark menus. The shell sets the prompt and menu colors. Your [terminal profile](#terminal-profiles) controls the rest of the window.
 
-![BAASH Hook, the front-facing ram in Ember colors](../brand/hook.png)
+### Try a theme
 
-Ember uses an orange working directory, mint Git branch and a visible exit
-code after failure. The prompt is drawn after Bash expands PS1. Auto mode
-recognizes the stock Bash and Ubuntu templates and leaves custom prompts,
-SSH and chroot sessions alone. Select `classic` to keep PS1 while using
-enhanced editing. No profile, font or terminal colors are installed.
+From your regular shell, launch a session with an override. Type `exit` to leave before trying another.
 
-To personalize the shell without enabling saved history, put this section
-in `~/.config/baash/config.toml` or edit the existing section. The config
-directory follows XDG_CONFIG_HOME. Restart BAASH after saving.
+```sh
+BAASH_THEME=glacial BAASH_PROMPT=compact baash
+```
+
+| Theme | What changes |
+|---|---|
+| `ridge` | Orange path, mint branch and previews with a cobalt selection |
+| `glacial` | Ice-blue path and previews with a mint selection |
+| `ember` | Orange path, mint branch and a simple list |
+| `fern` | Green highlights on a dark background |
+| `cobalt` | Pale blue on a dark background |
+| `mallow` | Berry colors for a light background |
+| `plain` | Keep the Bash prompt and turn off auto art, editor colors, hints and menus |
+
+### Save settings
+
+Run `baash --doctor` to locate the file. The default is `~/.config/baash/config.toml`. An absolute `XDG_CONFIG_HOME` changes the parent of the `baash` directory. Create the directory and file if needed. Avoid `--init` for styling alone. It creates a new file with [saved history](#history-and-privacy) enabled.
+
+These are the defaults without a config. Keep global keys above the first table header and edit an existing `[appearance]` section in place.
 
 ```toml
+highlight = true
+suggestions = true
+suggest_from = "both"
+menus = true
+history = false
+retention = 50000
+exclude = []
+
 [appearance]
-theme = "ember"  # ember, fern, cobalt, glacial, mallow, plain
-menu_background = "terminal"  # Glacial only, terminal or opaque
-preview = "auto"              # Glacial only, auto or off
-prompt = "auto"  # auto, compact, blocks, classic
-art = "auto"     # auto, hook, mini, custom, off
+theme = "ridge"
+menu_background = "opaque"
+preview = "auto"
+prompt = "auto"
+branch = true
+exit_status = true
+art = "auto"
 greeting = false
 ```
 
-Try a single session with `BAASH_THEME=fern BAASH_PROMPT=blocks baash`.
-Other overrides are `BAASH_ART` and `BAASH_GREETING=1`. The latter enables
-the built-in summary once on interactive startup. Private mode skips the
-greeting. The plain theme disables the branded prompt, auto art, editor
-colors, hints and menus. Use `--plain` to skip the integration entirely.
+`baash --settings` previews a new session. Check for warnings and restart BAASH after saving. A bad type, duplicate table or unknown key can cause the file to be ignored. [Context rules](#try-a-setting) apply in file order. Launch variables take priority over matching file options. For example, `BAASH_THEME=fern baash --settings` previews Fern even if the file names Ridge. Remove an override from your launcher if you want to use the file.
 
-For custom art save printable ASCII in `art.txt` beside the config, up
-to 96 columns by 48 lines. Use spaces for indentation. Try
-`baash --art custom` first. Automatic sizing uses Hook above 62 columns,
-Mini above 52 and text only below that. Redirected output is plain text.
-See [brand](../brand/) for standalone Fastfetch presets and optional Windows
-Terminal schemes. Use a dark background with Ember and a light one with Mallow.
+The `auto` prompt recognizes stock Bash and Ubuntu templates. It leaves custom prompts, SSH and chroot sessions alone. Use `classic` to keep `PS1` while using enhanced editing. Choose `compact` for a path or `blocks` for a solid background behind it. The BAASH prompt can show a Git branch at 72 columns or wider and the last exit status after a failure. The prompt is drawn after Bash expands `PS1`.
+
+[All settings and environment overrides](https://baashell.com/#options) include `BAASH_PROMPT`, `BAASH_ART` and `BAASH_GREETING=1`. The last option prints the built-in summary once on startup. Private mode skips the greeting. Use `baash --plain` to skip the integration entirely.
 
 ### Glacial menus
 
-Try the ice-blue prompt, mint selection and lavender key hints in a dark
-truecolor terminal. From the BAASH source folder, run either
-command for a disposable project. Type `exit` to leave.
+Ridge and Glacial share keyboard navigation and a preview. From the source folder try either command in a disposable project. Type `exit` to leave.
 
 ```sh
+BAASH_THEME=ridge sh interactive/demo.sh "$HOME/baash-build/baash"
 BAASH_THEME=glacial sh interactive/demo.sh "$HOME/baash-build/baash"
-BAASH_THEME=glacial BAASH_MENU_BG=opaque sh interactive/demo.sh "$HOME/baash-build/baash"
 ```
 
-Open **Ctrl-X n** for snippets or **Ctrl-X p** for project commands.
-Type to filter. **Tab** and **Shift-Tab** move through results. **Ctrl-O**
-toggles the preview for this menu when space permits. **Esc** restores the
-draft. **Enter** inserts the selection for editing. A second Enter runs it.
-Read-only panels such as keyboard help simply close on Enter.
+Open **Ctrl-X n** for snippets or **Ctrl-X p** for project commands. Type to filter. **Tab** and **Shift-Tab** move through results. **Ctrl-O** toggles the preview for this menu when space permits. **Esc** restores the draft. **Enter** inserts the selection for editing. A second Enter runs it. Read-only panels such as keyboard help simply close on Enter.
 
-At 80 columns or more, the side pane shows the selected text with syntax
-colors, available context and offline help for recognized commands.
-It never runs a candidate or reads file contents for a preview. Bash Tab
-matches appear before Readline's final quoting and suffix handling.
-Long commands can wrap or end in `...`. Inspect the editable line before
-running it. Narrow windows and long completion names favor the list.
-Use `BAASH_PREVIEW=off` to start with the pane closed.
+At 80 columns or more, the side pane can show the selected text with syntax colors, available context and offline help for recognized commands. It never runs a candidate or reads file contents for a preview. Bash Tab matches appear before Readline's final quoting and suffix handling. Long commands can wrap or end in `...`. Inspect the editable line before running it. Narrow windows and long completion names favor the list.
 
-For your own session use `BAASH_THEME=glacial baash`. The default
-`BAASH_MENU_BG=terminal` inherits your terminal background. Set
-`BAASH_MENU_BG=opaque` to paint navy behind the menu. The terminal or
-compositor controls actual opacity and blur. The optional
-[Windows Terminal scheme](../brand/palettes/glacial.json) sets matching
-terminal colors. No special font or desktop integration is required.
+Use `BAASH_PREVIEW=off` to start with the pane closed. The default `BAASH_MENU_BG=opaque` paints navy behind the menu. Choose `BAASH_MENU_BG=terminal` to inherit your terminal background.
+
+### Terminal profiles
+
+No profiles, fonts or terminal colors are installed by a source build. For an optional matching palette, choose [Ridge](../brand/palettes/ridge.json) or [Glacial](../brand/palettes/glacial.json). In a dark terminal, the Ridge background is `#171F30`, foreground `#E3ECFF`, cursor `#FF8755` and selection background `#4559F5`. The settings file takes theme names. Use your terminal’s own settings for custom window colors, opacity and font.
+
+- [Windows Terminal and WSL](https://baashell.com/#profiles/windows-terminal) covers creating a profile and a desktop shortcut. See [native Windows](WINDOWS.md) for the packaged executable.
+- [macOS profiles](MACOS.md#terminal-profiles) cover Terminal, iTerm2, Ghostty, Kitty and WezTerm.
+- [Alacritty](https://baashell.com/#profiles/alacritty) has a standalone TOML example for trying Ridge in one window.
+
+### Ram artwork
+
+Run `baash --fetch` for a local shell summary or `baash --art` for just the ram. Try `baash --art mini` or `baash --fetch system` for system details with optional Fastfetch. No extra software is needed for the built-in artwork.
+
+![BAASH Hook, the front-facing ram in Ember colors](../brand/hook.png)
+
+Use `art = "auto"` for Hook above 62 columns, Mini at 53 through 62 and no art below that. Other choices are `hook`, `mini`, `custom` and `off`. For custom art save printable ASCII in `art.txt` beside the config, up to 96 columns by 48 lines. Use spaces for indentation. Try `baash --art custom` first. Redirected output is plain text.
+
+## Write and test a command
+
+[BAASH Script](SCRIPT.md#try-the-development-build) runs only with `--script`. From the source root, try the [inventory report](../examples/script/report.baax). The function `large` filters typed records. A test in the same file checks that exactly 100 MB is excluded and a filename with a space stays intact. The `main` signature and its comment supply command-line flags and help.
+
+```sh
+baash --script check examples/script/report.baax
+baash --script test examples/script/report.baax
+baash --script run examples/script/report.baax --help
+baash --script run examples/script/report.baax --inventory examples/script/inventory.json --min 100MB --as-json
+```
+
+The result contains `build.zip` and `nightly backup.tar`. Try `--min 120MB` to keep just the latter. Omit `--as-json` to see a table. Run `baash --script prompt` to try an expression, then type `:quit` to return.
 
 ## Project workflow
 
 Press Ctrl-X then **p** inside a Laravel project, including a subdirectory.
-The first choices can include up to three recently edited `*Test.php` files
-under `tests/`. Enter inserts an editable command. A second Enter runs it.
+The first choices can include recently edited `*Test.php` files under `tests/`. Enter inserts an editable command. A second Enter runs it.
 Use Ctrl-X then **h** on a flag like `--filter=Cart` or `git diff --stat`
 for offline help. The reference covers a small set of Git, Laravel, Pint
 and Cargo options. It never runs the selected tool.
@@ -120,6 +144,7 @@ It lists up to five staged, unstaged, renamed or untracked Laravel tests
 from the first 1,024 status entries. A clean checkout gets no timestamp
 boost. Outside a readable repository, the fallback checks up to 1,024
 directory entries and five subdirectory levels for edits in the last day.
+It keeps up to three recent paths.
 Targets must be regular files with simple path components. Symlinks and
 ambiguous names are skipped. Discovery runs no project scripts.
 
@@ -314,7 +339,10 @@ command = "make team-test"
 | Ctrl-X , or Ctrl-X . | Jump backward or forward to a stage start on the unchanged, recalled simple pipeline |
 | Ctrl-X v | Session events without command text |
 | Ctrl-X b, Ctrl-X f, Ctrl-X t | Move back, move forward or transpose shell arguments |
-| Tab, Down, Ctrl-N | Next choice |
+| Tab at the prompt | Complete with Bash |
+| Tab twice at the prompt | Browse remaining matches once the prefix can’t grow |
+| Ctrl-O in a menu | Toggle a wide Ridge or Glacial preview |
+| Tab, Down, Ctrl-N | Next choice in a menu |
 | Shift-Tab, Up, Ctrl-P | Previous choice |
 | Backspace | Erase one filter character, then close when empty |
 | Enter | Insert an editable selection or close a read-only view |

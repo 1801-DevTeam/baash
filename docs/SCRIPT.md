@@ -1,19 +1,24 @@
 # BAASH Script
 
-**Language design draft 0.1 · 14 December 2026**
+**Experimental edition 1 · Standard library 0.1.0**
+
+BAASH Script is a programming language for building command-line tools. A typed function can read JSON records, filter them by field and expose its inputs as flags. Write the test in the same file. Everyday commands and unflagged files continue to use GNU Bash syntax.
+
+Start with the [runnable examples](#try-the-development-build) or the [interactive walkthrough](https://baashell.com/#report). Later sections include design proposals. Use the examples in the repository to check syntax against the current implementation.
+
 [BAASH master plan](PLAN.md#baash-script) · [First example](#one-report-three-ways) · [Running tools](#running-programs) · [Errors](#errors-and-cleanup) · [Syntax](#syntax-reference) · [Design evidence](#why-these-choices)
 
-BAASH is pronounced **Bah-shell**. The chosen extension for BAASH Script is **`.baax`**.
+BAASH is pronounced **Bah-shell**. Save BAASH Script files with the **`.baax`** extension.
 
 ## Try the development build
 
-The private development binary implements a first subset. The installed
-RC2 still runs Bash only. Examples below this section describe the full
-design, including features outside the current subset. For runnable files
-see [examples/script](../examples/script). From that directory, with
-`bin` set to the absolute path of your freshly built BAASH, run
+The current source builds one executable for both languages. Some older binaries share the same shell banner and lack Script. Check `baash --script version` before running these examples.
+
+With `baash` on PATH, start at the repository root and change into [examples/script](../examples/script).
 
 ```sh
+bin="$(command -v baash)" &&
+cd examples/script &&
 "$bin" --script check inventory.baax
 "$bin" --script run inventory.baax
 "$bin" --script run rows.baax
@@ -21,7 +26,7 @@ see [examples/script](../examples/script). From that directory, with
 "$bin" --script explain B2104
 ```
 
-The first command validates source without opening inventory.json. The
+The `check` command validates source without opening `inventory.json`. The
 next two print the same JSON report. The last report reads regular files
 in the current directory and prints tab-separated columns, escaping
 control characters. No matches produce an empty table. Pass `-` as the
@@ -32,10 +37,10 @@ still selects Bash regardless of the filename.
 
 This subset includes top-level let and var, if, for, while, break and
 continue, named records, lists, nullable fields, units and interpolation.
-Shadowing is rejected. Local `use "./schema.baax" {Entry, minimum}` can
+Shadowing is rejected. A local `use` declaration, such as `use "./schema.baax" { minimum }`, can
 import `export type`, `export fn` and literal `export let` declarations. Imported files
 are checked in full. Relative imports require a source file. File data
-paths use the invocation directory. The development build now runs the
+paths use the invocation directory. For a command with its own inputs, see the
 [report with flags](../examples/script/report.baax). From examples/script
 try these commands.
 
@@ -140,7 +145,7 @@ if name != "" {
 
 ### 1 · At the terminal
 
-Proposed contents of `large.baax` follow.
+The [directory report](../examples/script/large.baax) reads regular files in the current working directory.
 
 ```text
 files(".")
@@ -199,10 +204,10 @@ fn main(root: Path = path("."), *, min: Size = 100MB, inventory: Path? = null, a
 }
 ```
 
-With a local inventory file, the proposed invocation reads as follows.
+The complete example is [report.baax](../examples/script/report.baax). From `examples/script` run the following command.
 
 ```sh
-baash --script run large.baax --inventory inventory.json --min 100MB --as-json
+baash --script run report.baax --inventory inventory.json --min 100MB --as-json
 ```
 
 Input in `inventory.json` uses exact byte counts.
@@ -227,7 +232,7 @@ Expected stdout is one JSON array followed by a newline.
 
 The executable selects the parser using an explicit option before reading source. A `.baax` suffix helps humans and editors. It never silently switches languages. Existing Bash `let`, `source`, aliases, startup files, job control, byte pipes, `baash -c` and `baash file.sh` keep Bash behavior. Never retry a failed parse in the other language.
 
-| Proposed invocation | Contract |
+| Invocation | Behavior |
 |---|---|
 | `baash --script run job.baax [arguments]` | Parse and check the whole module graph, then run top-level statements or `main`. Skip interactive startup files. |
 | `baash --script prompt` | Experimental terminal with a separate in-memory history. Each submission is an independent stdin program. |
@@ -236,8 +241,11 @@ The executable selects the parser using an explicit option before reading source
 | `baash --script fmt job.baax` | Print canonical source. `--check` reports differences. `--write` explicitly replaces the file after successful parsing. |
 | `baash --script test job.baax` | Run named tests in declaration order. Skip top-level actions and `main`. |
 | `baash --script run job.baax --help` | Derive usage from declarations and `///` documentation without executing script code. |
-| `baash --script explain B2104` | Show a short offline explanation, a failing example and a fix. |
-| `baash --script pkg sync --locked` | Explicit dependency preparation using a checked-in lockfile. `--offline` requires local artifacts. |
+| `baash --script explain B2104` | Show an offline explanation and a suggested fix. |
+| `baash --script complete job.baax` | List generated flags without running the body. |
+| `baash --script version` | Print the language edition and standard library version. |
+| `baash --script pkg lock` | Regenerate the lockfile for local path dependencies. |
+| `baash --script pkg sync --locked` | Verify [local packages](#locked-local-packages) and prepare their snapshot. |
 
 A possible shebang on systems with `env -S` is `#!/usr/bin/env -S baash --script run`. Use the explicit invocation in portable documentation. At `script>`, try `print(21 * 2)`. Enter `:begin`, then a declaration and its uses on separate lines. Enter `:end` to check and run that submission or `:cancel` to discard it. A later submission cannot see earlier bindings and does not replay earlier effects. Readline retains up to 100 submissions in this process only, omitting lines over 4 KiB and submissions starting with a space. Use `:quit` or Ctrl-D to return to the parent shell. Each submission has the same 1 MiB source cap as a file. Exceeding it closes the experimental prompt to prevent execution of an incomplete block.
 
@@ -346,7 +354,7 @@ if result.code == 1 {
 |---|---|
 | `cmd(program, ...args)` | Build an inert process description. Each String or Path is one argument. `...args` explicitly spreads a list. A NUL byte is invalid. No implicit globbing, alias expansion or environment substitution. |
 | `run(program, ...args)` or `run(spec)` | Start and wait. Inherit standard streams by default. Return a status record on accepted exit. |
-| `capture(program, ...args)` or `capture(spec)` | Close stdin unless input is provided. Drain stdout and stderr separately and concurrently. Return `{code, stdout, stderr, stages}` with byte buffers. Apply limits and a deadline when supplied. |
+| `capture(program, ...args)` or `capture(spec)` | Close stdin. Drain stdout and stderr separately and concurrently. Return `{code, stdout, stderr, errors, stages}` with byte buffers. Apply limits and a deadline when supplied. |
 | `cwd: dir`, `env: overrides`, `timeout: 30s`, `accept: [0, 1]` | Named options affect only this invocation. Default success is 0. An absent executable, a signal and a timeout are never accepted as numeric statuses. |
 | `text.decode(bytes)`, `json.decode(text, as: T)` | Explicitly validate UTF-8 and then a data shape. Preserve trailing newlines unless the caller asks to trim. |
 | `run("bash", "./legacy.sh", name)` | Cross into a known Bash script deliberately. The script owns shell expansion and receives the argument as data. |
@@ -633,12 +641,12 @@ fn main() {
 - **Module loading.** An imported file may declare types, functions, tests and literal immutable constants. Reject executable top-level statements and cyclic imports with the import chain. Imports expose only named exports. No package lookup from the caller's working directory.
 - **Tests.** Each test gets a fresh temporary working directory and isolated language bindings. `assert` and `assert_eq` report the source expression and a bounded difference. Tests are executable code with the invoking user's access. Temporary fixtures isolate test data. They cannot sandbox arbitrary programs.
 - **Formatting.** Four spaces, one space around operators, braces on the opening line, leading pipes on continuation lines and a final newline. Preserve comments and string contents. A second format pass must produce identical bytes.
-- **Versioning.** A standalone file with no directive targets the first stable language edition. A leading `# edition 1` after an optional shebang pins it explicitly. Unsupported editions fail before any action. Shell versions do not change grammar implicitly.
+- **Versioning.** A standalone file with no directive currently uses experimental edition 1. A leading `# edition 1` after an optional shebang pins it explicitly. Unsupported editions fail before any action. Shell versions do not change grammar implicitly.
 - **Dependencies.** A project may declare direct dependencies in `baash.toml`. `baash.lock` records exact versions, sources and checksums for the full graph. Explicit package commands resolve or update. Execution, help, formatting and checking never install dependencies. A missing or mismatched entry explains how to prepare it separately.
 
 ### Locked local packages
 
-Put baash.toml beside the entry script. This example imports the local
+Put `baash.toml` beside the entry script. This example imports the local
 formats package with `use "formats" {render}`.
 
 ```toml
@@ -741,4 +749,4 @@ Two kinds of evidence inform this design. Surveys describe what developers repor
 
 ## Decisions still open
 
-The explicit mode, spellings, edition rules, limits and failure policy are design proposals. Compare `where(.size > 100MB)` with the longer `where(file => file.size > 100MB)` in a comprehension test. Ask an operator to predict which stages fail, a developer to pass a filename containing spaces and a newcomer to locate a missing field. If the shorter syntax obscures the answer, prefer the more explicit form. Resolve registry trust, machine-readable diagnostic schema, advanced Unicode rules and additional process platforms before promising compatibility in those areas.
+The explicit mode and edition checks are implemented. The language is still experimental. Proposed syntax and limits outside the implemented subset may change. Compare `where(.size > 100MB)` with the longer `where(file => file.size > 100MB)` in a comprehension test. Ask an operator to predict which stages fail, a developer to pass a filename containing spaces and a newcomer to locate a missing field. If the shorter syntax obscures the answer, prefer the more explicit form. Resolve registry trust, machine-readable diagnostic schema, advanced Unicode rules and additional process platforms before promising compatibility in those areas.

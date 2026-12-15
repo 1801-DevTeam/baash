@@ -13,9 +13,17 @@ In PowerShell, from the extracted BAASH folder, run
 .\baash.exe
 ```
 
-Inside BAASH use `ls -la`, `git status`, `baash --fetch` or `baash --tour`. Press **Ctrl-X**, release, then **n** for snippets, **p** for project commands, **i** for pipeline statuses or **?** for help. Ctrl-R searches recent commands. Tab moves through matches. Enter inserts a suggestion for review. A second Enter runs the edited command. Esc or Ctrl-G cancels. Type `exit` to leave.
+Inside BAASH use `ls -la`, `git status`, `baash --fetch` or `baash --tour`. Press **Ctrl-X**, release, then **n** for snippets, **p** for project commands, **i** for pipeline statuses or **?** for help. Ctrl-R searches recent commands. At the prompt, Tab completes with Bash. Press it again without editing to browse ambiguous matches when the prefix can’t grow. In a menu, Tab and Shift-Tab move through matches. Enter inserts a suggestion for review. A second Enter runs the edited command. Esc or Ctrl-G cancels. Type `exit` to leave.
 
-Glacial uses solid menus and adaptive previews. Widen the window to at least 80 columns and use Ctrl-O inside a menu to toggle its preview. For a terminal background launch with `BAASH_MENU_BG=terminal baash`. For Ember use `BAASH_THEME=ember baash`. Plain and vanilla modes are available with `baash --plain` and `baash --vanilla`. Terminal opacity, fonts and blur belong to your terminal. Existing Windows Terminal profiles are untouched. For a separate Windows Terminal tab, point a new profile at the top-level executable and use the included `brand/palettes/glacial.json` color scheme if desired. Some consoles deliver a resize on the next key. If the menu still shows the old width, press Tab and check the highlighted row before inserting. The console can consume that key while redrawing. Ctrl-G cancels and Ctrl-L clears the display.
+## Terminal profiles
+
+Ridge is the default shell theme. It uses an orange path and cobalt selection. To restore the ice-blue Glacial theme, run `BAASH_THEME=glacial baash` inside BAASH. Use `baash --doctor` to find your config, then edit `[appearance]` as shown in the [settings guide](GUIDE.md#save-settings). Run `baash --settings` and open a fresh session. To keep Bash’s own completion list while retaining other menus, set `BAASH_TAB=bash`. Run `unset BAASH_TAB` to reset.
+
+For a new Windows Terminal profile, point the command line at the package’s top-level `baash.exe`. Choose the [Ridge scheme](../brand/palettes/ridge.json) or [Glacial scheme](../brand/palettes/glacial.json) to match the shell. See [Windows Terminal setup](https://baashell.com/#profiles/windows-terminal) for scheme import, WSL and desktop shortcuts. Existing profiles are untouched. Your terminal controls opacity, fonts and blur.
+
+Ridge and Glacial use solid menus and adaptive previews. Widen the window to at least 80 columns and use Ctrl-O inside a menu to toggle its preview. For a terminal background launch with `BAASH_MENU_BG=terminal baash`. Plain and vanilla modes are available with `baash --plain` and `baash --vanilla`.
+
+Some consoles deliver a resize on the next key. If the menu still shows the old width, press Tab and check the highlighted row before inserting. The console can consume that key while redrawing. Ctrl-G cancels and Ctrl-L clears the display.
 
 ## Working across shells
 
@@ -27,7 +35,7 @@ Bash syntax stays active for `-c`, normal input and unflagged files. Use LF for 
 
 ## Your files
 
-The launcher preserves an existing HOME or uses USERPROFILE. Default interactive Bash reads ~/.bashrc and can save ~/.bash_history. Use `baash.exe --private` to skip automatic startup files and history, or `--norc` to skip the interactive rc file only. Structured SQLite history is off until you run `baash --init`. It stores eligible commands in plaintext. Check `baash --doctor` and `baash --settings`. Keep your home on private local NTFS storage. History opens and saves synchronously on Windows. A slow or offline drive can delay the prompt. Standard config and data live under ~/.config/baash and ~/.local/share/baash unless XDG paths override them.
+The launcher preserves an existing HOME or uses USERPROFILE. Default interactive Bash reads ~/.bashrc and can save ~/.bash_history. Use `baash.exe --private` to skip automatic startup files and history, or `--norc` to skip the interactive rc file only. Structured SQLite history is off by default. To enable it, set `history = true` at the top of your config, or run `baash --init` if no config exists. It stores eligible commands in plaintext. Check `baash --doctor` and `baash --settings`. Keep your home on private local NTFS storage. History opens and saves synchronously on Windows. A slow or offline drive can delay the prompt. Standard config and data live under ~/.config/baash and ~/.local/share/baash unless XDG paths override them.
 
 For upgrades, extract into a fresh sibling folder. Verify the new executable, then switch any shortcut. Return to the earlier folder for rollback. To uninstall, close all sessions and remove the extracted directory. User history and settings outside it remain.
 

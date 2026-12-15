@@ -1,5 +1,7 @@
 %% |docs|BAASH Docs
-BAASH is a version of GNU Bash. It runs the commands you type in a terminal and adds shortcuts for finding project tasks, recalling commands and checking what failed.
+BAASH is a fork of GNU Bash. Keep using Bash commands and your existing scripts. BAASH can find a test you just edited, bring back a command from this project or show which stage of a pipeline failed.
+
+The same executable includes **[BAASH Script](#script)**, an experimental programming language. Use it to read typed records, build a command with its own flags and test the result. You choose when to switch languages.
 
 ## Get started
 
@@ -7,9 +9,20 @@ Build BAASH on your computer, then open it in your usual terminal. Your default 
 
 <div class="choices"><a href="#windows">@i:windows@Windows</a><a href="#macos">@i:macos@macOS</a><a href="#linux">@i:linux@Linux &amp; WSL</a><a href="#build">@i:code@Build from source</a></div>
 
+## Try both modes
+
+Run the following in a terminal where `baash` is on your [PATH](#build/run-baash-by-name).
+
+```sh
+baash -c 'echo "Bash $BASH_VERSION"'
+echo 'print(6 * 7)' | baash --script run -
+```
+
+The first line prints the Bash version. The second sends a one-line program to BAASH Script, which prints `42`. You can also try a [report with a built-in test](#report) or open the [Script prompt](#script/try-an-expression).
+
 ## Try a pipeline
 
-The `|` symbol sends the output of one command to the next. Together, the commands form a pipeline. Run this harmless example in BAASH.
+The `|` symbol sends the output of one command to the next. Together, the commands form a pipeline. Start an interactive session with `baash` and run this example.
 
 ```sh
 false | true
@@ -17,7 +30,7 @@ false | true
 
 You’ll see a new prompt with no output. Hold **Ctrl**, tap **X**, release both keys, then tap **i**. We write that as **Ctrl-X i**.
 
-The first command failed on purpose (status `1`). The second succeeded (status `0`). Bash usually reports only the last status. BAASH shows both, so you can see where a problem started.
+The first command failed on purpose (status `1`). The second succeeded (status `0`). With `pipefail` off, the pipeline returns the last status. BAASH names the stages and shows each status side by side with the command that produced it.
 
 ## Explore the docs
 
@@ -28,7 +41,7 @@ The first command failed on purpose (status `1`). The second succeeded (status `
 <a href="#keys">@i:keyboard@<strong>Keyboard shortcuts</strong><span>Search by key or action.</span><kbd>Ctrl-X ?</kbd></a>
 </div>
 
-To change the prompt, see [Themes](#themes). To write a program that reads and filters data, try [BAASH Script](#script).
+Choose a [shell theme](#themes), set up a [terminal profile](#profiles) or browse [all configuration options](#options).
 
 ## Help at the prompt
 
@@ -74,9 +87,19 @@ If you followed the build guide, open the source folder and list the commands BA
 cd "$HOME/baash" && baash --project
 ```
 
-Press **Ctrl-X p** to browse the same project in a menu. Enter puts a choice on the command line for you to review. Press **Ctrl-C** to clear the line. Type `exit` and press Enter to return to your original shell.
+Press **Ctrl-X p** to browse the same project in a menu. Enter puts a choice on the command line for you to review. Press **Ctrl-C** to clear the line.
+
+## Test a script
+
+From the same source folder, run the bundled report’s test.
+
+```sh
+baash --script test examples/script/report.baax
+```
+
+Look for `1 passed`. The test checks a size threshold and a filename with a space in it. [Run the report on JSON](#report) or type `exit` to return to your original shell.
 %% Install|install|Get started|Overview
-BAASH is a shell, the program that reads and runs commands in your terminal window. You can try it alongside Bash, Zsh or PowerShell. No change to your default shell is required.
+One build gives you an enhanced GNU Bash shell and the experimental BAASH Script language. You can try both alongside your usual shell. Your login shell stays the same.
 
 ## Choose a platform
 
@@ -148,7 +171,7 @@ If your distribution is named `Ubuntu`, you can also start the same program dire
 wsl -d Ubuntu -- sh -c 'exec "$HOME/baash-build/baash"'
 ```
 
-Type `exit` to leave BAASH. This returns you to whichever shell you started it from.
+Type `exit` to leave BAASH. For a shortcut straight into BAASH, [add a Windows Terminal profile](#profiles/windows-terminal).
 
 ## Native Windows builds
 
@@ -194,7 +217,7 @@ export PATH="$HOME/baash-build:$PATH"
 baash
 ```
 
-This adds the build folder to the places Terminal looks for commands in this window. Your Zsh settings stay unchanged. Try the [first five minutes](#tour), then type `exit`. In a new window, repeat the two lines above or [set up a personal copy](#build/run-baash-by-name).
+This adds the build folder to the places Terminal looks for commands in this window. Your Zsh settings stay unchanged. Try the [first five minutes](#tour) or [import a terminal profile](#profiles/macos). Type `exit` to leave. In a new window, repeat the two lines above or [set up a personal copy](#build/run-baash-by-name).
 %% Install|linux|Linux and WSL|Linux & WSL
 These steps use Ubuntu, either on its own or inside Windows. Open Terminal on Ubuntu. If you’re in PowerShell, [open Ubuntu first](#windows). For another Linux distribution, use the equivalent packages from your package manager.
 
@@ -246,7 +269,7 @@ export PATH="$HOME/baash-build:$PATH"
 baash
 ```
 
-The first line tells this terminal where to find the program. The second opens a BAASH prompt in the same window. Try the [first five minutes](#tour). Type `exit` when you’re done.
+The first line tells this terminal where to find the program. The second opens a BAASH prompt in the same window. Try the [first five minutes](#tour), then [choose a profile](#profiles). Type `exit` when you’re done.
 
 In a new window, repeat the two lines above or [set up a personal copy](#build/run-baash-by-name).
 %% Install|build|Build from source
@@ -308,44 +331,57 @@ Check that the first command after `cd` printed no changes and the address point
 
 Keep your current build until you’ve tested the new one. Use the same build instructions with a fresh folder such as `baash-build-new` in place of `baash-build`. Change the path in the launch command too.
 %% Configuration|config|Configuration|Overview
-A setting changes how BAASH behaves. Try it in a second shell first. To keep it, save it in `config.toml`, a plain text file that pairs each setting with a value.
+Change the [prompt and menus](#themes) in `config.toml`. Change the font, background or window transparency in your [terminal profile](#profiles). Both are optional.
 
 ## Find your config
 
-Start in a terminal where `baash --version` works. If it doesn’t, [tell your shell where BAASH is](#build/run-baash-by-name).
+In a terminal where [baash is on your PATH](#build/run-baash-by-name), run these commands.
 
 ```sh
 baash --doctor
 baash --settings
 ```
 
-The usual path is `~/.config/baash/config.toml`. If `XDG_CONFIG_HOME` is an absolute path, look under its `baash` directory. The first command shows paths and configuration problems. The second reports effective settings and matched context rules.
+`--doctor` prints the config path, warnings and history status. `--settings` previews a new session using the current environment. It lists the theme, prompt and matching context rules. An already open BAASH session keeps the settings it loaded.
+
+The usual file is `~/.config/baash/config.toml`. An absolute `XDG_CONFIG_HOME` moves it to `$XDG_CONFIG_HOME/baash/config.toml`. On WSL, use the Linux path inside the distribution where you run BAASH.
 
 ## Try a setting
 
 ```sh
-BAASH_THEME=fern baash --settings
-BAASH_THEME=fern baash
+BAASH_THEME=glacial BAASH_PROMPT=compact baash --settings
+BAASH_THEME=glacial BAASH_PROMPT=compact baash
 ```
 
-The first line prints the settings BAASH would use. The second opens a shell using Fern. Type `exit` to leave it.
+The second command opens a shell with an ice-blue path. Press **Ctrl-X n** to see a menu, **Esc** to close it and type `exit` to leave this shell. The next launch uses your usual settings.
 
-To save the theme at the default location, create the folder if needed.
+## Save a theme
+
+For the default location, create the folder if needed.
 
 ```sh
 mkdir -p "$HOME/.config/baash"
 ```
 
-Open `~/.config/baash/config.toml` in a plain text editor. If the file is missing, create it. Paste these lines into the file, save it and start BAASH again. If you already have an `[appearance]` section, edit it in place.
+Open `~/.config/baash/config.toml` in a plain text editor. If the file is missing, create it. Paste the following into the file. If you already have an `[appearance]` section, edit its values in place.
 
 ```toml
 [appearance]
-theme = "fern"
-prompt = "auto"
-greeting = false
+theme = "glacial"
+prompt = "compact"
+menu_background = "opaque"
+preview = "auto"
 ```
 
-> You can create this file yourself. Run `baash --init` only if you want to enable [saved history](#history) in a new config.
+Save the file. Run `baash --settings`, then open a fresh session with `baash`. To go back to Ridge, remove the `theme` line or set it to `"ridge"`. Remove the `prompt` line too if you want to restore your custom Bash prompt. See the [complete option reference](#options).
+
+> Choosing a theme does not require `baash --init`. That command creates a new file with [saved history](#history/save-across-sessions) enabled.
+
+## Which setting wins
+
+BAASH starts with its defaults and reads the file at startup. Matching context rules can override selected fields. A launch variable such as `BAASH_THEME=fern` takes precedence over your file. Check your profile or startup command for overrides if the colors won’t change.
+
+An unknown field, wrong type or duplicate table can cause BAASH to ignore the whole file. Run `baash --doctor` to check for a warning. Fix the file before relying on settings such as history exclusions. Use one regular file of up to 256 KiB. BAASH doesn’t follow a symlink at the final filename.
 
 ## Apply rules by context
 
@@ -370,54 +406,99 @@ BAASH applies matches in file order at startup. Later rules replace only fields 
 
 Use `BAASH_TARGET=staging baash` to label a new shell. Other labels are `development` and `production`. Rules can also match `venv` or `container`. Check `baash --context` to see the indicators and their sources. A label alone can’t verify where a command will run.
 %% Configuration|options|Option reference
-Start with [your configuration file](#config). The first group belongs at the top of `config.toml`. Put appearance options under `[appearance]`. For a name such as `ember`, write `theme = "ember"`. Leave numbers and true or false unquoted. Restart BAASH after saving.
+See [Configuration](#config) to find or create `config.toml`. Quote strings and leave numbers and booleans unquoted. A section header such as `[appearance]` applies to every line until the next header.
 
 ## Editor and history
 
-| Option | Meaning |
+Put these options before the first header. This is the default configuration for a new session without a config file.
+
+```toml
+highlight = true
+suggestions = true
+suggest_from = "both"
+menus = true
+history = false
+retention = 50000
+exclude = []
+```
+
+| Option | Effect |
 |---|---|
-| `highlight` | Set to `false` to turn off syntax colors. |
-| `suggestions` | Enable or disable inline suggestions. |
-| `suggest_from` | Choose `"bash"`, `"baash"`, `"both"` (default) or `"off"`. |
-| `menus` | Set to `false` to keep standard completion. |
-| `history` | Set to `true` to save eligible commands in plaintext SQLite. Off by default. |
-| `retention` | Number of saved rows, from 1 to 1,000,000. Default 50,000. |
-| `exclude` | Case-insensitive substrings to omit, for example `["private-task"]`. |
+| `highlight` | Color the command, quoted text and options while you type. |
+| `suggestions` | Show a possible continuation at the end of the line. |
+| `suggest_from` | Choose `"bash"`, `"baash"`, `"both"` or `"off"` for inline suggestions. |
+| `menus` | Enable interactive pickers. To change only completion, use [BAASH_TAB](#keys/tab-completion). |
+| `history` | Set to `true` to save eligible commands and metadata in plaintext SQLite. [Bash history](#history) has separate settings. |
+| `retention` | Keep 1 to 1,000,000 saved rows. Values outside this range use the nearest limit. |
+| `exclude` | Omit commands containing any listed text, ignoring case. For example, `["private-task"]`. |
 
 ## Appearance
 
-| Option | Accepted values |
+```toml
+[appearance]
+theme = "ridge"
+prompt = "auto"
+branch = true
+exit_status = true
+menu_background = "opaque"
+preview = "auto"
+art = "auto"
+greeting = false
+```
+
+| Option | Accepted values and effect |
 |---|---|
-| `theme` | ember, fern, cobalt, glacial, mallow, plain |
-| `menu_background` | terminal or opaque in Glacial |
-| `preview` | auto or off in Glacial |
-| `prompt` | auto, compact, blocks, classic |
-| `art` | auto, hook, mini, custom, off |
-| `greeting` | true or false. Show a summary at startup. |
+| `theme` | `ridge`, `glacial`, `ember`, `fern`, `cobalt`, `mallow` or `plain`. [Compare themes](#themes). |
+| `prompt` | `auto` respects custom prompts. `compact` shows a path. `blocks` gives the path a solid background. `classic` keeps Bash’s `PS1`. |
+| `branch` | Show the Git branch when available on a BAASH prompt at least 72 columns wide. |
+| `exit_status` | Show the last nonzero status on a BAASH prompt. |
+| `menu_background` | `opaque` paints a navy panel. `terminal` uses the terminal background. Ridge and Glacial only. |
+| `preview` | `auto` opens a preview when space permits. `off` starts closed. Ridge and Glacial only. |
+| `art` | `auto`, `hook`, `mini`, `custom` or `off` for the [ram](#themes/ram-artwork). |
+| `greeting` | Set to `true` to show a summary on interactive startup. Private mode skips it. |
 
 ## Environment variables
 
-Use `BAASH_THEME`, `BAASH_PROMPT`, `BAASH_MENU_BG`, `BAASH_PREVIEW` and `BAASH_ART` for one launch. Set `BAASH_GREETING=1` to see a summary. Private mode skips it.
+Prefix a launch command with one or more overrides. These examples use shell syntax in Bash, BAASH or Zsh.
 
 ```sh
-BAASH_THEME=glacial BAASH_MENU_BG=opaque BAASH_PREVIEW=off baash
+BAASH_THEME=glacial BAASH_MENU_BG=terminal BAASH_PREVIEW=off baash
 ```
 
-Set `BAASH_HIGHLIGHT`, `BAASH_SUGGESTIONS` or `BAASH_MENU` to `0` to disable that editor feature. `BAASH_HISTORY=0` disables structured capture and recall. Bash has its own history rules. `BAASH_PLUGINS=0` starts without plugins.
+| Variable | Value |
+|---|---|
+| `BAASH_THEME` | A `theme` name |
+| `BAASH_PROMPT` | A `prompt` style |
+| `BAASH_MENU_BG` | A `menu_background` value |
+| `BAASH_PREVIEW` | `auto` or `off` |
+| `BAASH_ART` | An `art` choice |
+| `BAASH_GREETING` | `1` to enable the startup summary, `0` to skip it |
+| `BAASH_TAB` | `bash` for Readline’s list, `menu` for the first ambiguous Tab. Leave unset for repeat Tab. |
+| `BAASH_TARGET` | `development`, `staging` or `production` for [context rules](#config/apply-rules-by-context) |
+| `BAASH_HIGHLIGHT` | `0` to disable syntax colors |
+| `BAASH_SUGGESTIONS` | `0` to hide inline suggestions |
+| `BAASH_MENU` | `0` to disable pickers |
+| `BAASH_HISTORY` | `0` to disable BAASH history for this launch |
+| `BAASH_PLUGINS` | `0` to start without plugins |
+
+`BAASH_TAB` is a shell variable. There’s no `tab` key in the TOML file. To keep Bash’s own completion list in a separate profile, use `BAASH_TAB=bash baash` as its shell command in a Bash launcher.
 
 ## More sections
 
-See [context rules](#config/apply-rules-by-context), [project test overrides](#projects/test-overrides), [bookmarks and snippets](#snippets) and [custom completions](#editing/grouped-completions).
-%% Configuration|themes|Themes and prompt|Themes
-The prompt is the text before your cursor. These examples change it for one session. Type `exit` before trying the next one. Switching between light and dark on the website leaves your terminal unchanged.
+See [context rules](#config/apply-rules-by-context), [project test overrides](#projects/test-overrides), [bookmarks and snippets](#snippets) and [custom completions](#editing/grouped-completions). Add [plugin files](#plugins) separately under the config directory.
 
-## Ember
+%% Configuration|themes|Themes and prompt|Themes
+The prompt is the text before your cursor. BAASH can draw it and color your commands. Your [terminal profile](#profiles) sets the rest of the window. Try one command at a time and type `exit` before trying another.
+
+## Ridge
+
+Ridge is the default in current builds. On a dark background, the orange path marks where each command starts. Mint identifies the Git branch. A cobalt row and an asterisk mark your selection in a menu.
 
 ```sh
-BAASH_THEME=ember BAASH_PROMPT=compact baash
+BAASH_THEME=ridge BAASH_PROMPT=compact baash
 ```
 
-Ember shows the directory in orange and the Git branch in mint. A failed command adds its exit code. The `auto` prompt recognizes stock Bash and Ubuntu prompts and leaves custom prompts, SSH and chroot sessions alone. Use `classic` to keep your Bash prompt, which Bash stores in `PS1`, while you use the BAASH editor.
+Press **Ctrl-X n** to open snippets. At 80 columns or wider, **Ctrl-O** toggles the preview when there’s space. It shows the selection, available context and offline help. It doesn’t run the command or read the file you highlight. **Esc** returns you to the original line.
 
 ## Glacial
 
@@ -425,9 +506,27 @@ Ember shows the directory in orange and the Git branch in mint. A failed command
 BAASH_THEME=glacial BAASH_MENU_BG=opaque baash
 ```
 
-Press **Ctrl-X n** to open snippets. At 80 columns or wider, **Ctrl-O** toggles the preview when there’s space. It shows the selection, available context and offline help. It doesn’t run the command or read the file you highlight.
+Glacial keeps the same preview and uses an ice-blue path and a mint selection. In either theme, set `BAASH_MENU_BG=terminal` to inherit the terminal background or `BAASH_PREVIEW=off` to start with previews closed.
 
-Set `BAASH_MENU_BG=terminal` to inherit your terminal background. The terminal controls opacity and blur. For light backgrounds, try `BAASH_THEME=mallow baash`.
+## Ember
+
+```sh
+BAASH_THEME=ember BAASH_PROMPT=compact baash
+```
+
+Ember pairs an orange directory with a mint branch and a simple list of matches. The following themes also use the simple list.
+
+| Theme | Try for one session |
+|---|---|
+| Fern, green on dark | `BAASH_THEME=fern baash` |
+| Cobalt, pale blue on dark | `BAASH_THEME=cobalt baash` |
+| Mallow, berry on light | `BAASH_THEME=mallow baash` |
+
+[Save your choice](#config/save-a-theme) to reuse it. Choose a named theme for shell colors. Individual hex values belong in the terminal’s own palette, which controls its background and ANSI colors. BAASH’s truecolor highlights use the colors defined by the theme.
+
+## Keep your prompt
+
+The default `auto` mode recognizes common Bash and Ubuntu prompts. It leaves custom prompts, SSH and chroot sessions alone. To keep Bash’s own prompt in every session while using the enhanced editor, set `prompt = "classic"` under `[appearance]`. For a solid block behind the directory, try `BAASH_PROMPT=blocks baash`.
 
 ## Ram artwork
 
@@ -437,17 +536,116 @@ baash --art
 baash --art mini
 ```
 
-The built-in designs are Hook and Mini. The animated ram on the homepage is separate website artwork. For a custom drawing, save printable ASCII as `art.txt` beside your config, up to 96 columns and 48 lines. Check it with `baash --art custom`. Set `art = "custom"` under `[appearance]` to keep it.
+`--fetch` shows a shell summary. `--art` prints just the ram. Automatic sizing uses Hook above 62 columns, Mini at 53 through 62 and no art below that. The animated ram on the homepage is separate website artwork.
+
+For a custom drawing, save printable ASCII as `art.txt` beside your config, up to 96 columns and 48 lines. Check it with `baash --art custom`. Set `art = "custom"` under `[appearance]` to keep it. Add `greeting = true` to see your summary on startup.
 
 ## Plain mode
 
-Use `baash --plain` for ordinary Bash editing with your normal startup files. A nonempty `NO_COLOR` also skips the enhanced prompt.
+Use `baash --plain` for ordinary Bash editing with your normal startup files. A nonempty `NO_COLOR` also skips the enhanced prompt. To turn off only syntax highlighting while keeping menus, use `BAASH_HIGHLIGHT=0 baash`.
+
+%% Configuration|profiles|Terminal profiles|Profiles
+A profile lets you open a separate window with its own command, colors and font. You can keep your usual terminal and login shell. First [build BAASH](#install). The examples assume the executable is at `~/baash-build/baash` on Linux or macOS.
+
+## Match the colors
+
+Ridge uses a dark surface. For a close match, choose these colors in your terminal app. A solid background is easier to read over a busy desktop. For transparency, change the window opacity there and keep `menu_background = "opaque"` in [BAASH settings](#options/appearance).
+
+| Terminal setting | Ridge |
+|---|---|
+| Background | `#171F30` |
+| Foreground | `#E3ECFF` |
+| Cursor | `#FF8755` |
+| Selection background | `#4559F5` |
+
+The [palette files](https://github.com/Fibonoir/baash/tree/main/brand/palettes) include the 16 ANSI colors for each theme. Choosing a palette changes the terminal’s colors. Choose the [BAASH theme](#themes) separately to match the prompt and menu.
+
+## Windows Terminal
+
+For an Ubuntu build on WSL, open Windows Terminal settings. Add a profile called `BAASH`. Enter this as its [Command line](https://learn.microsoft.com/en-us/windows/terminal/customize-settings/profile-general#command-line), replacing `Ubuntu` if your distribution has another name.
+
+```text
+wsl.exe -d Ubuntu --cd ~ --exec sh -c "PATH=$HOME/baash-build:$PATH exec baash"
+```
+
+If you built the [native Windows package](#windows/native-windows-builds), use the full Windows path to its top-level `baash.exe` instead. Save the profile, open a tab with it and run `baash --script version`.
+
+To add the matching colors, back up your Windows Terminal `settings.json`. Copy the object from [ridge.json](https://github.com/Fibonoir/baash/blob/main/brand/palettes/ridge.json) into the top-level [schemes array](https://learn.microsoft.com/en-us/windows/terminal/customize-settings/color-schemes). Keep the existing schemes and separate objects with commas. Select **BAASH Ridge** under your profile’s Appearance settings and save.
+
+For a desktop shortcut, create a Windows shortcut with this [target](https://learn.microsoft.com/en-us/windows/terminal/command-line-arguments#open-a-new-profile-instance).
+
+```text
+wt.exe -p "BAASH"
+```
+
+To keep a solid version, duplicate the profile as `BAASH Solid`, set its opacity to 100% and use `wt.exe -p "BAASH Solid"`. Remove the shortcuts and the profiles you created to undo this setup. Keep any scheme that other profiles use.
+
+## macOS
+
+Generate optional presets from the source with Python 3. Use a fresh folder so you keep any existing presets.
+
+```sh
+cd "$HOME/baash" &&
+mkdir "$HOME/baash-presets" &&
+python3 macos/presets.py "$HOME/baash-presets"
+```
+
+In Terminal, open **Settings**, then **Profiles**. [Import](https://support.apple.com/guide/terminal/import-and-export-terminal-profiles-trml4299c696/mac) `BAASH Ridge Solid.terminal` from the `Solid` folder, or choose `BAASH Ridge Glass.terminal` in `Glass` for 88% opacity. Open that profile and start BAASH.
+
+```sh
+export PATH="$HOME/baash-build:$PATH"
+baash
+```
+
+The presets set colors and keyboard options. They leave the shell choice to you. To generate Glacial presets, pass `glacial` after a different output folder. See the [macOS guide](https://github.com/Fibonoir/baash/blob/main/docs/MACOS.md#terminal-profiles) for iTerm2, Ghostty, Kitty and WezTerm.
+
+## Alacritty
+
+On Linux or macOS, save this as a separate file named `~/baash-alacritty.toml`. These are [Alacritty settings](https://alacritty.org/config-alacritty.html). Keep them separate from `baash/config.toml`.
+
+```toml
+[window]
+opacity = 1.0
+
+[colors.primary]
+background = "#171F30"
+foreground = "#E3ECFF"
+
+[colors.cursor]
+text = "#171F30"
+cursor = "#FF8755"
+
+[colors.selection]
+text = "#FFFFFF"
+background = "#4559F5"
+```
+
+Launch a window with the [alternate config](https://alacritty.org/cmd-alacritty.html). Adjust the colors in that file and reopen the window to compare.
+
+```sh
+PATH="$HOME/baash-build:$PATH" alacritty --config-file "$HOME/baash-alacritty.toml" -e "$HOME/baash-build/baash"
+```
+
+Open Alacritty normally to return to your usual settings.
+
+## Check the active profile
+
+Run `type -a baash` to see which copy will run by name. Check `baash --settings` for the shell theme and prompt. If the theme stays the same after editing your file, look for `BAASH_THEME` in your profile’s launch command. A profile that sets it will override the file each time you open a window.
+
 %% Configuration|keys|Keyboard shortcuts
 These shortcuts use the default Bash editing mode, called Emacs. You can try it for this session with `set -o emacs`. For **Ctrl-X p**, press Ctrl and X together, release both, then press p. Custom bindings take priority.
 
 ## Suggestions
 
 **Right** or **Ctrl-F** accepts the rest of the suggestion at line end. **Alt-F** accepts one word. **Ctrl-_** undoes an insertion.
+
+## Tab completion
+
+Type a partial path and press **Tab** once. Bash inserts a unique match or extends the shared prefix. If the next character is ambiguous, keep typing on the line. Press **Tab again** without editing to open the picker when the prefix can’t grow. There’s no timer.
+
+To try it in the source folder, type `echo examples/script/` and press Tab twice. Type `report` to filter. **Tab** and **Shift-Tab** move between results. **Enter** inserts the selection. Check the line before pressing Enter again to run it. **Esc** cancels the picker.
+
+Type `BAASH_TAB=bash` at the prompt and press Enter to use Readline’s own list. Use `BAASH_TAB=menu` for the picker on the first Tab when several matches remain and the prefix can’t grow. Run `unset BAASH_TAB` to restore the default. These choices leave **Ctrl-R** and project menus available. Readline settings that request immediate listings still apply.
 
 ## Shortcut reference
 
@@ -459,7 +657,7 @@ These shortcuts use the default Bash editing mode, called Emacs. You can try it 
 
 ## Inside a menu
 
-**Ctrl-O** toggles a wide Glacial preview. In history search, **Ctrl-T** changes scope and **Ctrl-Y** refreshes it. To see the key list without opening a menu, run `baash --keys`.
+**Ctrl-O** toggles a wide Ridge or Glacial preview. In history search, **Ctrl-T** changes scope and **Ctrl-Y** refreshes it. To see the key list without opening a menu, run `baash --keys`.
 %% Using BAASH|projects|Project commands
 Open BAASH in a project folder. Press **Ctrl-X p** to see tasks you can run there. If you followed the [setup guide](#install), try the BAASH repository itself.
 
@@ -649,7 +847,9 @@ api = "/srv/shop/api"
 
 Press **Ctrl-X k** to search bookmarks and recent locations. Enter inserts a quoted directory change. **Ctrl-X -** goes back and **Ctrl-X +** goes forward through up to 64 distinct locations in this shell. Private sessions skip directory tracking.
 %% BAASH Script|script|BAASH Script|Overview
-BAASH Script is an experimental language for working with data in files ending in .baax. It can check that each row has the fields you expect before you filter or sort it. You only enter this mode with `baash --script`. Your everyday commands still use Bash.
+BAASH Script is an experimental programming language for writing command-line tools. Save a program in a `.baax` file, declare the shape of your data and filter records by name. A typed `main` function gives your tool command-line flags and help. Keep tests beside the code they check.
+
+Use `baash --script prompt` to try the language or `baash --script run hello.baax` to run a file. Your everyday commands, startup files and existing shell scripts keep using Bash syntax.
 
 ## Check the runtime
 
@@ -657,7 +857,7 @@ BAASH Script is an experimental language for working with data in files ending i
 baash --script version
 ```
 
-The development build reports experimental edition 1 and standard library 0.1.0. The earlier RC2 binary doesn’t include Script, even though the shell version banner looks the same.
+Current builds report experimental edition 1 and standard library 0.1.0. Some older binaries show the same shell version but lack Script. If the command fails, [check which copy you’re running](#help/script-is-missing).
 
 ## Try an expression
 
@@ -676,7 +876,7 @@ let name = "world"
 print("Hello {name}")
 ```
 
-The first command checks for errors. The second runs the program.
+The first command checks the file without running it. The second runs the program.
 
 ```sh
 baash --script check hello.baax
@@ -687,7 +887,29 @@ Expect `Hello world`. The extension alone doesn’t select a language. Running `
 
 ## Work with data
 
-Try the [inventory report](#report) to read a JSON file, keep rows larger than a threshold and test the boundary case. The [command reference](#script-cli) covers formatting and diagnostics.
+Try the [inventory report](#report) to read a JSON file, keep rows larger than a threshold and test the boundary case. For a smaller example, copy these lines into a new file named `builds.baax`.
+
+```baax
+type Build = { name: String, passed: Bool }
+let rows = csv.decode("name,passed\napi,true\nweb,false\n", as: Build)
+rows | where(.passed) | json.lines.write()
+```
+
+Run `baash --script run builds.baax`. The decoder reads a column named `passed` as a Boolean. Only the API build passes, so the program prints one JSON record, `{"name":"api","passed":true}`. The [command reference](#script-cli) covers formatting and diagnostics.
+
+## Run external tools
+
+You can also pass bytes between existing programs. Save this example as `search.baax`. It uses the external `printf` and `grep` programs on your PATH.
+
+```baax
+let source = cmd("printf", "%s\n", "nightly backup.tar")
+let result = capture(source | cmd("grep", "-F", "debug", accept: [0, 1]), timeout: 2s)
+json.write(result.stages)
+```
+
+Run `baash --script run search.baax`. The filename travels as one argument. `printf` succeeds and `grep` finds no match, so you see `[0,1]`. This script explicitly accepts both outcomes for `grep`. Change `"debug"` to `"backup"` and try again. Both stages now return zero.
+
+See the [process reference](https://github.com/Fibonoir/baash/blob/main/docs/SCRIPT.md#running-programs) for timeouts and capture limits, [typed errors](https://github.com/Fibonoir/baash/blob/main/docs/SCRIPT.md#errors-and-cleanup) for recovery, and [parallel tasks](https://github.com/Fibonoir/baash/blob/main/docs/SCRIPT.md#run-independent-checks-with-a-ceiling) for running independent checks with a concurrency limit.
 %% BAASH Script|report|A typed inventory report|Inventory report
 The bundled example lists files larger than 100 MB. One filename contains a space. One file is exactly 100 MB and should stay out of the report.
 
@@ -745,7 +967,17 @@ baash --script run report.baax --help
 baash --script run report.baax --inventory inventory.json --min 100MB --as-json
 ```
 
-Try `--min 120MB`. Only `nightly backup.tar` should remain.
+Change `--min 100MB` to `--min 120MB` and run the report again. Only `nightly backup.tar` should remain. Omit `--as-json` to get a table instead. List the flags generated from `main` with `baash --script complete report.baax`.
+
+## Diagnose a bad row
+
+On Linux or WSL, try a string where the report expects an integer byte count. This example passes the data through standard input and leaves the inventory file untouched.
+
+```sh
+printf '%s\n' '[{"name":"build.zip","size":"120MB"}]' | baash --script run report.baax --inventory /dev/stdin
+```
+
+Look for `B2104` and `$[0].size`. The decoder found a string in the first record’s `size` field. Use the number `120000000` there. Run `baash --script explain B2104` for the full explanation.
 %% BAASH Script|script-cli|Script command reference|Command reference
 Use `baash --script` before the action. These examples use `report.baax` from the [inventory guide](#report). Start in the folder containing that file.
 
@@ -800,6 +1032,12 @@ Add these comments before the first statement to require an exact language and l
 ```
 
 Each imported file checks its own directives. If a pair is unsupported, loading stops before the program runs. Check and test your entry point before changing a pin.
+
+## Packages and runbooks
+
+For local dependencies, declare paths in `baash.toml`, generate `baash.lock` with `baash --script pkg lock` and review it. Prepare the local snapshot with `baash --script pkg sync --locked --offline`. See the [package example](https://github.com/Fibonoir/baash/blob/main/docs/SCRIPT.md#locked-local-packages) for the manifest and import syntax.
+
+To share a sequence of reviewed commands, try the [inventory runbook](#runbooks). It shows the working directory and arguments for each step before you run anything.
 %% Extensions|plugins|Local plugins|Plugins
 A plugin is a plain text file that adds choices to your prompt using the same TOML format as [your configuration](#config). You decide when to run an inserted command.
 
@@ -962,17 +1200,17 @@ If that works, [add the build folder to PATH](#build/run-baash-by-name). If the 
 
 ## Tab or Ctrl-X does nothing
 
-Start a normal interactive session. Check for `NO_COLOR`, `TERM=dumb`, POSIX mode, custom bindings and `BAASH_MENU=0`. Vi mode keeps its movement and completion keys. Try a terminal at least 32 columns wide and five rows high. A unique Tab match inserts directly.
+Start a normal interactive session. Check for `NO_COLOR`, `TERM=dumb`, POSIX mode, custom bindings and `BAASH_MENU=0`. Vi mode keeps its movement and completion keys. Try a terminal at least 32 columns wide and five rows high. A unique Tab match inserts directly. For several matches, [press Tab again](#keys/tab-completion).
 
 If you compiled BAASH yourself, check [the terminal library](#build/linux). On macOS with missing terminfo, try `TERM=xterm-256color ~/.local/bin/baash` for one launch.
 
 ## Glacial has no preview
 
-Widen the terminal to at least 80 columns. Press **Ctrl-O** inside a menu. Long entries may still need the full width. On Windows the console can defer a resize until you press a key. Press Tab, then check which row is selected. **Ctrl-G** cancels and **Ctrl-L** redraws the display.
+Ridge and Glacial support previews. Check your theme in `baash --settings`. Widen the terminal to at least 80 columns and press **Ctrl-O** inside a menu. Long entries may still need the full width. On Windows the console can defer a resize until you press a key. Press Tab, then check which row is selected. **Ctrl-G** cancels and **Ctrl-L** redraws the display.
 
 ## Commands disappear after exit
 
-The default structured history lives in memory. Private sessions also skip Bash history. To keep metadata across sessions, review [saved history](#history/save-across-sessions).
+By default, BAASH keeps its extra history details in memory. Private sessions also skip Bash history. To keep metadata across sessions, review [saved history](#history/save-across-sessions).
 
 ## Script is missing
 
