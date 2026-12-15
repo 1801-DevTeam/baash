@@ -15,6 +15,12 @@ In PowerShell, from the extracted BAASH folder, run
 
 Inside BAASH use `ls -la`, `git status`, `baash --fetch` or `baash --tour`. Press **Ctrl-X**, release, then **n** for snippets, **p** for project commands, **i** for pipeline statuses or **?** for help. Ctrl-R searches recent commands. At the prompt, Tab completes with Bash. Press it again without editing to browse ambiguous matches when the prefix can’t grow. In a menu, Tab and Shift-Tab move through matches. Enter inserts a suggestion for review. A second Enter runs the edited command. Esc or Ctrl-G cancels. Type `exit` to leave.
 
+## Paths in the Windows shell
+
+After you type `baash` in PowerShell, Bash reads your commands. Write `./file.txt` for a file in the current folder. A bare backslash escapes the next character, so `.\file.txt` becomes `.file.txt`. Quote names with spaces, as in `cat "./project notes.txt"`.
+
+The bundled OpenSSH client uses the Windows profile as its home by default. The portable package sets `db_home: env windows` in its own `etc/nsswitch.conf` so clients that look up the account directory agree with Bash’s `$HOME`. A custom HOME takes precedence. The Windows and WSL installations have separate homes.
+
 ## Terminal profiles
 
 Ridge is the default shell theme. It uses an orange path and cobalt selection. To restore the ice-blue Glacial theme, run `BAASH_THEME=glacial baash` inside BAASH. Use `baash --doctor` to find your config, then edit `[appearance]` as shown in the [settings guide](GUIDE.md#save-settings). Run `baash --settings` and open a fresh session. To keep Bash’s own completion list while retaining other menus, set `BAASH_TAB=bash`. Run `unset BAASH_TAB` to reset.

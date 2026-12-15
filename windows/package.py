@@ -138,6 +138,10 @@ def notices():
 
 def stage():
     extract(dst,'run')
+    # OpenSSH uses getpwuid(), whereas Bash expands ~ from HOME. Keep both
+    # rooted in the user's profile, including when a portable folder moves.
+    with (dst/'etc/nsswitch.conf').open('x',encoding='ascii',newline='\n') as config:
+        config.write('# Use the same home as the BAASH Windows launcher.\ndb_home: env windows\n')
     msys(dst,'sh /usr/bin/update-ca-trust; test -s /usr/ssl/certs/ca-bundle.crt')
     shutil.copyfile(sdk/'build/launcher.exe',dst/'baash.exe')
     shutil.copyfile(sdk/'build/packed.exe',dst/'usr/bin/baash.exe')

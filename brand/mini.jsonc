@@ -1,15 +1,15 @@
 {
   "logo": {
     "type": "data",
-    "source": "       $1.:+osso+:.                  .:+osso+:.\n    $1:+ym$2NMMMMMM$1Nhs/.            .\\shN$2MMMMMMN$1my+:\n  $1:sm$2MMMMMMMM$1MMMMMNh:          :hNMMMMM$2MMMMMMMM$1ms:\n $1+m$2MMMNmmym$1MMMMMMMMN/   $7.--.   $1\\NMMMMMMMM$2mymmNMMM$1m+\n$1:m$2MMMm+.    $1+sNMM$4MMMNo $7:$6NMMN$7: $4oNMMM$1MMNs+    $2.+mMMM$1m:\n$1+$2MMMN:         $1:h$4MMNN$6/N$5MMMMMM$6N\\$4NNMM$1h:         $2:NMMM$1+\n$1N$2MMMy           $4+hm$6+$5MMMMMMMMMMMM$6+$4mh+           $2yMMM$1N\n$1MMMMs   $7.:+osso:$6. $5NMMNmh$6+$5NN$6+$5hmNMMN $6.$7:osso+:.   $1sMMMM\n$1MMMMs   $7-+y$6NNMNds$5MMNh+ +NMMN+ +hNMM$6sbNMNN$7y+-   $1sMMMM\n$1NMMMh       $7.-/+y$5my/. /MMMMMM\\ .\\ym$7y+\\-.       $1hMMMN\n$1+MMMN      .    $7: $3o$7. $5/MMMNNMMM\\ $7.$3o $7:    $1.      NMMM+\n$1:NMMMo      \\   $7/shhy/ $5MMNNMM $7\\yhhs\\   $1/      oMMMN:\n $1+MMMN:     :s    $6/NM$5MMMMMMMMMM$6MN\\    $1s:     :NMMM+\n  $1+MMMN+    s+     $6:$5MMMMMNNMMMMM$6:     $1+s    +NMMM+\n   $1:mMMNhoos/       $6\\$5MMMMNNMMMM$6/       $1\\soohNMMm:\n     $1.:oso:         $6\\$5M$7:--..--:$5M$6/         $1:oso:.\n                     $6\\$5M$7:    :$5M$6/\n                       $6\\$5N/\\N$6/\n                        $7:++:",
+    "source": "      $2d$3O$20N0KX0xo                    ox0XK0N0$3O$2d\n   $1l$2K$10$2KN$1O$2NKKNNK$3W$2X0kc            ck0X$3W$2KNNKKN$1O$2NK$10$2K$1l\n  $10OO$2X$10$4k$10$4dkc$20$4k$10$3W$20$3W$2N$10$2XO$4:      :$2OX$10$2N$3W$20$3W$10$4k$20$4ckd$10$4k$10$2X$1OO0\n $2KX$3W$2XK$1OOO$4kdl$1O$4x$1O$4kd$2X$4x$1k$2X$1O$4d$10$4:$6..$4:$10$4d$1O$2X$1k$4x$2X$4dk$1O$4x$1O$4ldk$1OOO$2KX$3W$2XK\n$2o$3WW$2N$10$4xkxdo$1O$4dx$1O0$4xcd:xoo$1O$4d:$6dd$4:d$1O$4oox:dcx$10O$4xd$1O$4odxkx$10$2N$3WW$2o\n$2OXK$1O$4dx:.      $1:$4::.::.cc:$6dood$4:cc.::.::$1:      $4.:xd$1O$2KXO\n$2kXX$10$4xo    $7.......$4....$6kkxxllxxkk$4....$7.......    $4ox$10$2XXk\n $2N$1O$4xxo    $5kMMMMMK$6o$5XNX$6dodxddxdod$5XNX$6o$5KMMMMMk    $4oxx$1O$2N\n $2kX$10$4ox      $5kWWWM$6Odx$5X$6xk$5OO00OO$6kx$5X$6xdO$5MWWWk      $4xo$10$2Xk\n  $2OX$10$4o$1:          x$5N @$7:$6O$5OKXXKO$6O$7:$5@ N$1x          :$4o$10$2XO\n   $4c$2X$10$4d           $6o$5K$6x$7l$5O$6d$50KK0$6d$5O$7l$6x$5K$6o           $4d$10$2X$4c\n    $1:0K$4d         $7..$6d$7lc$6kk$5WNNW$6kk$7cl$6d$7..         $4d$1K0:\n      $20$4k$20       $7.:.$6l$7c$6l$50WMMMMW0$6l$7c$6l$7.:.       $20$4k$20\n       $2cO$1O$2c     $7....$6xd$5NWWMMWWN$6dx$7....     $2c$1O$2Oc\n         $2cK0x  $7...:.$6k$5W $7:-$6oo$7-: $5W$6k$7.:...  $2x0Kc\n            $2l$1o:$7...:..$6k$5NMW$7oo$5WMN$6k$7..:...$1:o$2l\n              $7.:..:...c$6O$5WNNW$6O$7c...:..:.\n              $7.:.:......:..:......:.:.\n             $7.::.:......::::......:.::.",
     "color": {
-      "1": "38;2;255;120;69",
-      "2": "38;2;255;173;97",
+      "1": "38;2;255;135;85",
+      "2": "38;2;255;173;112",
       "3": "38;2;255;218;150",
-      "4": "38;2;216;85;53",
-      "5": "38;2;255;244;219",
-      "6": "38;2;217;198;175",
-      "7": "38;2;168;153;153"
+      "4": "38;2;255;105;56",
+      "5": "38;2;227;236;255",
+      "6": "38;2;184;202;232",
+      "7": "38;2;150;170;202"
     },
     "padding": {
       "right": 5
@@ -17,7 +17,7 @@
   },
   "display": {
     "color": {
-      "keys": "38;2;255;120;69"
+      "keys": "38;2;255;135;85"
     }
   },
   "modules": [

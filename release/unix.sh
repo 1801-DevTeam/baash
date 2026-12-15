@@ -29,6 +29,7 @@ test "$(cat "$out/check/REVISION")" = "$(git rev-parse HEAD)"
 (cd "$out/check" && shasum -a 256 -c SHA256SUMS >/dev/null)
 "$bin" --version
 "$bin" --settings | grep 'Theme   ridge'
+python3 -B interactive/test_rc2.py "$bin" -k test_art
 "$bin" --script test "$out/check/examples/script/report.baax"
 test "$(printf 'print(6 * 7)\n' | "$bin" --script run -)" = 42
 python3 -B interactive/test_script.py "$bin"

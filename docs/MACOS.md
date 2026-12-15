@@ -1,16 +1,17 @@
 # BAASH on macOS
 
-To build BAASH on your Mac, start with the [macOS guide](https://baashell.com/#macos). The archive instructions below describe development packages. See [preview downloads](https://baashell.com/#install) for current builds. See [native test results](RELEASE.md) for platform coverage. The compiler targets macOS 13 or later. A deployment target alone cannot establish compatibility. Script plans require readable directories on macOS to identify working directories.
+[Download the preview](https://baashell.com/#macos) for Apple silicon or Intel. The compiler targets macOS 13 or later. See [native test results](RELEASE.md) for platform coverage. Script plans require readable directories on macOS to identify working directories.
 
 ## Run alongside your current shell
 
-Choose universal for a shared copy, arm64 for Apple Silicon or x86_64 for Intel. Keep the matching .sha256 file beside the archive. From the download directory substitute the actual name below.
+Save `SHA256SUMS` next to the archive. From Downloads, run the following. Choose `baash-macos-x86_64.tar.gz` for Intel.
 
 ~~~sh
-archive=baash-REVISION-macos-universal.tar.gz
-shasum -a 256 -c "$archive.sha256" &&
-tar -xzf "$archive" &&
-cd "${archive%.tar.gz}" &&
+archive=baash-macos-arm64.tar.gz
+grep -F "  $archive" SHA256SUMS | shasum -a 256 -c - &&
+mkdir "$HOME/baash-app" &&
+tar -xzf "$archive" -C "$HOME/baash-app" --strip-components=1 &&
+cd "$HOME/baash-app" &&
 ./baash --private
 ~~~
 

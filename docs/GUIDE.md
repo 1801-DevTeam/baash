@@ -93,7 +93,7 @@ No profiles, fonts or terminal colors are installed by a source build. For an op
 
 Run `baash --fetch` for a local shell summary or `baash --art` for just the ram. Try `baash --art mini` or `baash --fetch system` for system details with optional Fastfetch. No extra software is needed for the built-in artwork.
 
-![BAASH Hook, the front-facing ram in Ember colors](../brand/hook.png)
+![BAASH Hook, the website ram rendered with the Ridge palette](../brand/hook.png)
 
 Use `art = "auto"` for Hook above 62 columns, Mini at 53 through 62 and no art below that. Other choices are `hook`, `mini`, `custom` and `off`. For custom art save printable ASCII in `art.txt` beside the config, up to 96 columns by 48 lines. Use spaces for indentation. Try `baash --art custom` first. Redirected output is plain text.
 

@@ -55,6 +55,11 @@ with tempfile.TemporaryDirectory(prefix="baash qa é ") as d:
     assert b"opaque" in run("--settings").stdout
     assert b"false" in run("--settings",extra={"NO_COLOR":"1"}).stdout
     assert run("-c",'cygpath -aw "$HOME"').stdout.decode().strip().casefold()==d.casefold()
+    # Check the directory used by clients such as SSH without reading keys
+    # or contacting a server. The disposable profile includes spaces and é.
+    run("-c", """perl -e 'exit((getpwuid($<))[7] eq $ENV{HOME} ? 0 : 1)'""")
+    assert run("-c",r"""printf '%s' ./example.pem""").stdout == b"./example.pem"
+    assert b"@" in run("--art","hook").stdout
     assert run("-c",'cygpath -u "C:\\Windows"').stdout==b"/c/Windows\n"
     assert run("-c",'printf ok | grep ok | sed s/ok/pass/').stdout==b"pass\n"
     run("-c","set -e; for t in git curl ssh scp rsync vim jq tar gzip find diff awk; do command -v $t; done; git --version; curl --version; ssh -V; jq --version; vim --version")
