@@ -556,9 +556,11 @@ Ridge uses a dark surface. For a close match, choose these colors in your termin
 | Background | `#171F30` |
 | Foreground | `#E3ECFF` |
 | Cursor | `#FF8755` |
-| Selection background | `#4559F5` |
+| Selection background | `#4357F1` |
 
 The [palette files](https://github.com/Fibonoir/baash/tree/main/brand/palettes) include the 16 ANSI colors for each theme. Choosing a palette changes the terminal’s colors. Choose the [BAASH theme](#themes) separately to match the prompt and menu.
+
+The shell draws its own selection with white text on `#4559F5`. The slightly darker profile selection above is for text you highlight with the mouse.
 
 ## Windows Terminal
 
@@ -617,7 +619,7 @@ cursor = "#FF8755"
 
 [colors.selection]
 text = "#FFFFFF"
-background = "#4559F5"
+background = "#4357F1"
 ```
 
 Launch a window with the [alternate config](https://alacritty.org/cmd-alacritty.html). Adjust the colors in that file and reopen the window to compare.

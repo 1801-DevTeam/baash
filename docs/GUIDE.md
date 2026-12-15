@@ -84,7 +84,7 @@ Use `BAASH_PREVIEW=off` to start with the pane closed. The default `BAASH_MENU_B
 
 ### Terminal profiles
 
-No profiles, fonts or terminal colors are installed by a source build. For an optional matching palette, choose [Ridge](../brand/palettes/ridge.json) or [Glacial](../brand/palettes/glacial.json). In a dark terminal, the Ridge background is `#171F30`, foreground `#E3ECFF`, cursor `#FF8755` and selection background `#4559F5`. The settings file takes theme names. Use your terminal’s own settings for custom window colors, opacity and font.
+No profiles, fonts or terminal colors are installed by a source build. For an optional matching palette, choose [Ridge](../brand/palettes/ridge.json) or [Glacial](../brand/palettes/glacial.json). In a dark terminal, the Ridge background is `#171F30`, foreground `#E3ECFF`, cursor `#FF8755` and selection background `#4357F1`. The settings file takes theme names. Use your terminal’s own settings for custom window colors, opacity and font.
 
 - [Windows Terminal and WSL](https://baashell.com/#profiles/windows-terminal) covers creating a profile and a desktop shortcut. See [native Windows](WINDOWS.md) for the packaged executable.
 - [macOS profiles](MACOS.md#terminal-profiles) cover Terminal, iTerm2, Ghostty, Kitty and WezTerm.

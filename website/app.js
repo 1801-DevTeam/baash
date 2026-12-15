@@ -35,14 +35,97 @@ function tick(t){
  frame=requestAnimationFrame(tick);
 }
 let visible=true;
+const reels=$$('video').map(video=>{
+ const button=$('button',video.closest('figure'));
+ const reel={video,button,ratio:0,stopped:motion.matches};
+ if(video.requestFullscreen||video.webkitEnterFullscreen){
+  const expand=document.createElement('button');
+  expand.className='expand';
+  label(expand,'Full screen');
+  expand.innerHTML=icon('expand');
+  button.after(expand);
+  expand.onclick=async()=>{
+   if(!video.src)video.src=video.dataset.src;
+   video.controls=true;
+   try{
+    if(video.requestFullscreen)await video.requestFullscreen();
+    else video.webkitEnterFullscreen();
+   }catch{video.controls=false;notify('Open Screenshot for a larger still.')}
+  };
+  const reset=()=>{
+   if(!document.fullscreenElement){video.controls=false;reel.stopped=video.paused;syncReels()}
+  };
+  video.addEventListener('fullscreenchange',reset);
+  video.addEventListener('webkitendfullscreen',reset);
+ }
+ function update(){
+  const playing=!video.paused;
+  button.innerHTML=icon(playing?'pause':'play')+(playing?' Pause':' Play');
+  label(button,(playing?'Pause':'Play')+' demo');
+ }
+ function fallback(){
+  const img=document.createElement('img');
+  img.src=video.poster;img.alt=video.getAttribute('aria-label');
+  video.replaceWith(img);button.nextElementSibling?.remove();button.remove();reel.stopped=true;
+ }
+ video.onplay=video.onpause=update;
+ video.onerror=fallback;
+ button.onclick=()=>{
+  reel.stopped=!video.paused;
+  if(!reel.stopped){
+   for(const other of reels) if(other!==reel)other.video.pause();
+   startReel(reel);
+  }else video.pause();
+ };
+ return reel;
+});
+function startReel(reel){
+ const v=reel.video;
+ if(!v.src)v.src=v.dataset.src;
+ v.play().catch(err=>{
+  if(err.name!=='AbortError')reel.stopped=true;
+ });
+}
+function syncReels(){
+ const current=reels.filter(r=>!r.stopped&&r.ratio>=.45&&r.video.isConnected)
+  .sort((a,b)=>b.ratio-a.ratio)[0];
+ for(const r of reels){
+  if(document.fullscreenElement===r.video||r.video.webkitDisplayingFullscreen)continue;
+  if(r!==current||document.hidden||$('#finder').open||$('#landing').hidden)r.video.pause();
+  else if(r.video.paused)startReel(r);
+ }
+}
+const watchReels=new IntersectionObserver(entries=>{
+ for(const item of entries)reels.find(r=>r.video===item.target).ratio=item.intersectionRatio;
+ syncReels();
+},{threshold:[0,.45,.65,.85,1]});
+for(const r of reels)watchReels.observe(r.video);
+for(const button of $$('.selectors button'))button.onclick=()=>{
+ for(const option of $$('.selectors button')){
+  option.setAttribute('aria-pressed',String(option===button));
+  document.getElementById(option.getAttribute('aria-controls')).hidden=option!==button;
+ }
+ syncReels();
+};
+const palette=$('#palette');
+palette.onchange=()=>{
+ const {bg,fg,path,branch}=palette.selectedOptions[0].dataset;
+ const sample=$('.promptSample');
+ sample.style.background=bg;sample.style.color=fg;
+ sample.style.setProperty('--path',path);
+ sample.style.setProperty('--branch',branch);
+ $('#toml').textContent='[appearance]\ntheme = "'+palette.value+'"\nprompt = "compact"';
+};
+palette.onchange();
 function refresh(){
+ syncReels();
  cancelAnimationFrame(frame);
  $('#pause').innerHTML=icon(paused?'play':'pause');
  label($('#pause'),paused?'Play animation':'Pause animation');
  if(visible&&paint&&!paused&&!document.hidden&&!$('#landing').hidden&&!$('#finder').open){lastDraw=performance.now();frame=requestAnimationFrame(tick)}
 }
 $('#pause').onclick=()=>{paused=!paused;refresh()};
-motion.onchange=()=>{paused=motion.matches;refresh()};
+motion.onchange=()=>{paused=motion.matches;for(const r of reels)r.stopped=motion.matches;refresh()};
 document.addEventListener('visibilitychange',refresh);
 new IntersectionObserver(es=>{visible=es[0].isIntersecting;refresh()}).observe(stage);
 document.fonts.load('bold 17px Jet').catch(()=>{}).then(()=>{artReady=true;renderArt();refresh()});
@@ -63,7 +146,7 @@ function appearance(mode,save=false){
 appearance(root.dataset.mode||'dark');
 trigger.onclick=()=>appearance(root.dataset.mode==='dark'?'light':'dark',true);
 
-const articles=$$('article'), byId=new Map(articles.map(a=>[a.dataset.page,a])), nav=$$('#side a'), finder=$('#finder'), input=$('#finder input'), matches=$('#matches'), mobile=matchMedia('(max-width:980px)');
+const articles=$$('#pages article'), byId=new Map(articles.map(a=>[a.dataset.page,a])), nav=$$('#side a'), finder=$('#finder'), input=$('#finder input'), matches=$('#matches'), mobile=matchMedia('(max-width:980px)');
 const plain=el=>el.textContent.replace(/\s+/g,' ').trim();
 const fold=s=>s.toLowerCase().replace(/control/g,'ctrl').replace(/ctrl[-+ ]x\s+([-+.])/g,(_,k)=>'ctrl x '+({'-':'−','+':'＋','.':'·'}[k])).replace(/[-_+./\\\s]+/g,' ').trim();
 let active,headings=[],drawer='',tocLinks=[],targetPin=null;
@@ -105,7 +188,7 @@ function route(){
  document.body.classList.toggle('reading',!!page);
  $('#landing').hidden=!!page;$('#manual').hidden=!page;
  refresh();
- if(!page){document.title='BAASH · Find commands. See what failed.';scrollTo(0,0);$$('.hdlink').forEach(el=>el.removeAttribute('aria-current'));if(hash)$('#content').focus({preventScroll:true});return}
+ if(!page){document.title='BAASH · Enhanced Bash shell and BAASH Script';scrollTo(0,0);$$('.hdlink').forEach(el=>el.removeAttribute('aria-current'));if(hash)$('#content').focus({preventScroll:true});return}
  page.hidden=false;
  const title=plain($('h1',page));
  document.title=title+(key==='docs'?'':' · BAASH Docs');

@@ -1,5 +1,11 @@
 # BAASH development verification
 
+## Ridge and completion defaults
+
+**15 December 2026, source revisions `a55ec1ba` and `2a3e5bd9`.** New builds use Ridge with opaque menus. An explicit theme or a custom prompt still takes precedence. The first Tab uses Bash completion. Press Tab again without editing to browse unresolved choices. [Theme settings](GUIDE.md#try-a-theme) and [completion preferences](https://baashell.com/#keys/tab-completion) describe the alternatives.
+
+Ubuntu WSL and the Arch library set under WSL each passed 180 automated tests and five tmux screen scenarios. The Rust Core consumer passed. Comparison across 86 GNU groups showed differences in paths, version, banner and usage text. The WSL profile also passed a nested path test and a Glacial configuration override. Both macOS preset styles were generated and checked for five terminals. The native macOS results below cover the earlier build.
+
 ## Native macOS private development
 
 **Build c6aae7c3dd79, 14 December 2026.** This is a private development build based on the Windows branch at `ff0c1089610a`. Use the archive's REVISION to identify the checkout. The rc.2 banner is unchanged. Read [Mac usage](MACOS.md). The [native run](https://github.com/Fibonoir/baash/actions/runs/49405090797) includes both architectures. Read the individual steps together with the separate package checks below.
@@ -47,7 +53,7 @@ To reproduce, first confirm remaining included compute and storage, repository p
 
 ## Windows x64 private development
 
-The first Windows build at 025ddcd6 and the compatibility fixes at 703f0a2a derive from 3542c5555551. Windows 11 x64 build 26300, MSYS2 runtime 3.6.12, GCC 16.2, MSYS Rust 1.100.1, bundled Readline and ncursesw. The development banner retains rc.2. Identify the package with REVISION. The default on Windows is Glacial with opaque menus. See [Windows usage](WINDOWS.md).
+The first Windows build at 025ddcd6 and the compatibility fixes at 703f0a2a derive from 3542c5555551. Windows 11 x64 build 26300, MSYS2 runtime 3.6.12, GCC 16.2, MSYS Rust 1.100.1, bundled Readline and ncursesw. The development banner retains rc.2. Identify the package with REVISION. This earlier Windows build defaulted to Glacial with opaque menus. See [Windows usage](WINDOWS.md).
 
 **W01.** The MSYS compiler and Rust toolchain target the same Cygwin ABI. This allowed the existing fork, parser, job control, Readline hooks, Script, SQLite and libgit2 to stay together. The native entry uses kernel32 and forwards the original Unicode command tail. MSYS globbing alone expanded a literal star or lost embedded quotes. The shell now reads the Windows vector for launcher invocations. Nested POSIX invocations retain POSIX argv. The application adds its tools to PATH only for this process tree.
 

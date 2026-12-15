@@ -1,0 +1,73 @@
+<section id="landing" aria-labelledby="headline">
+<div class="hero">
+<div class="intro">
+<h1 id="headline">Bash for your projects.<br>A language for your tools.</h1>
+<p>BAASH is an enhanced GNU Bash shell. Run the test you just changed or recall a command from this project. Your Bash scripts work as usual. For new tools, try <a href="#script">BAASH Script</a>, a typed programming language with built-in tests.</p>
+<div class="cta"><a class="btn" href="#install">Get started</a><a class="btn outline" href="#docs">@i:book@ Documentation</a></div>
+</div>
+<div class="window" role="region" aria-label="BAASH animated portrait">
+<div class="titlebar">
+<div class="traffic" aria-hidden="true"><i></i><i></i><i></i></div>
+<span>@i:terminal@ baash</span>
+<div class="tools"><button id="pause" aria-label="Pause animation" title="Pause animation">@i:pause@</button></div>
+</div>
+<div class="stage">
+<canvas role="img" width="1600" height="1120" aria-label="Front-facing ram with orange horns, drawn in ASCII"></canvas>
+</div>
+</div>
+</div>
+<section class="story" aria-labelledby="actions">
+<div class="storyHead">
+<h2 id="actions">Inside the shell</h2>
+<div class="selectors" role="group" aria-label="Shell examples">
+<button aria-pressed="true" aria-controls="projectDemo">@i:folder@ Projects</button>
+<button aria-pressed="false" aria-controls="historyDemo">@i:history@ History</button>
+<button aria-pressed="false" aria-controls="pipelineDemo">@i:pipe@ Pipelines</button>
+</div>
+</div>
+<div id="projectDemo" class="demo">
+<p>Press <kbd>Ctrl-X p</kbd> in a Laravel project. BAASH spots the test you changed and suggests the command to run it. The first Enter puts it on the line for review. The second runs it. <a href="#projects">Project commands</a></p>
+@PROJECT@
+</div>
+<div id="historyDemo" class="demo" hidden>
+<p>Press <kbd>Ctrl-R</kbd> and type <code>artisan</code>. Use <kbd>Ctrl-T</kbd> to narrow the results to the current directory without losing your search. You can see which commands succeeded last time. <a href="#history">History and privacy</a></p>
+@HISTORY@
+</div>
+<div id="pipelineDemo" class="demo" hidden>
+<p>A pipeline prints zero. Did the last command fail? Press <kbd>Ctrl-X i</kbd> to see each exit status. Here <code>grep</code> found no matches and <code>wc</code> counted the empty result correctly. <a href="#pipelines">Inspect a pipeline</a></p>
+@PIPELINE@
+</div>
+<div class="extras"><a href="#editing">Edit a command</a><a href="#snippets">Save a snippet</a><a href="#keys">All shortcuts</a></div>
+</section>
+<section class="story language" aria-labelledby="language">
+<div class="pair">
+<div>
+<h2 id="language">BAASH Script</h2>
+<p>How do you list files larger than 100 MB without breaking names that contain spaces? In a <code>.baax</code> file, you can filter typed records by size and keep the filename intact.</p>
+<p>Try the experimental language with <code>baash --script prompt</code>. The file extension alone won’t switch Bash into Script mode.</p>
+<a href="#report">Try the inventory report</a>
+</div>
+<div class="snippet"><div class="lang">report.baax · excerpt<button class="copy" aria-label="Copy code" title="Copy code">@i:copy@</button></div><pre tabindex="0"><code>@EXAMPLE@</code></pre></div>
+</div>
+<div class="demo">
+<p>Give the report a typed <code>main</code> function and BAASH generates command-line flags and help. Run the test in the same file to check the 100 MB cutoff.</p>
+@SCRIPTDEMO@
+</div>
+<div class="extras"><a href="#script">Learn the language</a><a href="#script-cli">Script commands</a><a href="#runbooks">Share a runbook</a></div>
+</section>
+<section class="story pair configDemo" aria-labelledby="personal">
+<div>
+<h2 id="personal">Choose your prompt</h2>
+<p>Preview a theme, then update the <code>[appearance]</code> section of your config. Ridge is the default. Choose <code>classic</code> in the <a href="#themes">prompt settings</a> to keep your own Bash prompt.</p>
+<p>The background shown here comes from the matching <a href="#profiles">terminal profile</a>. Your terminal app controls the font, background and transparency.</p>
+<a href="#config">Find your config file</a>
+</div>
+<div class="preview">
+<label for="palette">Theme</label>
+<select id="palette">@PALETTES@</select>
+<div class="promptSample" aria-live="polite"><span>~/shop</span> <b>(main)</b> <span>$</span> git status</div>
+<div class="snippet"><div class="lang">config.toml<button class="copy" aria-label="Copy code" title="Copy code">@i:copy@</button></div><pre tabindex="0"><code id="toml"></code></pre></div>
+</div>
+</section>
+<footer><span>BAASH · Free software under GPLv3 or later</span><nav aria-label="More about BAASH"><a href="#about">About</a><a href="#adapters">Other shells</a><a href="#plugins">Plugins</a><a href="#core">Core API</a><a href="https://github.com/Fibonoir/baash">GitHub</a></nav></footer>
+</section>

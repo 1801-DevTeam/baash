@@ -3,7 +3,7 @@
 **One backlog for BAASH Shell, Core, Script, extensions and distribution.**
 Baseline · 14 December 2026 · Private Ubuntu WSL x86-64 candidate [1.0.0-rc.2](https://github.com/Fibonoir/baash/tree/467b427b) · [Verification](RELEASE.md) · [Script design](SCRIPT.md) · [Extension API](EXTENSIONS.md)
 
-**Naming decision** — Write **BAASH**, say **Bah-shell**, and type `baash`. BAASH Script files use `.baax`. RC2 still runs Bash only.
+**Naming decision** — Write **BAASH**, say **Bah-shell**, and type `baash`. BAASH Script files use `.baax`. The original RC2 ran Bash only. Current source includes experimental BAASH Script, even where the banner still says rc.2.
 
 > **Product test** — Can someone finish a real job with fewer steps, understand what will run and recover when it fails? If a feature makes an ordinary command harder to trust, keep it out of the default path.
 
@@ -21,7 +21,7 @@ A checked box describes a capability in the baseline or a verified development b
 
 ## Delivery order
 
-**Current work** · A through F have working demonstrations. The development build also covers the follow-up batches through X06. The [Glacial menu update](RELEASE.md#glacial-menus) extends U01. [Windows x64](#standalone-windows) uses the same fork with an app-local MSYS2 runtime. [macOS](#native-macos) uses the same fork on Apple Silicon and Intel. The owner accepted the [12.56 ms warm history p95](RELEASE.md#interactive-performance) for now and deferred further optimization. G still requires [uncoached trials](TRIAL.md). Use those observations to decide whether either separate research idea is warranted. Keep the candidate private.
+**Current work** · A through F have working demonstrations. The development build also covers the follow-up batches through X06. The [Glacial menu update](RELEASE.md#glacial-menus) extends U01. [Windows x64](#standalone-windows) uses the same fork with an app-local MSYS2 runtime. [macOS](#native-macos) uses the same fork on Apple Silicon and Intel. The owner accepted the [12.56 ms warm history p95](RELEASE.md#interactive-performance) for now and deferred further optimization. G still requires [uncoached trials](TRIAL.md). Use those observations to decide whether either separate research idea is warranted. The source is public. There is no official binary release yet. See [Ridge and completion defaults](RELEASE.md#ridge-and-completion-defaults) for the current editing behavior.
 
 | Checkpoint | Prerequisite | Demonstration and minimum scope |
 |---|---|---|
@@ -50,7 +50,7 @@ The following batches give every remaining item a place. A checkpoint above can 
 ## Editing and completion
 
 - [x] **E01** Highlight commands and offer ghost text. Accept a line with Right or Ctrl-F, a word with Alt-F, or ignore it. Keep the actual input separate.
-- [x] **E02** Filter Bash Tab candidates, undo an insertion, navigate or transpose words, preserve Vi bindings and custom shortcuts. Ctrl-X ? lists actions. Ctrl-X h explains a small set of flags offline.
+- [x] **E02** Use Bash completion on the first Tab and filter candidates on repeated Tab, undo an insertion, navigate or transpose words, preserve Vi bindings and custom shortcuts. Ctrl-X ? lists actions. Ctrl-X h explains a small set of flags offline.
 - [x] **E03** Erase reflowed menu rows on cancellation and resize. [tmux regression](RELEASE.md#prompt-reflow) covers immediate and delayed cancellation, interruption, cursor cells and the next typed key.
 - [x] **E04** Park a draft, run a separate lookup and restore the draft, cursor and selection. Support a session-local buffer stack and undo. Never persist parked drafts.
 - [x] **E05** Select, move, duplicate or reorder a whole argument, jump across pipeline stages and cycle equivalent quoting. Preserve empty arguments and nested substitutions. Refuse ambiguous rewrites with a reason.
@@ -83,7 +83,7 @@ The following batches give every remaining item a place. A checkpoint above can 
 
 ## Context and appearance
 
-- [x] **U01** Compact Ember prompt on recognized defaults, branch and exit status, approved Hook and Mini ram, custom art, optional Fastfetch, theme choices, classic prompt, `NO_COLOR` and `--plain`. Honor custom PS1. [Glacial](GUIDE.md#glacial-menus) adds optional solid panels and adaptive previews to the existing menus.
+- [x] **U01** Compact Ridge prompt on recognized defaults, optional Ember, branch and exit status, approved Hook and Mini ram, custom art, optional Fastfetch, theme choices, classic prompt, `NO_COLOR` and `--plain`. Honor custom PS1. [Glacial](GUIDE.md#glacial-menus) adds optional solid panels and adaptive previews to the existing menus.
 - [x] **U02** Offer clear text indicators for local, SSH, container, virtual environment, branch and linked worktree. Show provenance for each. Let users explicitly label staging or production. Never imply an unknown environment is safe.
 - [x] **U03** Configure context-specific prompt sections, actions and suggestion sources. Resolve conflicts predictably, show the effective settings and avoid remote installation. Test colorless screens and nested sessions.
 - [x] **U04** Add an optional first-run tour and a settings preview. Let a beginner undo one setting, disable styling or leave all enhancements without rewriting shell startup files.
@@ -119,7 +119,7 @@ The following batches give every remaining item a place. A checkpoint above can 
 
 ## BAASH Script
 
-**The development build includes the first report. RC2 executes Bash only.** [Read the language design](SCRIPT.md) for examples, semantics and the reasons behind each choice. This section owns all eleven original language capabilities and their supporting tools.
+**Current source includes the typed report, CLI generation and native tests.** [Read the language design](SCRIPT.md) for examples, semantics and the reasons behind each choice. This section owns all eleven original language capabilities and their supporting tools.
 
 - [x] **L01** Select modern mode explicitly before parsing. Check the entire source and local type and literal imports without running top-level code. Prove ordinary Bash files, `let`, aliases, startup, byte pipes and `-c` keep their meaning.
 - [x] **L02** Implement lexical bindings, typed variables, inference, records, lists, nullable fields, interpolation, control flow and unit literals. Reject implicit string arithmetic, shadowing mistakes and unit mismatches with source positions.
@@ -153,7 +153,7 @@ The following batches give every remaining item a place. A checkpoint above can 
 - [x] **Q05** Test a clean install, upgrade, rollback and uninstall on supported distributions. State architecture and library requirements. Confirm existing profiles, history and system Bash survive. Validate source and binary archives include current documentation and licenses.
 - [ ] **Q06** Give a developer, an operator and a newcomer the jobs at the top without coaching. Record completion, wrong-target attempts, time to recover and unexpected side effects against their existing shell. Revise any flow that makes errors harder to detect.
 - [x] **Q07** [Compare equivalent](RELEASE.md#six-shell-editing-comparison) startup and editing workflows with Bash, Bash plus ble.sh, Zsh, Fish and Nushell. Include configuration, fixtures and raw results. Avoid speed claims across unequal workloads.
-- [x] **Q08** Prepare complete open-source distribution, attribution, contribution guide, supported versions and upstream patch policy. Keep the repository private until explicitly cleared for publication.
+- [x] **Q08** Prepare complete open-source distribution, attribution, contribution guide, supported versions and upstream patch policy. Source publication was approved on 15 December 2026.
 
 | Proposed performance budget | Measurement |
 |---|---|

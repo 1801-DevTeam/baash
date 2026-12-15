@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 from pathlib import Path
-import base64, os, re
+import base64, json, os, re
 os.chdir(Path(__file__).parent)
 
 import markdown
@@ -10,8 +10,9 @@ def read(n):return Path(n).read_text('utf-8-sig')
 def b64(data):return base64.b64encode(data).decode()
 def font(f):return b64(Path(f+'.woff2').read_bytes())
 icons=dict(terminal="m4 5 7 7-7 7m9 0h8",search="M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6",out="M6 18 18 6M6 6h12v12",arrow="M4 12h16m-7-7 7 7-7 7",book="M12 6c-3-2-6-2-10-1v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1Zm0 0v14",pause="M8 5v14m8-14v14",play="M6 4v16l13-8Z",left="m15 6-6 6 6 6",right="m9 6 6 6-6 6",down="m6 9 6 6 6-6",menu="M3 6h18M3 12h18M3 18h18",copy="M8 10a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2ZM15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2",check="m4 12 5 5L20 6",link="m10 13 4-4M8 10l-3 3a4.25 4.25 0 0 0 6 6l3-3m2-2 3-3a4.25 4.25 0 0 0-6-6l-3 3",file="M5 3h9l5 5v13H5Zm8 0v6h6M9 13h6m-6 4h6",hash="M10 3 6 21M18 3l-4 18M4 9h17M3 15h17",keys="M2 5h20v14H2Zm4 4h.3m3.7 0h.3m3.7 0h.3m3.7 0h.3M7 15h10",paint="M12 3a9 9 0 1 0 0 18c4 0-1-6 3-6h2c6 0 5-12-5-12ZM7 12h.2M9 8h.2M14 7h.2M17 10h.2",history="M3 12a9 9 0 1 1 3 7m-3-12v5h5m4-5v6l4 2",code="M7 7l-5 5 5 5M17 7l5 5-5 5M14 4l-4 16",git="M6 3v14m0 0a2.5 2.5 0 1 0 .1 0M18 8a2.5 2.5 0 1 0-.1 0M6 16c7 0 12-1 12-8",info="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0Zm-9 4v-5m0-4v.5")
-icons={k:v for k,v in icons.items() if k in ['terminal','search','pause','play','down','menu','copy','check','link','file','hash','info']}
+icons={k:v for k,v in icons.items() if k in ['terminal','search','pause','play','down','menu','copy','check','link','file','hash','info','history']}
 icons.update({'sun': 'M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5', 'moon': 'M21 13A9.1 9.1 0 1 1 11 3a7.5 7.5 0 0 0 10 10Z', 'download': 'M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4', 'sliders': 'M3 7h3m5 0h10M3 17h10m5 0h3M11 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0Zm7 10a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0Z', 'plug': 'M9 3v5m6-5v5M5 8h14M7 8v4a5 5 0 1 0 10 0V8m-5 9v4', 'help': 'M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 1 1 19 0ZM9.1 9a3 3 0 1 1 4.7 2.6C12.4 12.5 12 13 12 14m0 3h.01', 'prompt': 'M5 3.5h14A2.5 2.5 0 0 1 21.5 6v12a2.5 2.5 0 0 1-2.5 2.5H5A2.5 2.5 0 0 1 2.5 18V6A2.5 2.5 0 0 1 5 3.5ZM7 9l3 3-3 3m6 0h4', 'compass': 'M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 0 1 19 0ZM16.3 7.7l-2.8 5.8-5.8 2.8 2.8-5.8 5.8-2.8Z', 'branch': 'M6 4v12m0 0a2.75 2.75 0 1 0 .01 0M18 8.5a2.75 2.75 0 1 0-.01 0M6 16c0-6 12 0 12-7.5', 'pipe': 'M2 4h6v6H2zM16 14h6v6h-6zM8 7h2a2 2 0 0 1 2 2v6a2 2 0 0 0 2 2h2', 'keyboard': 'M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 12h.01M10 12h.01M14 12h.01M18 12h.01M9 15h6', 'linux': 'M8 9c0-4 1.25-7 4-7s4 3 4 7c1.8 2.4 3.5 5.1 3.5 8M4.5 17C4.5 14 6 11.6 8 9M9.3 7h.01m5.4 0h.01M10 9.4l2 1.2 2-1.2M8 15c.2-1.1.6-2 1.2-2.8M16 15a9 9 0 0 0-1.2-2.8M5.2 17l-2.4 2.3q-.5 1 1 1.3l4.8 1q2 .3 1-1.6l-2.7-3q-.9-1-1.7 0ZM18.8 17l2.4 2.3q.5 1-1 1.3l-4.8 1q-2 .3-1-1.6l2.7-3q.9-1 1.7 0ZM10 20h4', 'folder': 'M2.5 7V5c0-1 .8-1.5 1.8-1.5h5l2.4 3H20A1.5 1.5 0 0 1 21.5 8v10a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2V7Z', 'code': 'm7 7-5 5 5 5m10-10 5 5-5 5M14 3l-4 18', 'book': 'M12 20c-2-2-6-2.5-10-1.5v-14c4-1 8-.5 10 1.5 2-2 6-2.5 10-1.5v14c-4-1-8-.5-10 1.5Zm0-14v14'})
+icons['expand']='M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5'
 symbols='<svg style="display:none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">'+''.join(f'<symbol id="i-{i}" viewBox="0 0 24 24"><path d="{d}"/></symbol>' for i,d in icons.items())+'''<symbol viewBox="0 0 24 24" id="i-github"><path stroke="none" fill="currentColor" d="M12 .8a11.5 11.5 0 0 0-3.63 22.42c.58.1.79-.25.79-.56v-2.14c-3.21.7-3.88-1.36-3.88-1.36-.52-1.34-1.28-1.7-1.28-1.7-1.04-.72.08-.7.08-.7 1.16.08 1.77 1.2 1.77 1.2 1.02 1.77 2.69 1.26 3.35.96.11-.75.4-1.26.73-1.55-2.56-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.16 1.19a11 11 0 0 1 5.76 0c2.19-1.5 3.16-1.19 3.16-1.19.64 1.59.24 2.76.12 3.05.74.81 1.18 1.84 1.18 3.1 0 4.43-2.7 5.4-5.25 5.68.41.36.78 1.06.78 2.14v3.16c0 .31.2.67.79.56A11.5 11.5 0 0 0 12 .8Z"/></symbol></svg>'''
 symbols=symbols[:-6]+'<symbol id="i-windows" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M2 3h9v8H2zM13 3h9v8h-9zM2 13h9v8H2zM13 13h9v8h-9z"/></symbol>\n<symbol id="i-macos" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M16.5 1c.2 2.6-1.8 5.3-4.5 5.2C11.8 3.9 14 1.2 16.5 1ZM20.5 8.5c-3 1.8-3.5 6.1.5 8.1-1 2.9-3.1 6.3-5.2 6-1.3-.1-1.8-.9-3.6-.9-1.7 0-2.6 1-3.9.9C5.7 22.4 2 15.9 3 11.7c.9-4.4 4.4-6.1 7.5-4.9 1.3.5 1.6.7 2.9.1 3.1-1.3 5.7-.4 7.1 1.6Z"/></symbol>'+'</svg>'
 logo=read('Horizontal.svg')
@@ -62,8 +63,37 @@ for i,(key,title,body) in enumerate(pages):
         else:pager+='<span></span>'
     if key=='docs':body=re.sub(r'<div class="crumb">.*?</div>', '', body)
     articles+=body+'<nav class="pager" aria-label="Continue reading">'+pager+'</nav></article>\n'
-s=read('shell.html')
-for k,v in dict(ICON=b64(favicon.encode()),STYLE=read("base.css")+read("docs.css")+read('modes.css'),SPACE=font('spacegrotesk'),JET=font('jetbrainsmono'),MAN=font('manrope'),LOGO=logo,SYMBOLS=symbols,PLAYER=player,DATA=read('source.json').replace('<','\\u003c'),APP=read('app.js'),NAV=nav,PAGES=articles,LICENSES='\n'.join(read(f+'.OFL.txt') for f in ['spacegrotesk','jetbrainsmono','manrope'])).items():
+def recording(name, title, alt, movie=False):
+    poster = f'media/{name}.png'
+    controls = f'<a href="{poster}" target="_blank" rel="noopener" aria-label="Open full-size {name} screenshot in a new tab">Screenshot</a>'
+    if movie:
+        controls += f'<button type="button" class="playback" aria-label="Play {name} demo">@i:play@ Play</button>'
+        content = f'<video poster="{poster}" muted loop playsinline preload="none" aria-label="{alt}" data-src="media/{name}.mp4"></video>'
+    else:
+        content = f'<img src="{poster}" loading="lazy" alt="{alt}">'
+    return f'<figure><figcaption><span>@i:terminal@ {title}</span>{controls}</figcaption>{content}</figure>'
+
+palettes = []
+for name, path_color, branch in [
+    ('ridge','ff8755','87e1cd'), ('glacial','82d9ff','87e1cd'), ('ember','ff7845','89d7b3'),
+    ('fern','bffa78','72ddc1'), ('cobalt','bae6ff','edfd91'), ('mallow','af2a58','6e408f')
+]:
+    scheme = json.loads(read(f'../brand/palettes/{name}.json'))
+    palettes.append(f'<option value="{name}" data-bg="{scheme["background"]}" data-fg="{scheme["foreground"]}" data-path="#{path_color}" data-branch="#{branch}">{name.title()}</option>')
+
+example = read('../examples/script/report.baax').split('test "')[0].strip()
+example = re.sub(r'\b(type|fn|return|where|sort_by)\b', r'<span class="cmd">\1</span>', example)
+example = re.sub(r'\b(Size|String|List|Stream|Entry)\b', r'<span class="opt">\1</span>', example)
+s=read('shell.html').replace('@HOME@',read('home.html'))
+for key, value in {
+    'PALETTES': ''.join(palettes), 'EXAMPLE': example,
+    'PROJECT': recording('project','Project commands','BAASH suggests the changed CartTest.php and runs it after confirmation.', True),
+    'HISTORY': recording('history','History','Directory history filtered to Artisan commands with their results.'),
+    'PIPELINE': recording('pipeline','Pipeline inspector','Three stages with exit codes 0, 1 and 0. Only grep returned a nonzero status.'),
+    'SCRIPTDEMO': recording('script','BAASH Script','The report lists build.zip and nightly backup.tar. Its threshold test passes.', True)
+}.items():
+    s=s.replace('@'+key+'@',value)
+for k,v in dict(ICON=b64(favicon.encode()),STYLE=read("base.css")+read("docs.css")+read('modes.css')+read('home.css'),SPACE=font('spacegrotesk'),JET=font('jetbrainsmono'),MAN=font('manrope'),LOGO=logo,SYMBOLS=symbols,PLAYER=player,DATA=read('source.json').replace('<','\\u003c'),APP=read('app.js'),NAV=nav,PAGES=articles,LICENSES='\n'.join(read(f+'.OFL.txt') for f in ['spacegrotesk','jetbrainsmono','manrope'])).items():
     s=s.replace('@'+k+'@',v)
 s=re.sub(r'@i:(\w+)@',r'<svg aria-hidden="true" class="ico"><use href="#i-\1"/></svg>',s)
 Path('index.html').write_text(s, encoding='utf-8', newline='\n')

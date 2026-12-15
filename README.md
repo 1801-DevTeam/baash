@@ -1,19 +1,67 @@
+<p align="center">
+  <a href="https://baashell.com/"><img src="https://raw.githubusercontent.com/Fibonoir/baash/main/website/media/ram.png" width="300" alt="BAASH’s ASCII ram with orange horns"></a>
+</p>
+
 # BAASH
 
-BAASH is a version of GNU Bash that helps you find the right command for a project and see what happened when it ran. You can keep using your existing Bash scripts and try BAASH in a terminal without changing your default shell.
+BAASH is an enhanced GNU Bash shell and the home of **[BAASH Script](https://baashell.com/#script)**, a new, experimental programming language for command-line tools.
 
-[Get started](https://baashell.com/#install) · [First five minutes](https://baashell.com/#tour) · [Keyboard shortcuts](https://baashell.com/#keys) · [Documentation](https://baashell.com/#docs)
+At the prompt, you’re using Bash. Your aliases, functions and scripts still use Bash syntax. From inside a project, BAASH can suggest the test you just edited, bring back a command that worked on this branch or show where a pipeline failed.
+
+When you want to work with typed records, switch to BAASH Script explicitly. You can turn a function into a CLI with generated flags and help, then write tests in the same `.baax` file.
+
+[Get started](https://baashell.com/#install) · [Watch the demos](https://baashell.com/) · [First five minutes](https://baashell.com/#tour) · [Documentation](https://baashell.com/#docs)
+
+## Run the test you changed
+
+Press **Ctrl-X p** in a project. BAASH shows the command and why it’s relevant. Enter inserts the command for editing. A second Enter runs it.
+
+[![BAASH finds a modified Laravel unit test and runs it after confirmation](https://raw.githubusercontent.com/Fibonoir/baash/main/website/media/project.gif)](https://baashell.com/media/project.mp4)
+
+[Watch the project demo](https://baashell.com/media/project.mp4) · [Still image](https://baashell.com/media/project.png) · [Supported projects](https://baashell.com/#projects)
 
 ## What can I do with it?
 
 | When you want to… | Press | What happens |
 | --- | --- | --- |
-| Find a test for a file you changed | **Ctrl-X p** | Browse commands BAASH found in your project. Enter puts your choice on the command line for review. |
+| Complete a path | **Tab** | Bash inserts a unique match or extends the shared prefix. Press Tab again to browse remaining choices. |
 | Find a command you ran yesterday | **Ctrl-R** | Search history by text, folder or result. [Saved history](https://baashell.com/#history) adds details across sessions. |
 | See which command in a pipeline failed | **Ctrl-X i** | Inspect the last command and the result of each stage. |
 | Look something up mid-command | **Ctrl-X [** | Set your draft aside. Press **Ctrl-X ]** at an empty prompt to bring it back. |
 
 For **Ctrl-X p**, hold Ctrl and tap X, release both keys, then tap p. These shortcuts use the default Bash editing mode.
+
+[All shortcuts](https://baashell.com/#keys) · [History screenshot](https://baashell.com/media/history.png) · [Pipeline screenshot](https://baashell.com/media/pipeline.png)
+
+## Write a command in BAASH Script
+
+The [inventory report](examples/script/report.baax) filters records by size. A filename such as `nightly backup.tar` stays in one field. Here’s the function behind the report.
+
+```text
+type Entry = { name: String, size: Size }
+
+fn large(rows: Stream[Entry], min: Size) -> List[Entry] {
+    return rows
+        | where(.size > min)
+        | sort_by(.size)
+}
+```
+
+With a current build on your PATH, try these commands from the source directory.
+
+```sh
+cd examples/script &&
+baash --script check report.baax &&
+baash --script test report.baax &&
+baash --script run report.baax --help &&
+baash --script run report.baax --inventory inventory.json --min 100MB
+```
+
+[![The typed report keeps build.zip and nightly backup.tar above the 100 MB threshold](https://raw.githubusercontent.com/Fibonoir/baash/main/website/media/script.png)](https://baashell.com/media/script.mp4)
+
+[Watch the Script demo](https://baashell.com/media/script.mp4) · [Walk through the report](https://baashell.com/#report) · [Language reference](docs/SCRIPT.md)
+
+The extension alone doesn’t select a parser. Use `baash --script run file.baax` for Script, or `baash --script prompt` for an interactive session.
 
 ## Install or build
 
@@ -57,13 +105,31 @@ The prompt comes back without printing anything. Press **Ctrl-X i** before you r
 
 Run `baash --keys` for more shortcuts. Type `exit` to return to your previous shell.
 
+## Customize your terminal
+
+The default **Ridge** theme uses orange commands, a mint branch name and cobalt selection. To preview the cooler Glacial palette in a fresh session, run `BAASH_THEME=glacial baash`. Type `exit` to return.
+
+For a lasting change, edit the existing `[appearance]` section of `~/.config/baash/config.toml` or create it if missing. BAASH respects `XDG_CONFIG_HOME`. These settings don’t enable saved history.
+
+```toml
+[appearance]
+theme = "glacial"
+prompt = "compact"
+menu_background = "opaque"
+preview = "auto"
+```
+
+Use `BAASH_TAB=bash` at the prompt for Readline’s own completion list. `BAASH_TAB=menu` restores the earlier first-Tab picker. Run `unset BAASH_TAB` to go back to repeat Tab. Other menus keep working.
+
+[Themes](https://baashell.com/#themes) · [Terminal profiles](https://baashell.com/#profiles) · [TOML reference](https://baashell.com/#options) · [Tab behavior](https://baashell.com/#keys/tab-completion)
+
 ## How it works
 
 BAASH keeps GNU Bash’s parser and execution engine. The bundled Readline editor works with a local Rust library to provide suggestions and menus. Project discovery reads files such as `package.json` without running their contents. There’s no background service or telemetry.
 
 BAASH keeps extra history details in memory by default. If you [enable saved history](https://baashell.com/#history/save-across-sessions), the database stores eligible commands in plain text. Bash’s own history settings still apply.
 
-[BAASH Script](https://baashell.com/#script) is an experimental language for processing structured data. It runs only when you explicitly select `baash --script`. The current development build still prints `1.0.0-rc.2` in the shell banner. Run `baash --script version` to check for Script support.
+The current development build still prints `1.0.0-rc.2` in the shell banner. Run `baash --script version` to check for Script support.
 
 ## Explore the project
 
