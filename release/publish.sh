@@ -10,7 +10,8 @@ tag="preview-${GITHUB_SHA:0:12}"
 test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
 gh release create "$tag" --draft --prerelease --target "$GITHUB_SHA" \
     --title "BAASH preview · ${GITHUB_SHA:0:12}" --notes-file release/notes.md dist/*
-gh release view "$tag" --json assets > "$RUNNER_TEMP/uploaded.json"
+release_id=$(gh release view "$tag" --json databaseId --jq .databaseId)
+gh api "repos/$GITHUB_REPOSITORY/releases/$release_id" > "$RUNNER_TEMP/uploaded.json"
 python3 - "$RUNNER_TEMP/uploaded.json" <<'PY'
 from pathlib import Path
 import json, hashlib, sys

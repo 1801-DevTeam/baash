@@ -641,6 +641,12 @@ ifneq (,$(filter darwin%,$(OS)))
 DARWIN_LIBS = -lz -liconv -framework Security -framework CoreFoundation -framework SystemConfiguration
 endif
 
+# The final Linux executable is linked by CC, outside Cargo. Include zlib
+# in the static engine even when the host has zlib development headers.
+ifneq (,$(filter linux%,$(OS)))
+export LIBZ_SYS_STATIC = 1
+endif
+
 ENGINE = rust/release/libbaash_engine.a
 $(ENGINE): $(srcdir)/engine/Cargo.toml $(srcdir)/engine/Cargo.lock $(wildcard $(srcdir)/engine/src/*.rs) $(wildcard $(srcdir)/engine/src/*/*.rs) $(srcdir)/docs/config.toml $(srcdir)/docs/events-v1.json $(srcdir)/engine/src/editor.vim $(wildcard $(srcdir)/brand/*.jsonc)
 	cargo build --locked --release --manifest-path "$(srcdir)/engine/Cargo.toml" --target-dir "$(BUILD_DIR)/rust"

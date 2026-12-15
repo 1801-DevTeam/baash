@@ -1,4 +1,4 @@
-Try BAASH and experimental BAASH Script in your terminal. Each archive contains the full source revision in `REVISION`. The shell banner can be shared by multiple preview builds.
+Try BAASH and experimental BAASH Script in your terminal. Each BAASH package contains its commit ID in `REVISION`. The shell banner can be shared by multiple preview builds.
 
 | Platform | Download |
 | --- | --- |
