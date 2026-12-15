@@ -73,7 +73,7 @@ PS1='ready> '
             elapsed(fd, b"\x15echo ", b"echo")
             samples = []
             for _ in range(51):
-                samples.append(elapsed(fd, b"\t", b"delta"))
+                samples.append(elapsed(fd, b"\t\t", b"delta"))
                 elapsed(fd, b"\x07", b"\033[J")
             print("completion first_us", samples[0]/1000, "warm", summary(samples[1:]))
             cold = elapsed(fd, b"\x18p", b"Project")

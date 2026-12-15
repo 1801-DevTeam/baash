@@ -270,7 +270,7 @@ command = "make team-test"
 1. Run `echo hello from BAASH`. Type `echo he`. Right or Ctrl-F accepts
    the suggestion. Alt-F takes the next space-delimited word. Enter runs
    only the text you typed or accepted. Ctrl-_ undoes an insertion.
-2. Type `echo /usr/` and press Tab. Type `bin` to filter. The first Enter
+2. Type `echo /usr/` and press Tab twice. Type `bin` to filter. The first Enter
    inserts a choice. The second executes. A unique completion inserts
    directly. Tab expands a shared prefix before showing choices.
 3. In a project press Ctrl-X, release, then press `p`. Try filtering by
@@ -330,6 +330,18 @@ leaves the line untouched. Normal history rules apply after submission.
 Menus show up to five results. Filter by typing printable ASCII characters
 in order, ignoring ASCII case. A `...` suffix marks a clipped preview.
 History, project and snippet choices replace the whole draft on acceptance.
+
+Press **Tab** once for normal Bash completion. Keep typing to narrow a path.
+Press **Tab again** without editing to browse choices if several matches
+remain and no more text can be inserted. There is no timer. In the picker,
+Tab moves to the next item and Enter inserts it without running the command.
+
+Set `BAASH_TAB=bash` to keep Readline's own completion list or `BAASH_TAB=menu`
+to open the picker on the first ambiguous Tab when the prefix cannot grow.
+`unset BAASH_TAB` restores the default. These settings leave Ctrl-R and
+Ctrl-X menus alone. Readline settings that request immediate listings
+still apply on the first Tab.
+
 Tab uses existing Bash completion providers, preserving quoting and
 provider order. Lists over 4,096 entries or 128 KiB use Readline's normal
 display. Custom bindings take priority. Vi mode retains its movement

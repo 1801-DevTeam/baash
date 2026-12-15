@@ -14,7 +14,7 @@ def measure(bg):
         t.submit(b"complete -W '--stat --staged' git")
         first = b'Compare the index with HEAD'
         second = b'Show a summary of changes by file'
-        t.send(b'git diff --sta\t', until=first)
+        t.send(b'git diff --sta\t\t', until=first)
         for i in range(110):
             time.sleep(0.005)
             start = time.perf_counter_ns()

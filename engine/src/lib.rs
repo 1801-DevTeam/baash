@@ -386,7 +386,8 @@ Ctrl-X q     Cycle literal quoting
 Ctrl-X { / } Move in draft pipeline
 Right        Accept suggestion
 Alt-F        Accept next word
-Tab          Complete or move
+Tab          Complete or move in menu
+Tab Tab      Browse ambiguous matches by default
 Enter        Insert selection
 Esc          Close menu
 Ctrl-_       Undo insertion";

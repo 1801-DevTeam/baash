@@ -5,6 +5,7 @@
 #define BAASH_FILTER_SIZE 64
 
 int rl_baash_menu_enabled;
+int rl_baash_tab_mode;
 int rl_baash_issue_start, rl_baash_issue_end;
 int (*rl_baash_history) (int);
 static struct {
@@ -78,6 +79,8 @@ open_menu (char **matches, int start, int end, int delimiter, char quote)
 
   if (!rl_baash_menu_enabled || menu.matches || _rl_keymap != emacs_standard_keymap ||
       _rl_executing_func != rl_complete || rl_executing_key != TAB ||
+      rl_baash_tab_mode == RL_BAASH_TAB_BASH ||
+      (rl_baash_tab_mode == RL_BAASH_TAB_REPEAT && rl_last_func != rl_complete) ||
       rl_completion_display_matches_hook || CUSTOM_REDISPLAY_FUNC () ||
       _rl_horizontal_scroll_mode || !_rl_term_up || !*_rl_term_up ||
       _rl_screenwidth < 32 || _rl_screenheight < 5 || rl_mark_active_p () ||

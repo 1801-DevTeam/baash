@@ -1015,7 +1015,7 @@ argv=["/usr/bin/touch","done"]
             self.assertNotIn(b'__zoxide_hook', result)
             t.submit(b'false | true')
             self.assertIn(b'1 | 0', t.send(X+b'i'))
-            result = t.send(CANCEL+b'echo /usr/\t')
+            result = t.send(CANCEL+b'echo /usr/\t\t')
             self.assertIn(b'Matches', result)
             self.assertNotIn(b'paths+=', result)
 

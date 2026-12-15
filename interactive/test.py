@@ -228,13 +228,47 @@ class Tests(unittest.TestCase):
             t.send(b'\x06')
             self.assertIn(b'ok echo f\r\n', t.submit(b'echo ok '))
 
+    def test_tab_keeps_typing_in_path(self):
+        for theme in ('ember', 'glacial'):
+            with self.subTest(theme=theme), session(BAASH_THEME=theme) as t:
+                t.submit(b'mkdir -p workspace/{api,app}/src')
+                for keys in (b'echo wo\t', b'ap\t', b'i\t', b's\t'):
+                    self.assertNotIn(b'Matches', t.send(keys))
+                self.assertIn(b'workspace/api/src/file\r\n', t.submit(b'file'))
+
+    def test_repeat_tab_after_edit(self):
+        with session() as t:
+            t.submit(b"complete -W 'ab ac b' echo")
+            self.assertNotIn(b'Matches', t.send(b'echo \t'))
+            self.assertNotIn(b'Matches', t.send(b'a\t'))
+            self.assertIn(b'Matches 1/2', t.send(b'\t'))
+            t.send(b'c\x07')
+            self.assertNotIn(b'Matches', t.send(b'\t'))
+            self.assertIn(b'ac\r\n', t.submit(b'c'))
+
+    def test_tab_preferences(self):
+        with session() as t:
+            t.submit(b"complete -W 'alpha beta' echo")
+            t.submit(b'BAASH_TAB=bash')
+            output = t.send(b'echo \t\t')
+            self.assertIn(b'beta', output)
+            self.assertNotIn(b'Matches', output)
+            self.assertIn(b'History', t.send(b'\x15\x12'))
+            t.send(b'\x07')
+            t.submit(b'BAASH_TAB=menu')
+            self.assertIn(b'Matches', t.send(b'echo \t'))
+            t.send(b'\x07\x15')
+            t.submit(b'unset BAASH_TAB')
+            self.assertNotIn(b'Matches', t.send(b'echo \t'))
+            self.assertIn(b'Matches', t.send(b'\t'))
+
     def test_completion_choices(self):
         for key, value in [(b'\t', b'beta'), (b'\x1b[B', b'beta'),
                            (b'\x1b[A', b'charlie'), (b'\x1b[Z', b'charlie'),
                            (b'\x0e', b'beta'), (b'\x10', b'charlie')]:
             with self.subTest(key=key), session() as t:
                 t.submit(b"complete -W 'alpha beta charlie' echo")
-                self.assertIn(b'Matches 1/3', t.send(b'echo \t'))
+                self.assertIn(b'Matches 1/3', t.send(b'echo \t\t'))
                 t.send(key)
                 self.assertNotIn(PROMPT, t.send(b'\r'))
                 self.assertIn(value + b'\r\n', t.submit())
@@ -242,7 +276,7 @@ class Tests(unittest.TestCase):
     def test_fuzzy_filter_and_empty(self):
         with session() as t:
             t.submit(b"complete -W 'branch checkout switch status' echo")
-            t.send(b'echo \t')
+            t.send(b'echo \t\t')
             self.assertIn(b'No matches', t.send(b'zz'))
             self.assertNotIn(PROMPT, t.send(b'\r'))
             t.send(b'\x7f\x7fCkt')
@@ -253,7 +287,7 @@ class Tests(unittest.TestCase):
         for key in (b'\x07', b'\x1b'):
             with self.subTest(key=key), session() as t:
                 t.submit(b"complete -W 'one only' echo")
-                t.send(b'echo on\t')
+                t.send(b'echo on\t\t')
                 t.send(b'ly')
                 t.send(key)
                 time.sleep(0.10)
@@ -279,21 +313,21 @@ class Tests(unittest.TestCase):
         for line in (b'echo sp', b'echo "sp', b"echo 'sp"):
             with self.subTest(line=line), session() as t:
                 t.submit(b"touch 'space file' 'special' 'spring'")
-                self.assertIn(b'Matches', t.send(line + b'\t'))
+                self.assertIn(b'Matches', t.send(line + b'\t\t'))
                 t.send(b'\r')
                 self.assertIn(b'space file\r\n', t.submit())
 
     def test_directory_suffix(self):
         with session() as t:
             t.submit(b'mkdir docs downloads')
-            t.send(b'echo do\t')
+            t.send(b'echo do\t\t')
             t.send(b'\r')
             self.assertIn(b'docs/file\r\n', t.submit(b'file'))
 
     def test_programmable_nospace(self):
         with session() as t:
             t.submit(b"complete -o nospace -W 'ab ac' echo")
-            t.send(b'echo a\t')
+            t.send(b'echo a\t\t')
             t.send(b'\r')
             self.assertIn(b'abZ\r\n', t.submit(b'Z'))
 
@@ -322,14 +356,14 @@ class Tests(unittest.TestCase):
     def test_menu_interrupt(self):
         with session() as t:
             t.submit(b"complete -W 'alpha beta' echo")
-            t.send(b'echo \t')
+            t.send(b'echo \t\t')
             t.send(b'\x03', PROMPT)
             self.assertIn(b'ok\r\n', t.submit(b'echo ok'))
 
     def test_completion_paste(self):
         with session() as t:
             t.submit(b"complete -W 'ab ac' echo")
-            t.send(b'echo a\t')
+            t.send(b'echo a\t\t')
             t.send(b'\x1b[200~PASTE\x1b[201~')
             self.assertIn(b'aPASTE\r\n', t.submit())
 
@@ -339,12 +373,12 @@ class Tests(unittest.TestCase):
                              ([], {'inputrc': b'"\\C-i": beginning-of-line\n'})]:
             with self.subTest(kwargs=kwargs), session(*opts, **kwargs) as t:
                 t.submit(b"complete -W 'alpha beta' echo")
-                self.assertNotIn(b'Matches', t.send(b'echo \t'))
+                self.assertNotIn(b'Matches', t.send(b'echo \t\t'))
 
     def test_unicode_choices(self):
         with session() as t:
             t.submit("complete -o nosort -W 'caffè 猫' echo".encode())
-            self.assertIn('猫'.encode(), t.send(b'echo \t'))
+            self.assertIn('猫'.encode(), t.send(b'echo \t\t'))
             t.send(b'\t\r')
             self.assertIn('猫\r\n'.encode(), t.submit())
 

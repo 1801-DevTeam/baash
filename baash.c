@@ -147,7 +147,7 @@ copy_prompt (const char *line, const char *unused)
 static const char *
 start_line (const char *prompt)
 {
-  const char *term, *plain;
+  const char *term, *plain, *tab;
   int flags;
 
   shown_prefix = 0;
@@ -165,6 +165,11 @@ start_line (const char *prompt)
   flags = engine_prompt (get_string_value ("PWD"), baash_private);
   primary = capturing = 1;
   rl_baash_menu_enabled = (flags & 4) && !is_off ("BAASH_MENU");
+  /* Only the Tab picker changes. History and project menus stay available. */
+  tab = get_string_value ("BAASH_TAB");
+  rl_baash_tab_mode = tab && strcmp (tab, "bash") == 0 ? RL_BAASH_TAB_BASH :
+                      tab && strcmp (tab, "menu") == 0 ? RL_BAASH_TAB_MENU :
+                      RL_BAASH_TAB_REPEAT;
   rl_baash_glacial = flags & 64;
   rl_baash_opaque = flags & 128;
   rl_baash_preview_enabled = flags & 256;
