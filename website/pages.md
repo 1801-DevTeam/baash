@@ -490,9 +490,15 @@ See [context rules](#config/apply-rules-by-context), [project test overrides](#p
 %% Configuration|themes|Themes and prompt|Themes
 The prompt is the text before your cursor. BAASH can draw it and color your commands. Your [terminal profile](#profiles) sets the rest of the window. Try one command at a time and type `exit` before trying another.
 
+## Compare themes
+
+Choose a preview to update the example below. Add the settings to your [config file](#config/save-a-theme). If you already have an `[appearance]` section, update its values in place. Each sample shows the compact prompt with its matching [terminal profile](#profiles). Your terminal app sets the background and transparency.
+
+<div id="theme-gallery"></div>
+
 ## Ridge
 
-Ridge is the default in current builds. On a dark background, the orange path marks where each command starts. Mint identifies the Git branch. A cobalt row and an asterisk mark your selection in a menu.
+Ridge is the default on Linux, WSL, macOS and Windows. On a dark background, the orange path marks where each command starts. Mint identifies the Git branch. A cobalt row and an asterisk mark your selection in a menu.
 
 ```sh
 BAASH_THEME=ridge BAASH_PROMPT=compact baash
@@ -573,6 +579,8 @@ wsl.exe -d Ubuntu --cd ~ --exec sh -c "PATH=$HOME/baash-build:$PATH exec baash"
 If you built the [native Windows package](#windows/native-windows-builds), use the full Windows path to its top-level `baash.exe` instead. Save the profile, open a tab with it and run `baash --script version`.
 
 To add the matching colors, back up your Windows Terminal `settings.json`. Copy the object from [ridge.json](https://github.com/Fibonoir/baash/blob/main/brand/palettes/ridge.json) into the top-level [schemes array](https://learn.microsoft.com/en-us/windows/terminal/customize-settings/color-schemes). Keep the existing schemes and separate objects with commas. Select **BAASH Ridge** under your profile’s Appearance settings and save.
+
+For a translucent window, try **82%** background opacity with acrylic enabled. For a solid window, use **100%** opacity. Both work with Ridge.
 
 For a desktop shortcut, create a Windows shortcut with this [target](https://learn.microsoft.com/en-us/windows/terminal/command-line-arguments#open-a-new-profile-instance).
 
@@ -851,7 +859,7 @@ Press **Ctrl-X k** to search bookmarks and recent locations. Enter inserts a quo
 %% BAASH Script|script|BAASH Script|Overview
 BAASH Script is an experimental programming language for writing command-line tools. Save a program in a `.baax` file, declare the shape of your data and filter records by name. A typed `main` function gives your tool command-line flags and help. Keep tests beside the code they check.
 
-Use `baash --script prompt` to try the language or `baash --script run hello.baax` to run a file. Your everyday commands, startup files and existing shell scripts keep using Bash syntax.
+Use `baash --script prompt` to [write a script without a file](#script/write-a-script-without-a-file) or `baash --script run hello.baax` to run a file. Your everyday commands, startup files and existing shell scripts keep using Bash syntax.
 
 ## Check the runtime
 
@@ -867,7 +875,31 @@ Current builds report experimental edition 1 and standard library 0.1.0. Some ol
 baash --script prompt
 ```
 
-At `script>`, type `print(6 * 7)`. You’ll get `42`. Use `:begin` and `:end` around a multiline program. Each submission has fresh bindings. Press Up to recall an earlier entry or type `:quit` to return to Bash.
+At `script>`, type `print(6 * 7)` and press **Enter**. You’ll get `42`.
+
+## Write a script without a file
+
+At the `script>` prompt, type these lines one at a time. Press **Enter** after each one.
+
+```text
+:begin
+let n = 6
+print(n * 7)
+:end
+```
+
+After `:begin`, the prompt changes to `script ...`. **Enter** starts a new line. Type `:end` on its own line to run the whole block and print `42`, or `:cancel` to discard it. Each submission starts with fresh variables. Press **Up** to recall an entry or type `:quit` to return to Bash.
+
+At a regular Bash prompt you can also send a whole program to BAASH Script. Press **Enter** after the last `BAAX` to run it.
+
+```sh
+baash --script run - <<'BAAX'
+let n = 6
+print(n * 7)
+BAAX
+```
+
+For ordinary Bash commands, **Enter** continues an unfinished loop or open quote. In the default Emacs editing mode, press **Ctrl-V** then **Ctrl-J** to insert a newline without running a complete command. If your terminal uses **Ctrl-V** for paste, you can start a Bash block with `{` on a line by itself. Enter your commands, then type `}` on its own line to run them.
 
 ## Run a file
 

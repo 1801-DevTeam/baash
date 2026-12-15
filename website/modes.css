@@ -1,5 +1,5 @@
 @font-face{font-family:Manrope;src:url(data:font/woff2;base64,@MAN@) format('woff2');font-weight:200 800;font-display:swap}
-:root{
+:root,.window,.snippet,.story figure,.themeChoice{
  --sans:Manrope,"Segoe UI",sans-serif;
  --ink:#f5f5f7;--body:#bfc0c9;--muted:#a9aab4;--dim:#989aa7;--soft:#d9dae2;
  --bg:#0e0e11;--panel:#17171b;--panel2:#1d1d23;--popup:#19191e;
@@ -13,7 +13,7 @@
 :root[data-mode=light]{
  color-scheme:light;--bg:#fff;--ink:#131417;--body:#464952;--muted:#565963;--dim:#636672;--soft:#343641;
  --panel:#f6f7f9;--panel2:#f0f1f5;--popup:white;--edge:#cacdd5;--hair:#e0e2e8;--hover:#eeeff4;--active:#dfe1e9;--borderHover:#9496a1;
- --ram:#fff;--field:#f7f8fa;--kbd:#f2f3f6;--code:#fafafc;
+ --field:#f7f8fa;--kbd:#f2f3f6;--code:#fafafc;
  --cmd:#b03200;--flag:#394bbf;--str:#116b50;
  --cobalt:#374be3;--onTint:#fff;--link:#b93200;
  --outline:#d54300;--focus:#b73400;--subtle:#fff0e9;--under:#90919c;--brand:#eb4400;--press:#b22e00;

@@ -107,16 +107,16 @@ for(const button of $$('.selectors button'))button.onclick=()=>{
  }
  syncReels();
 };
-const palette=$('#palette');
-palette.onchange=()=>{
- const {bg,fg,path,branch}=palette.selectedOptions[0].dataset;
- const sample=$('.promptSample');
- sample.style.background=bg;sample.style.color=fg;
- sample.style.setProperty('--path',path);
- sample.style.setProperty('--branch',branch);
- $('#toml').textContent='[appearance]\ntheme = "'+palette.value+'"\nprompt = "compact"';
-};
-palette.onchange();
+function showTheme(name){
+ for(const gallery of $$('.themeGallery')){
+  const option=$('input[value="'+name+'"]',gallery);
+  option.checked=true;
+  $('.lang span',gallery).textContent='config.toml · '+name[0].toUpperCase()+name.slice(1);
+  $('pre code',gallery).textContent='[appearance]\ntheme = "'+name+'"\nprompt = "compact"';
+ }
+}
+for(const option of $$('.themeChoice input'))option.onchange=()=>showTheme(option.value);
+showTheme($('.themeChoice input:checked').value);
 function refresh(){
  syncReels();
  cancelAnimationFrame(frame);
@@ -134,14 +134,12 @@ refresh();
 
 const trigger=$('#appearance'),root=document.documentElement;
 function appearance(mode,save=false){
- const changed=mode!==(root.dataset.mode||'dark');
  root.dataset.mode=mode;
  const dark=mode==='dark';
  trigger.innerHTML=icon(dark?'sun':'moon');
  label(trigger,dark?'Switch to light mode':'Switch to dark mode');
  $('meta[name="theme-color"]').content=dark?'#0e0e11':'#ffffff';
  if(save){try{localStorage.setItem('baash-web-appearance',mode+'/cobalt')}catch{}}
- if(changed)renderArt();
 }
 appearance(root.dataset.mode||'dark');
 trigger.onclick=()=>appearance(root.dataset.mode==='dark'?'light':'dark',true);

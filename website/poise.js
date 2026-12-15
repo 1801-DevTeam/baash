@@ -3,10 +3,10 @@ function makePlayer(surface,makeCanvas,rows){
  const screen=surface.getContext('2d',{alpha:false}),W=surface.width,H=surface.height;
  const {sin,cos,abs,exp,min,max,round,floor,PI}=Math,turn=2*PI;
  const clamp=x=>max(0,min(1,x)), smooth=x=>(x=clamp(x),x*x*(3-2*x)), bell=x=>exp(-x*x);
- const light=document.documentElement.dataset.mode==='light',bg=light?'#ffffff':'#101014', ramp=' ..::clodxkO0KXNWWM@', sparks='.,:~+*x', glyphs=Array.from(new Set(ramp+sparks+'-_=/\\'+rows.map(r=>r[0]).join(''))).join('');
+ const bg='#101014', ramp=' ..::clodxkO0KXNWWM@', sparks='.,:~+*x', glyphs=Array.from(new Set(ramp+sparks+'-_=/\\'+rows.map(r=>r[0]).join(''))).join('');
  const atlas=makeCanvas(glyphs.length*16,128*24),pen=atlas.getContext('2d');
  pen.textAlign='center';pen.textBaseline='middle';pen.font='bold 17px Jet, monospace';
- const levels=light?['#c4c6cf','#5b5f6b','#23252e','#131521','#04030b','#ef9874','#ff6010','#ff4900','#db3200','#8d1d00']:['#46424c','#b3acb0','#f3e7d8','#fff8e9','#ffffff','#b72a04','#ff4c00','#ff6500','#ff991a','#fff2ab'];
+ const levels=['#46424c','#b3acb0','#f3e7d8','#fff8e9','#ffffff','#b72a04','#ff4c00','#ff6500','#ff991a','#fff2ab'];
  for(let i=0;i<128;i++){
   const t=(i%64)/63*3.999,a=floor(t)+(i>=64?5:0),p=t%1;
   const colors=levels.slice(a,a+2).map(h=>h.slice(1).match(/../g).map(s=>parseInt(s,16)));

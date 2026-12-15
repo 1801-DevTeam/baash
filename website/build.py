@@ -73,20 +73,44 @@ def recording(name, title, alt, movie=False):
         content = f'<img src="{poster}" loading="lazy" alt="{alt}">'
     return f'<figure><figcaption><span>@i:terminal@ {title}</span>{controls}</figcaption>{content}</figure>'
 
-palettes = []
-for name, path_color, branch in [
-    ('ridge','ff8755','87e1cd'), ('glacial','82d9ff','87e1cd'), ('ember','ff7845','89d7b3'),
-    ('fern','bffa78','72ddc1'), ('cobalt','bae6ff','edfd91'), ('mallow','af2a58','6e408f')
-]:
-    scheme = json.loads(read(f'../brand/palettes/{name}.json'))
-    palettes.append(f'<option value="{name}" data-bg="{scheme["background"]}" data-fg="{scheme["foreground"]}" data-path="#{path_color}" data-branch="#{branch}">{name.title()}</option>')
+def theme_gallery(group):
+    choices = []
+    # Compact prompt and git status -s, checked against BAASH in a Git worktree.
+    for name, path_color, branch in [
+        ('ridge','ff8755','87e1cd'), ('glacial','82d9ff','87e1cd'), ('ember','ff7845','89d7b3'),
+        ('fern','bffa78','72ddc1'), ('cobalt','bae6ff','edfd91'), ('mallow','af2a58','6e408f')
+    ]:
+        scheme = json.loads(read(f'../brand/palettes/{name}.json'))
+        rich = name in ('ridge','glacial')
+        colors = {'surface': scheme['background'], 'text': scheme['foreground'],
+                  'path': '#'+path_color, 'branch': '#'+branch, 'cursor': scheme['cursorColor'],
+                  'git': '#'+path_color if rich else scheme['brightCyan'],
+                  'option': '#a8baff' if rich else scheme['foreground'], 'modified': scheme['red']}
+        style = ';'.join(f'--{key}:{value}' for key,value in colors.items())
+        prompt = '<b>~/shop</b> <b class="branch">(main)</b> <b>$</b>'
+        default = name == 'ridge'
+        hint = 'Default' if default else 'Light' if name == 'mallow' else ''
+        choices.append(f"""
+<label class="themeChoice">
+ <input type="radio" name="{group}" value="{name}" {'checked' if default else ''}>
+ <span class="themeTitle">{name.title()} <small>{hint}</small><span class="mark">@i:check@</span></span>
+ <span class="themeSample" style="{style}" aria-hidden="true">{prompt} <b class="git">git</b> status <span class="option">-s</span><br> <span class="modified">M</span> cart.php<br>{prompt} <span class="cursor"></span></span>
+</label>""")
+    return f"""
+<div class="themeGallery">
+ <div role="group" aria-label="Shell theme" class="themeGrid">{''.join(choices)}</div>
+ <div class="snippet"><div class="lang"><span aria-live="polite">config.toml · Ridge</span><button class="copy" aria-label="Copy theme settings" title="Copy theme settings">@i:copy@</button></div><pre tabindex="0"><code>[appearance]
+theme = "ridge"
+prompt = "compact"</code></pre></div>
+</div>"""
 
+articles = articles.replace('<div id="theme-gallery"></div>', theme_gallery('guide-theme'))
 example = read('../examples/script/report.baax').split('test "')[0].strip()
 example = re.sub(r'\b(type|fn|return|where|sort_by)\b', r'<span class="cmd">\1</span>', example)
 example = re.sub(r'\b(Size|String|List|Stream|Entry)\b', r'<span class="opt">\1</span>', example)
 s=read('shell.html').replace('@HOME@',read('home.html'))
 for key, value in {
-    'PALETTES': ''.join(palettes), 'EXAMPLE': example,
+    'HOME_THEMES': theme_gallery('home-theme'), 'EXAMPLE': example,
     'PROJECT': recording('project','Project commands','BAASH suggests the changed CartTest.php and runs it after confirmation.', True),
     'HISTORY': recording('history','History','Directory history filtered to Artisan commands with their results.'),
     'PIPELINE': recording('pipeline','Pipeline inspector','Three stages with exit codes 0, 1 and 0. Only grep returned a nonzero status.'),

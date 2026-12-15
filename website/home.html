@@ -55,19 +55,11 @@
 </div>
 <div class="extras"><a href="#script">Learn the language</a><a href="#script-cli">Script commands</a><a href="#runbooks">Share a runbook</a></div>
 </section>
-<section class="story pair configDemo" aria-labelledby="personal">
-<div>
-<h2 id="personal">Choose your prompt</h2>
-<p>Preview a theme, then update the <code>[appearance]</code> section of your config. Ridge is the default. Choose <code>classic</code> in the <a href="#themes">prompt settings</a> to keep your own Bash prompt.</p>
-<p>The background shown here comes from the matching <a href="#profiles">terminal profile</a>. Your terminal app controls the font, background and transparency.</p>
-<a href="#config">Find your config file</a>
-</div>
-<div class="preview">
-<label for="palette">Theme</label>
-<select id="palette">@PALETTES@</select>
-<div class="promptSample" aria-live="polite"><span>~/shop</span> <b>(main)</b> <span>$</span> git status</div>
-<div class="snippet"><div class="lang">config.toml<button class="copy" aria-label="Copy code" title="Copy code">@i:copy@</button></div><pre tabindex="0"><code id="toml"></code></pre></div>
-</div>
+<section class="story" aria-labelledby="personal">
+<h2 id="personal">Choose your theme</h2>
+<p>Ridge is the default on Linux, WSL, macOS and Windows. Select a preview to get the settings for your <a href="#config/save-a-theme">config file</a>.</p>
+@HOME_THEMES@
+<p>Each preview pairs the compact prompt with its matching <a href="#profiles">terminal profile</a>. Your terminal app controls the background, font and transparency. You can also <a href="#themes/keep-your-prompt">keep your Bash prompt</a>.</p>
 </section>
 <footer><span>BAASH · Free software under GPLv3 or later</span><nav aria-label="More about BAASH"><a href="#about">About</a><a href="#adapters">Other shells</a><a href="#plugins">Plugins</a><a href="#core">Core API</a><a href="https://github.com/Fibonoir/baash">GitHub</a></nav></footer>
 </section>
