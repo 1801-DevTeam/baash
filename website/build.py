@@ -1,6 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 from pathlib import Path
 import base64, json, os, re
+from html import escape
+from metadata import META, ORIGIN, PATHS, REPO, route
+from xml.etree import ElementTree as ET
 os.chdir(Path(__file__).parent)
 
 import markdown
@@ -47,7 +50,7 @@ for raw in re.split(r'^%% ',read('pages.md'),flags=re.M)[1:]:
         if last:nav+='</details>'
         last=group
         if group:nav+=f'<details><summary>@i:{groups[group]}@<span>{group}</span>@i:down@</summary>'
-    lead={"docs":"@i:book@","tour":"@i:compass@"}.get(key,"")
+    lead={"docs":"@i:book@","tour":"@i:compass@","compare":"@i:sliders@","migrate":"@i:terminal@"}.get(key,"")
     nav+=f'<a class="navlink" href="#{key}">{lead}<span>{short}</span></a>'
     tree=BeautifulSoup(page_html(raw),'html.parser')
     for h in tree.find_all('h2'):
@@ -57,7 +60,7 @@ for raw in re.split(r'^%% ',read('pages.md'),flags=re.M)[1:]:
     trail='<a href="#docs">BAASH Docs</a>'+(f' <span aria-hidden="true" class="divider">/</span> <span>{group}</span>' if group else '')+(' <span aria-hidden="true" class="divider">/</span> '+short if key!='docs' else '')
     pages.append((key,title,f'<article data-page="{key}" data-group="{group}" hidden><div class="crumb">{trail}</div><h1 tabindex="-1">{title}</h1>{tree}'))
 nav+='</details>'
-articles=''
+guides={}
 for i,(key,title,body) in enumerate(pages):
     pager=''
     for j in [i-1,i+1]:
@@ -66,7 +69,7 @@ for i,(key,title,body) in enumerate(pages):
             pager+=f'<a href="#{k}"><small>'+('Previous' if j<i else 'Next')+'</small>'+t+'</a>'
         else:pager+='<span></span>'
     if key=='docs':body=re.sub(r'<div class="crumb">.*?</div>', '', body)
-    articles+=body+'<nav class="pager" aria-label="Continue reading">'+pager+'</nav></article>\n'
+    guides[key]=body+'<nav class="pager" aria-label="Continue reading">'+pager+'</nav></article>\n'
 def recording(name, title, alt, movie=False):
     poster = f'media/{name}.png'
     controls = f'<a href="{poster}" target="_blank" rel="noopener" aria-label="Open full-size {name} screenshot in a new tab">Screenshot</a>'
@@ -108,11 +111,11 @@ theme = "ridge"
 prompt = "compact"</code></pre></div>
 </div>"""
 
-articles = articles.replace('<div id="theme-gallery"></div>', theme_gallery('guide-theme'))
+guides['themes'] = guides['themes'].replace('<div id="theme-gallery"></div>', theme_gallery('guide-theme'))
 example = read('../examples/script/report.baax').split('test "')[0].strip()
 example = re.sub(r'\b(type|fn|return|where|sort_by)\b', r'<span class="cmd">\1</span>', example)
 example = re.sub(r'\b(Size|String|List|Stream|Entry)\b', r'<span class="opt">\1</span>', example)
-s=read('shell.html').replace('@HOME@',read('home.html'))
+home=read('home.html')
 for key, value in {
     'HOME_THEMES': theme_gallery('home-theme'), 'EXAMPLE': example,
     'PROJECT': recording('project','Project commands','BAASH suggests the changed CartTest.php and runs it after confirmation.', True),
@@ -120,9 +123,183 @@ for key, value in {
     'PIPELINE': recording('pipeline','Pipeline inspector','Three stages with exit codes 0, 1 and 0. Only grep returned a nonzero status.'),
     'SCRIPTDEMO': recording('script','BAASH Script','The report lists build.zip and nightly backup.tar. Its threshold test passes.', True)
 }.items():
-    s=s.replace('@'+key+'@',value)
-for k,v in dict(ICON=b64(favicon.encode()),STYLE=read("base.css")+read("docs.css")+read('modes.css')+read('home.css'),SPACE=font('spacegrotesk'),JET=font('jetbrainsmono'),MAN=font('manrope'),LOGO=logo,SYMBOLS=symbols,PLAYER=player,DATA=read('source.json').replace('<','\\u003c'),APP=read('app.js'),NAV=nav,PAGES=articles,LICENSES='\n'.join(read(f+'.OFL.txt') for f in ['spacegrotesk','jetbrainsmono','manrope'])).items():
-    s=s.replace('@'+k+'@',v)
-s=re.sub(r'@i:(\w+)@',r'<svg aria-hidden="true" class="ico"><use href="#i-\1"/></svg>',s)
-Path('index.html').write_text(s, encoding='utf-8', newline='\n')
-print(len(pages),'pages',len(s),'chars')
+    home=home.replace('@'+key+'@',value)
+site = Path("public")
+assets = site / "assets"
+assets.mkdir(parents=True, exist_ok=True)
+paths = {key: route(key) for key in ["home", *guides]}
+assert set(paths) == set(META) and set(PATHS) <= set(paths)
+assert len(paths) == len(set(paths.values())) == 1 + len(pages)
+
+def write(file, data):
+    file.parent.mkdir(parents=True, exist_ok=True)
+    file.write_text(data, encoding="utf-8", newline="\n")
+
+def compact(obj):
+    return json.dumps(obj, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+
+def social_image(key):
+    for image, keys, alt in [
+        ("script", {"script","report","script-cli"}, "A typed inventory report running in BAASH Script"),
+        ("history", {"history"}, "Command history filtered by directory in BAASH"),
+        ("pipeline", {"pipelines"}, "BAASH shows the exit status of each pipeline stage"),
+        ("project", {"projects","adapters","plugins","tour","completion"}, "Project commands in BAASH"),
+    ]:
+        if key in keys:
+            return image, alt
+    return "ram", "The BAASH ram in ASCII art"
+
+def head(key, offline=False):
+    title, summary = META[key]
+    url = ORIGIN + paths[key]
+    image, alt = social_image(key)
+    img = f"{ORIGIN}/media/{image}.png"
+    kind = "website" if key in ("home", "install", "docs") else "article"
+    meta = [f"<title>{escape(title)}</title>",
+            f'<link rel="canonical" href="{url}">',
+            '<link rel="icon" type="image/svg+xml" href="'+('data:image/svg+xml;base64,'+b64(favicon.encode()) if offline else '/favicon.svg')+'">']
+    for name,value in {
+        "description":summary, "og:site_name":"BAASH", "og:type":kind, "og:url":url,
+        "og:title":title, "og:description":summary, "og:image":img, "og:image:alt":alt,
+        "twitter:card":"summary_large_image", "twitter:title":title,
+        "twitter:description":summary, "twitter:image":img, "twitter:image:alt":alt,
+    }.items():
+        attr = "property" if name.startswith("og:") else "name"
+        meta.append(f'<meta {attr}="{name}" content="{escape(value)}">')
+    # Public site ownership tags for the production origin only.
+    if key == "home" and not offline:
+        meta.extend(['<meta name="google-site-verification" content="Vq7rCncJXLfvtAwHOx0XsYFNDYBl94hYVKcHCdMOxgE">',
+                     '<meta name="msvalidate.01" content="D680FBCED0FF736C5DDE9E9D1E66953D">'])
+    page = {"@type":"TechArticle" if kind=="article" else "WebPage", "@id":url+"#page",
+            "url":url, "name":title,"description":summary,"inLanguage":"en","image":img,
+            "isPartOf":{"@id":ORIGIN+"/#website"},"about":{"@id":ORIGIN+"/#software"}}
+    graph = [page]
+    if key=="home":
+        graph.extend([
+            {"@type":"WebSite","@id":url+"#website","name":"BAASH","url":url,"alternateName":"BAASH Shell"},
+            {"@type":"SoftwareApplication","@id":url+"#software","name":"BAASH","url":url,
+             "alternateName":"Bourne Again Again SHell","description":summary,
+             "applicationCategory":"DeveloperApplication","operatingSystem":["Windows","macOS","Linux"],
+             "sameAs":REPO,"license":"https://www.gnu.org/licenses/gpl-3.0.html",
+             "downloadUrl":ORIGIN+paths["install"],"isAccessibleForFree":True,
+             "offers":{"@type":"Offer","price":"0","priceCurrency":"USD","url":ORIGIN+paths["install"]}}
+        ])
+    else:
+        trail = [("BAASH","home")]
+        if key not in ("docs","install"):
+            trail.append(("Documentation","docs"))
+        if key in ("report","script-cli"):
+            trail.append(("BAASH Script","script"))
+        trail.append((titles[key],key))
+        page["headline"] = titles[key]
+        page["breadcrumb"] = {"@id":url+"#breadcrumb"}
+        graph.append({"@type":"BreadcrumbList","@id":url+"#breadcrumb","itemListElement":[
+            {"@type":"ListItem","position":i,"name":label,"item":ORIGIN+paths[k]}
+            for i,(label,k) in enumerate(trail,1)]})
+    structured = compact({"@context":"https://schema.org","@graph":graph})
+    return "\n".join(meta)+f'\n<script type="application/ld+json">{structured}</script>'
+
+def plain(tag):
+    return " ".join(re.sub(r"@i:\w+@", "", tag.get_text()).split())
+
+def search_records(key, tree):
+    for el in tree.find("article").find_all(recursive=False):
+        if el.name in ("h1","h2"):
+            record = {"title": titles[key], "sub":plain(el) if el.name=="h2" else "",
+                      "hash":el.get("id","sec-"+key)[4:], "body":"", "terms":[]}
+            yield record
+        elif not {"crumb","pager"}.intersection(el.get("class",[])):
+            rows = el.select("tr")
+            text = "\n".join(" ".join(plain(td) for td in tr.select("th,td")) for tr in rows) if rows else plain(el)
+            record["body"] += " " + text
+            record["terms"].extend(t for node in el.select("code,strong,td:first-child") if len(t:=plain(node))<75)
+
+titles = {key:title for key,title,_ in pages}
+records, sections, contents = [], {}, {}
+for key, html in guides.items():
+    doc = BeautifulSoup(html, "html.parser")
+    records.extend(search_records(key, doc))
+    sections[key] = {h["id"].split("/",1)[1]:plain(h) for h in doc.select("h2")}
+    assert len(sections[key])==len(doc.select("h2")), key
+    del doc.article["hidden"]
+    for h in doc.select("h2"):
+        h["id"]=h["id"].split("/",1)[1]
+    contents[key] = str(doc)
+
+def make_link(m):
+    key,_,anchor = m[1].partition("/")
+    if key=="content" or key.startswith("i-"):
+        return m[0]
+    if key not in paths or (anchor and anchor not in sections[key]):
+        raise ValueError(f"Unknown link {m[1]}")
+    return 'href="'+paths[key]+("#"+anchor if anchor else "")+'"'
+
+def render(key, offline=False):
+    s=read("shell.html")
+    if key=="home" and not offline:
+        s=s[:s.index('<div id="manual"')]+s[s.index('</main>'):]
+    menu=nav
+    toc=""
+    if key!="home":
+        side=BeautifulSoup(nav,"html.parser")
+        current=side.find("a",href="#"+key)
+        current["aria-current"]="page"
+        if current.parent.name=="details":
+            current.parent["open"]=""
+        menu=str(side)
+        target='class="hdlink scriptlink"' if key in ("script","report","script-cli") else 'id="docslink"'
+        s=s.replace(target,target+' aria-current="page"')
+        toc='<strong>On this page</strong>'+''.join(
+            f'<a href="#{key}/{slug}">{escape(text)}</a>' for slug,text in sections[key].items())
+    if offline:
+        styles='<style>'+css_inline+'</style>'
+        scripts='<script>\n'+animation+'\n'+search_data+'\n'+app+'\n</script>\n<!-- Embedded font notices\n'+licenses+'\n-->'
+    else:
+        styles='<link rel="stylesheet" href="/assets/site.css">'
+        files=(["portrait"] if key=="home" else [])+["search","app"]
+        scripts='\n'.join(f'<script defer src="/assets/{f}.js"></script>' for f in files)
+    for k,v in dict(HEAD=head(key,offline),STYLE=styles,SYMBOLS=symbols,LOGO=logo,
+                    BODY='' if offline else (f' data-preview-tag="{preview}"' if key in ('windows','macos','linux','build') else '')+f' data-route="{key}"'+(' class="reading"' if key!='home' else ''),
+                    HOME=home if key=="home" else '',HIDE=' hidden' if offline else '',
+                    NAV=menu,TOC=toc,PAGES=''.join(guides.values()) if offline else contents.get(key,""),
+                    SCRIPTS=scripts).items():
+        s=s.replace('@'+k+'@',v)
+    s=re.sub(r'@i:(\w+)@',r'<svg aria-hidden="true" class="ico"><use href="#i-\1"/></svg>',s)
+    if not offline:
+        s=re.sub(r'(?<=\s)href="#([^"]+)"',make_link,s)
+        s=re.sub(r'((?:href|poster|src)=")media/',r'\1/media/',s)
+    return s
+
+
+app=read("app.js")
+search_data="const routes="+compact(paths)+", records="+compact(records)+";"
+animation=player+"\nconst portrait="+read("source.json").replace("<","\\u003c")+";"
+css="".join(read(f+".css") for f in ("base","docs","modes","home"))
+css_inline=css
+licenses=""
+for name,marker in [("spacegrotesk","SPACE"),("jetbrainsmono","JET"),("manrope","MAN")]:
+    css_inline=css_inline.replace("@"+marker+"@",font(name))
+    css=css.replace("data:font/woff2;base64,@"+marker+"@",name+".woff2")
+    licenses+=read(name+".OFL.txt")+"\n"
+    for suffix in (".woff2",".OFL.txt"):
+        file=name+suffix
+        (assets/file).write_bytes(Path(file).read_bytes())
+write(assets/"site.css",css)
+write(assets/"app.js",app)
+write(assets/"search.js",search_data)
+write(assets/"portrait.js",animation)
+write(site/"favicon.svg",favicon)
+(site/"media").mkdir(exist_ok=True)
+for path in Path("media").iterdir():
+    if path.suffix in (".png",".mp4"):
+        (site/path).write_bytes(path.read_bytes())
+sitemap=ET.Element("urlset",xmlns="http://www.sitemaps.org/schemas/sitemap/0.9")
+for key,path in paths.items():
+    write(site/path[1:]/"index.html",render(key))
+    ET.SubElement(ET.SubElement(sitemap,"url"),"loc").text=ORIGIN+path
+ET.indent(sitemap)
+ET.ElementTree(sitemap).write(site/"sitemap.xml",encoding="utf-8",xml_declaration=True)
+write(site/"robots.txt",f"User-agent: *\nAllow: /\nSitemap: {ORIGIN}/sitemap.xml\n")
+# Keep the single-file manual for readers who open it directly without a server.
+write(Path("index.html"),render("home",offline=True))
+print(len(paths),"canonical pages in public/ and offline index.html")

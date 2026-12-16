@@ -2,7 +2,7 @@
 
 ## Ridge and completion defaults
 
-**15 December 2026, source revisions `a55ec1ba` and `2a3e5bd9`.** New builds use Ridge with opaque menus. An explicit theme or a custom prompt still takes precedence. The first Tab uses Bash completion. Press Tab again without editing to browse unresolved choices. [Theme settings](GUIDE.md#try-a-theme) and [completion preferences](https://baashell.com/#keys/tab-completion) describe the alternatives.
+**15 December 2026, source revisions `a55ec1ba` and `2a3e5bd9`.** New builds use Ridge with opaque menus. An explicit theme or a custom prompt still takes precedence. The first Tab uses Bash completion. Press Tab again without editing to browse unresolved choices. [Theme settings](GUIDE.md#try-a-theme) and [completion preferences](https://baashell.com/docs/keyboard-shortcuts/#tab-completion) describe the alternatives.
 
 Ubuntu WSL and the Arch library set under WSL each passed 180 automated tests and five tmux screen scenarios. The Rust Core consumer passed. Comparison across 86 GNU groups showed differences in paths, version, banner and usage text. The WSL profile also passed a nested path test and a Glacial configuration override. Both macOS preset styles were generated and checked for five terminals. The native macOS results below cover the earlier build.
 

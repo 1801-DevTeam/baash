@@ -7,7 +7,7 @@ The [preview workflow](https://github.com/Fibonoir/baash/actions/workflows/previ
 1. Review the release commit, platform test results and [public notes](notes.md). Keep the unsigned Windows and unnotarized Mac disclosures current.
 2. Start the workflow on `main`. Check the Linux, Apple silicon, Intel and Windows jobs. The runners build fresh archives. The staging artifacts expire after one day.
 3. Review the verification job. It checks revision files, licenses, executables, source dependencies and the extracted Windows file hashes. It builds a single `SHA256SUMS`. The publication job requires the same HEAD on main and compares GitHub’s upload digests to the local bytes before publishing the draft.
-4. Confirm the GitHub prerelease named `preview-<12 hex characters>`. Check the public asset links in [Downloads](https://baashell.com/#install). Check the revision under the platform heading and in the copyable Linux commands. Extract and try the relevant downloads. Compare the SHA-256 values with the release.
+4. Confirm the GitHub prerelease named `preview-<12 hex characters>`. Check the public asset links in [Downloads](https://baashell.com/download/). Check the revision under the platform heading and in the copyable Linux commands. Extract and try the relevant downloads. Compare the SHA-256 values with the release.
 5. The site checks for complete prereleases when a download guide opens. To refresh the offline fallback, set `website/preview.txt` to the verified tag, build and deploy the site as described in [website/README.md](../website/README.md). Never point the fallback at a candidate or draft.
 
 ## Updates and failures

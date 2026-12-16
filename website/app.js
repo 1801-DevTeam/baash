@@ -1,6 +1,26 @@
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const icon=n=>'<svg class="ico" aria-hidden="true"><use href="#i-'+n+'"/></svg>';
 const label=(el,s)=>{el.title=s;el.setAttribute('aria-label',s)};
+const current=document.body.dataset.route;
+function showTheme(name){
+ for(const gallery of $$('.themeGallery')){
+  const option=$('input[value="'+name+'"]',gallery);
+  option.checked=true;
+  $('.lang span',gallery).textContent='config.toml · '+name[0].toUpperCase()+name.slice(1);
+  $('pre code',gallery).textContent='[appearance]\ntheme = "'+name+'"\nprompt = "compact"';
+ }
+}
+for(const option of $$('.themeChoice input'))option.onchange=()=>{
+ showTheme(option.value);
+ try{sessionStorage.setItem('baash-preview',option.value)}catch{}
+};
+if($('.themeGallery')){
+ let saved;
+ try{saved=sessionStorage.getItem('baash-preview')}catch{}
+ showTheme(($$('.themeChoice input').find(o=>o.value===saved)||$('.themeChoice input:checked')).value);
+}
+let refresh=()=>{};
+if($('#landing')){
 const stage=$('.stage'),canvas=$('canvas'),motion=matchMedia('(prefers-reduced-motion: reduce)');
 let paint,paused=motion.matches,frame=0,lastDraw=0,playhead=0,artReady=false;
 const scratch=Object.assign(document.createElement('canvas'),{width:1600,height:1120});
@@ -107,32 +127,22 @@ for(const button of $$('.selectors button'))button.onclick=()=>{
  }
  syncReels();
 };
-function showTheme(name){
- for(const gallery of $$('.themeGallery')){
-  const option=$('input[value="'+name+'"]',gallery);
-  option.checked=true;
-  $('.lang span',gallery).textContent='config.toml · '+name[0].toUpperCase()+name.slice(1);
-  $('pre code',gallery).textContent='[appearance]\ntheme = "'+name+'"\nprompt = "compact"';
- }
-}
-for(const option of $$('.themeChoice input'))option.onchange=()=>showTheme(option.value);
-showTheme($('.themeChoice input:checked').value);
-function refresh(){
+refresh=()=>{
  syncReels();
  cancelAnimationFrame(frame);
  $('#pause').innerHTML=icon(paused?'play':'pause');
  label($('#pause'),paused?'Play animation':'Pause animation');
  if(visible&&paint&&!paused&&!document.hidden&&!$('#landing').hidden&&!$('#finder').open){lastDraw=performance.now();frame=requestAnimationFrame(tick)}
-}
+};
 $('#pause').onclick=()=>{paused=!paused;refresh()};
 motion.onchange=()=>{paused=motion.matches;for(const r of reels)r.stopped=motion.matches;refresh()};
 document.addEventListener('visibilitychange',refresh);
 new IntersectionObserver(es=>{visible=es[0].isIntersecting;refresh()}).observe(stage);
 document.fonts.load('bold 17px Jet').catch(()=>{}).then(()=>{artReady=true;renderArt();refresh()});
 refresh();
+}
 
-
-const trigger=$('#appearance'),root=document.documentElement;
+const trigger=$('#appearance-toggle'),root=document.documentElement;
 function appearance(mode,save=false){
  root.dataset.mode=mode;
  const dark=mode==='dark';
@@ -149,6 +159,7 @@ const plain=el=>el.textContent.replace(/\s+/g,' ').trim();
 const fold=s=>s.toLowerCase().replace(/control/g,'ctrl').replace(/ctrl[-+ ]x\s+([-+.])/g,(_,k)=>'ctrl x '+({'-':'−','+':'＋','.':'·'}[k])).replace(/[-_+./\\\s]+/g,' ').trim();
 let active,headings=[],drawer='',tocLinks=[],targetPin=null;
 function toggleDrawer(name=''){
+ if(!$('#manual'))return;
  drawer=name===drawer?'':name;
  document.body.classList.toggle('drawer',!!drawer);$('.shade').hidden=!drawer;
  for(const [id,btn] of [['side','browse'],['toc','inside']]){
@@ -158,8 +169,10 @@ function toggleDrawer(name=''){
  if(!drawer&&name)$(name==='side'?'#browse':'#inside').focus({preventScroll:true});
  if(drawer){const selected=$('#'+drawer+' a[aria-current]')||$('#'+drawer+' a.current')||$('#'+drawer+' a');selected?.focus({preventScroll:true});selected?.scrollIntoView({block:'nearest'})}
 }
+if($('#manual')){
 $('#browse').onclick=()=>toggleDrawer('side');$('#inside').onclick=()=>toggleDrawer('toc');$('.shade').onclick=()=>toggleDrawer(drawer);
 mobile.onchange=()=>toggleDrawer();
+}
 const headH=()=>$('header').offsetHeight+$('.mobilebar').offsetHeight;
 function track(){
  if(!active)return;
@@ -177,7 +190,7 @@ addEventListener('scroll',track,{passive:true});addEventListener('resize',track)
 // A prerelease has no GitHub /latest alias. Pin the whole page to one verified set.
 let checkedRelease=false,downloadStarted=false;
 const releases='https://github.com/Fibonoir/baash/releases';
-const fallbackTag=$('[data-preview]').dataset.preview;
+const fallbackTag=$('[data-preview]')?.dataset.preview||document.body.dataset.previewTag;
 const requiredFiles=['baash-windows-x64.zip','baash-macos-arm64.tar.gz','baash-macos-x86_64.tar.gz',
  'baash-linux-x86_64.tar.gz','baash-source.tar.gz','baash-windows-msys2-sources.zip','SHA256SUMS'];
 function completePreview(r){
@@ -189,7 +202,7 @@ for(const link of $$('a[href^="'+releases+'/download/"]')){
  link.addEventListener('click',()=>{downloadStarted=true});
 }
 async function checkRelease(){
- if(checkedRelease||location.protocol==='file:')return;
+ if(!fallbackTag||checkedRelease||location.protocol==='file:')return;
  checkedRelease=true;
  try{
   const response=await fetch('https://api.github.com/repos/Fibonoir/baash/releases?per_page=10',{
@@ -205,7 +218,7 @@ async function checkRelease(){
    if(block.textContent.includes(releases+'/download/'+fallbackTag))
     block.textContent=block.textContent.replaceAll('/'+fallbackTag+'/', '/'+tag+'/');
   }
-  $('[data-preview]').textContent=tag.slice(8);
+  if($('[data-preview]'))$('[data-preview]').textContent=tag.slice(8);
  }catch{/* Offline, blocked or rate-limited. Keep the complete embedded release. */}
 }
 const formerSections=new Map([
@@ -216,7 +229,41 @@ const formerSections=new Map([
  ['linux/install-the-tools','build/linux'],['linux/download-the-source','build/get-the-source'],
  ['linux/build-baash','build/linux']
 ]);
+function docUrl(hash){
+ if(!current)return '#'+hash;
+ const [key,section]=hash.split('/');
+ return routes[key]+(section?'#'+section:'');
+}
 function route(){
+ if(!current)return offlineRoute();
+ const hash=location.hash.slice(1);
+ if(finder.open)finder.close();
+ if(current==='home'){
+  const path=formerSections.get(hash)||hash;
+  if(Object.hasOwn(routes,path.split('/')[0]))location.replace(docUrl(path));
+  return;
+ }
+ toggleDrawer();
+ active=byId.get(current);
+ headings=$$('h2',active);
+ tocLinks=$$('#toc a');
+ $('#inside').hidden=!headings.length;
+ const selected=$('#side a[aria-current]');
+ if(!mobile.matches&&selected)$('#side').scrollTop=Math.max(0,selected.offsetTop-innerHeight*.55);
+ const target=headings.find(h=>h.id===hash);
+ if(target){
+  target.focus({preventScroll:true});
+  document.fonts.ready.then(()=>{
+   if(location.hash!=='#'+target.id)return;
+   target.scrollIntoView({block:'start'});
+   targetPin={index:headings.indexOf(target),y:scrollY};
+   track();
+  });
+ }
+ track();
+ checkRelease();
+}
+function offlineRoute(){
  if(finder.open)finder.close();
  let hash=location.hash.slice(1);
  if(hash==='content'){$('#content').focus();return}
@@ -248,9 +295,16 @@ function route(){
  const move=()=>{if(page!==active)return;if(target){target.scrollIntoView({block:'start'});targetPin={index:headings.indexOf(target),y:scrollY}}else{targetPin=null;scrollTo(0,0)}track()};
  (target||$('h1',page)).focus({preventScroll:true});move();document.fonts.ready.then(move);
 }
-history.scrollRestoration='manual';
+if(!current)history.scrollRestoration='manual';
 addEventListener('hashchange',route);
 document.addEventListener('click',e=>{
+ if(current){
+  if(e.target.closest('a[href]')&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey){
+   if(drawer)toggleDrawer();
+   if(finder.open)finder.close();
+  }
+  return;
+ }
  const a=e.target.closest('a[href^="#"]');
  if(a&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey){
   if(finder.open)finder.close();
@@ -265,7 +319,17 @@ function filterKeys(){
  $('#nokeys').hidden=rows.some(r=>!r.hidden);
  $('.tablewrap',byId.get('keys')).hidden=!$('#nokeys').hidden;
 }
-$('.keyfilter').addEventListener('input',filterKeys);
+function applyKeySearch(){
+ const field=$('.keyfilter');
+ if(!field)return;
+ try{
+  const term=sessionStorage.getItem('baash-key-search');
+  sessionStorage.removeItem('baash-key-search');
+  if(term!==null){field.value=term;filterKeys()}
+ }catch{}
+}
+if(current==='keys')applyKeySearch();
+$('.keyfilter')?.addEventListener('input',filterKeys);
 let toast;
 function notify(s){clearTimeout(toast);$('#message').textContent=s;toast=setTimeout(()=>$('#message').textContent='',2300)}
 for(let btn of $$('.copy'))btn.onclick=async()=>{
@@ -282,20 +346,6 @@ for(let btn of $$('.copy'))btn.onclick=async()=>{
  notify(ok?'Copied to clipboard':'Code selected. Use your copy shortcut.');
  if(ok){btn.innerHTML=icon('check');setTimeout(()=>btn.innerHTML=icon('copy'),1500)}
 };
-const records=[];
-for(const article of articles){
- const title=plain($('h1',article)),id=article.dataset.page;
- let record;
- for(let el of article.children){
-  if(el.matches('h1,h2')){
-   record={title,sub:el.tagName==='H1'?'':plain(el),hash:el.id?el.id.slice(4):id,body:'',terms:[]};
-   records.push(record);
-  }else if(record&&!el.matches('.pager')){
-   record.body+=' '+(el.matches('.tablewrap')?$$('tr',el).map(row=>[...row.cells].map(plain).join(' ')).join('\n'):plain(el));
-   record.terms.push(...$$('code,strong,td:first-child',el).map(plain).filter(v=>v.length<75));
-  }
- }
-}
 records.forEach(r=>{r.subject=fold(r.sub||r.title);r.content=fold(r.title+' '+r.sub+' '+r.body);r.terms=r.terms.map(fold)});
 let pendingKey=null,highlighted=0,results=[];
 function mark(n,scroll=true){
@@ -320,7 +370,7 @@ function search(){
  matches.replaceChildren();$('#searchCount').textContent=!list.length?'No matches. Try a key, flag or feature name.':list.length+' results';
  if(!list.length||!query){const p=document.createElement('p');p.textContent=query?'No matches. Try a key, flag or feature name.':'Quick links';matches.append(p)}
  results=list.map((r,i)=>{
-  const a=document.createElement('a');a.href='#'+r.hash;a.id='result-'+i;a.tabIndex=-1;a.setAttribute('role','option');
+  const a=document.createElement('a');a.href=docUrl(r.hash);a.id='result-'+i;a.tabIndex=-1;a.setAttribute('role','option');
   a.innerHTML=icon(r.sub?'hash':'file');
   const span=document.createElement('span');span.textContent=r.sub||r.title;
   let desc=r.sub?r.title:'BAASH Docs';
@@ -330,6 +380,12 @@ function search(){
   }
   const small=document.createElement('small');small.textContent=desc;span.append(small);a.append(span);matches.append(a);
   if(r.hash==='keys/shortcut-reference')a.addEventListener('click',()=>{
+   if(current){
+    const value=r.body.split('\n').some(line=>fold(line).includes(query))?input.value:'';
+    try{sessionStorage.setItem('baash-key-search',value)}catch{}
+    if(current==='keys')applyKeySearch();
+    return;
+   }
    pendingKey=$$('tbody tr',byId.get('keys')).some(row=>fold([...row.cells].map(plain).join(' ')).includes(query))?input.value:'';
   });
   a.onpointermove=()=>mark(i,false);return a

@@ -1,6 +1,6 @@
 # BAASH shell reference
 
-[Get started](https://baashell.com/#install) · [Shortcuts](#shortcuts) · [Project workflow](#project-workflow) · [History](#history-and-privacy) · [BAASH Script](SCRIPT.md#try-the-development-build)
+[Get started](https://baashell.com/download/) · [Shortcuts](#shortcuts) · [Project workflow](#project-workflow) · [History](#history-and-privacy) · [BAASH Script](SCRIPT.md#try-the-development-build)
 
 BAASH extends GNU Bash with project commands, scoped history, command editing and pipeline inspection. Use ordinary Bash syntax at the prompt. The same executable includes an experimental language for building typed command-line tools. Run `baash --script version` to check for it and [try the report](#write-and-test-a-command) when you’re ready.
 
@@ -65,7 +65,7 @@ greeting = false
 
 The `auto` prompt recognizes stock Bash and Ubuntu templates. It leaves custom prompts, SSH and chroot sessions alone. Use `classic` to keep `PS1` while using enhanced editing. Choose `compact` for a path or `blocks` for a solid background behind it. The BAASH prompt can show a Git branch at 72 columns or wider and the last exit status after a failure. The prompt is drawn after Bash expands `PS1`.
 
-[All settings and environment overrides](https://baashell.com/#options) include `BAASH_PROMPT`, `BAASH_ART` and `BAASH_GREETING=1`. The last option prints the built-in summary once on startup. Private mode skips the greeting. Use `baash --plain` to skip the integration entirely.
+[All settings and environment overrides](https://baashell.com/docs/options/) include `BAASH_PROMPT`, `BAASH_ART` and `BAASH_GREETING=1`. The last option prints the built-in summary once on startup. Private mode skips the greeting. Use `baash --plain` to skip the integration entirely.
 
 ### Glacial menus
 
@@ -86,7 +86,7 @@ Use `BAASH_PREVIEW=off` to start with the pane closed. The default `BAASH_MENU_B
 
 No profiles, fonts or terminal colors are installed by a source build. For an optional matching palette, choose [Ridge](../brand/palettes/ridge.json) or [Glacial](../brand/palettes/glacial.json). In a dark terminal, the Ridge background is `#171F30`, foreground `#E3ECFF`, cursor `#FF8755` and selection background `#4357F1`. The settings file takes theme names. Use your terminal’s own settings for custom window colors, opacity and font.
 
-- [Windows Terminal and WSL](https://baashell.com/#profiles/windows-terminal) covers creating a profile and a desktop shortcut. See [native Windows](WINDOWS.md) for the packaged executable.
+- [Windows Terminal and WSL](https://baashell.com/docs/profiles/#windows-terminal) covers creating a profile and a desktop shortcut. See [native Windows](WINDOWS.md) for the packaged executable.
 - [macOS profiles](MACOS.md#terminal-profiles) cover Terminal, iTerm2, Ghostty, Kitty and WezTerm.
 
 ### Ram artwork

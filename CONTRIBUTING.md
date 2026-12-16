@@ -45,7 +45,7 @@ shared fixture failures separately.
 
 ## Building on Windows x64
 
-For a first session on Windows, [use Ubuntu in WSL](https://baashell.com/#windows). To build the standalone Windows application, use an x64 Windows machine, Python 3.14 with zstd tar support, system `curl.exe`, Git and Cargo. Choose a short, writable local path without spaces. Use a fresh checkout for packaging.
+For a first session on Windows, [use Ubuntu in WSL](https://baashell.com/docs/windows/). To build the standalone Windows application, use an x64 Windows machine, Python 3.14 with zstd tar support, system `curl.exe`, Git and Cargo. Choose a short, writable local path without spaces. Use a fresh checkout for packaging.
 
 In **Git Bash**, prepare a source folder with LF line endings and local copies of the Rust dependencies.
 

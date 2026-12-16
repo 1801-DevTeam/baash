@@ -1,6 +1,6 @@
 # BAASH on macOS
 
-[Download the preview](https://baashell.com/#macos) for Apple silicon or Intel. The compiler targets macOS 13 or later. See [native test results](RELEASE.md) for platform coverage. Script plans require readable directories on macOS to identify working directories.
+[Download the preview](https://baashell.com/docs/macos/) for Apple silicon or Intel. The compiler targets macOS 13 or later. See [native test results](RELEASE.md) for platform coverage. Script plans require readable directories on macOS to identify working directories.
 
 ## Run alongside your current shell
 

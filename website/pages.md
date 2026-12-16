@@ -43,6 +43,8 @@ The first command failed on purpose (status `1`). The second succeeded (status `
 
 Choose a [shell theme](#themes), set up a [terminal profile](#profiles) or browse [all configuration options](#options).
 
+[Compare BAASH with Bash, Zsh and Fish](#compare), [try BAASH alongside Bash](#migrate) or [practice path completion](#completion).
+
 ## Help at the prompt
 
 Run `baash --keys` for a shortcut list. If a command or shortcut doesn’t work, see [Troubleshooting](#help). Type `exit` and press Enter to leave BAASH.
@@ -98,6 +100,81 @@ echo 'print(6 * 7)' | baash --script run -
 ```
 
 Look for `42`. Next, [test a report on JSON](#report) or type `exit` to return to your original shell.
+%% |compare|BAASH, Bash, Zsh and Fish|Compare shells
+Which shell should run a project’s scripts? Start with the interpreter the project already uses. You can try another interactive shell without rewriting the scripts or changing the team’s setup.
+
+## Which shell fits your work?
+
+| Shell | A good fit when you want to… | Try first |
+| --- | --- | --- |
+| GNU Bash | Use Bash arrays, functions and scripts with GNU Readline | [Bash startup files](https://www.gnu.org/software/bash/manual/html_node/Bash-Startup-Files.html) |
+| BAASH | Keep Bash syntax and add a project picker, per-stage exit codes and a typed language | [Five-minute tour](#tour) |
+| Zsh | Customize how the shell groups and displays completions | [Zsh completion system](https://zsh.sourceforge.io/Doc/Release/Completion-System.html) |
+| Fish | Use Fish’s interactive suggestions and its own scripting syntax | [Fish for Bash users](https://fishshell.com/docs/current/fish_for_bash_users.html) |
+
+BAASH is a fork of GNU Bash. Its interactive features change how you find and edit commands. At the regular prompt, Bash still parses what you type. You start [BAASH Script](#script) explicitly.
+
+## Try the same pipeline
+
+From BAASH, run this pipeline.
+
+```sh
+printf '%s\n' red blue | grep green | wc -l
+```
+
+The count is zero. Did the input vanish, or did the filter match nothing? In Bash, run the next line immediately to see the three exit codes.
+
+```bash
+printf '%s\n' "${PIPESTATUS[@]}"
+```
+
+You should see `0`, `1`, `0`. In BAASH you can also rerun the pipeline and press **Ctrl-X i** before the next command. The [pipeline inspector](#pipelines) puts each result beside its command. Here `grep` returned 1 because it found no green lines.
+
+## Keep your existing shell
+
+A Bash script can still run through `bash script.sh` from another prompt. Changing the interactive shell doesn’t rewrite its contents. Avoid loading Fish or Zsh startup files directly into Bash.
+
+If all you need is a list of the current project’s commands, use the [project picker adapters](#adapters) in Bash, Zsh, Fish or PowerShell on Linux. For a full BAASH session, [download the preview](#install) and [try the switch](#migrate).
+
+%% |migrate|Switch from Bash to BAASH|Switch from Bash
+You can use BAASH for one project while keeping your usual shell everywhere else. [Install the preview](#install) and open a project in your current terminal. Leave that terminal open throughout the trial.
+
+## Start with a clean prompt
+
+```sh
+baash --private
+```
+
+This skips automatic startup files and history. Check the home directory, the Bash version and the command your project depends on. Replace `git` with another tool if needed.
+
+```bash
+printf '%s\n' "$HOME" "$BASH_VERSION"
+type -a git
+```
+
+Type `exit` to return to the original prompt. This is also how you leave BAASH when you start it from PowerShell.
+
+## Bring back your aliases
+
+Start a normal interactive session with `baash`. It can read your Bash startup files. If you have an alias called `ll`, check it with `type ll`. If it was available in your login shell alone, review where it was defined before copying any configuration.
+
+If you already maintain a prompt, follow [Keep your prompt](#themes/keep-your-prompt). If completion feels different, try [the Bash Tab setting](#completion).
+
+## Compare a script before switching
+
+Run this small array example under both interpreters on a system where both are on your PATH.
+
+```bash
+bash -c 'items=("nightly backup" report); printf "<%s>\n" "${items[@]}"'
+baash -c 'items=("nightly backup" report); printf "<%s>\n" "${items[@]}"'
+```
+
+Both should print `<nightly backup>` and `<report>` on separate lines. For an existing project, run its tests in a disposable checkout before changing the interpreter used by automation. Leave script shebangs and system Bash in place.
+
+## Choose where to use BAASH
+
+A [separate terminal profile](#profiles) lets you choose BAASH each time you open a tab. To go back, select your old profile. The [configuration guide](#config) explains which settings apply to BAASH alone.
+
 %% Install|install|Download BAASH|Downloads
 One download includes the enhanced Bash shell and BAASH Script. Run it in your usual terminal. Your login shell stays the same.
 
@@ -693,9 +770,11 @@ These shortcuts use the default Bash editing mode, called Emacs. You can try it 
 
 Type a partial path and press **Tab** once. Bash inserts a unique match or extends the shared prefix. If the next character is ambiguous, keep typing on the line. Press **Tab again** without editing to open the picker when the prefix can’t grow. There’s no timer.
 
-To try it in the source folder, type `echo examples/script/` and press Tab twice. Type `report` to filter. **Tab** and **Shift-Tab** move between results. **Enter** inserts the selection. Check the line before pressing Enter again to run it. **Esc** cancels the picker.
+To try it in the source folder, type `echo examples/script/` and press Tab twice. Type `report.b` to filter. **Tab** and **Shift-Tab** move between results. **Enter** inserts the selection. Check the line before pressing Enter again to run it. **Esc** cancels the picker.
 
 Type `BAASH_TAB=bash` at the prompt and press Enter to use Readline’s own list. Use `BAASH_TAB=menu` for the picker on the first Tab when several matches remain and the prefix can’t grow. Run `unset BAASH_TAB` to restore the default. These choices leave **Ctrl-R** and project menus available. Readline settings that request immediate listings still apply.
+
+[Practice Tab completion with a real directory](#completion).
 
 ## Shortcut reference
 
@@ -708,6 +787,37 @@ Type `BAASH_TAB=bash` at the prompt and press Enter to use Readline’s own list
 ## Inside a menu
 
 **Ctrl-O** toggles a wide Ridge or Glacial preview. In history search, **Ctrl-T** changes scope and **Ctrl-Y** refreshes it. To see the key list without opening a menu, run `baash --keys`.
+%% Using BAASH|completion|Bash Tab completion in BAASH|Tab completion
+The first Tab completes a name at the prompt. When several names match, another Tab lets you choose. To see the difference, start in the [BAASH source folder](#build/get-the-source) using the default Emacs editing mode.
+
+## Complete a path one folder at a time
+
+Type `echo examples/scr` and press **Tab**. Bash should complete the folder to `examples/script/`. Type `report.b` and press **Tab** again. The matching file is `report.baax`. Press **Ctrl-C** to discard the line.
+
+On Windows, use forward slashes inside Bash. In an unquoted path, a backslash escapes the next character. See [Windows paths in Bash](#windows/windows-paths-in-bash) for the PowerShell difference.
+
+## Choose among several matches
+
+Type `echo examples/script/`. Press **Tab** twice without editing. Once Bash has inserted the longest shared prefix, a repeated Tab opens the picker. There’s no need to press quickly.
+
+Type `report.b` to filter, then press **Enter** to insert the selection. You can still edit the command. **Esc** dismisses the picker, and **Shift-Tab** moves to the previous choice inside it.
+
+## Accept a suggestion instead
+
+Run `echo hello from BAASH` and type `echo he` at the next prompt. If the rest appears in dim text, **Alt-F** accepts one word and **Right** accepts the rest. These suggestions use previous commands. Tab asks Bash for completions at the cursor.
+
+## Use the original Bash list
+
+At the BAASH prompt, run one of these commands to choose how Tab behaves in this session.
+
+| Command | Behavior |
+| --- | --- |
+| `BAASH_TAB=bash` | Use Bash’s completion list |
+| `BAASH_TAB=menu` | Open the picker on the first Tab when the prefix can’t grow |
+| `unset BAASH_TAB` | Restore the default repeat-Tab behavior |
+
+Readline customizations can affect when matches appear. Check [keyboard shortcuts](#keys) for other ways to edit the line.
+
 %% Using BAASH|projects|Project commands
 Open BAASH in a Git repository and press **Ctrl-X p**. If you have the BAASH source checkout, try `cd "$HOME/baash"` first. The extracted download works from any project folder.
 

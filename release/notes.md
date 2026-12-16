@@ -13,8 +13,8 @@ This preview includes Ridge, Bash completion on the first Tab and a picker on re
 
 Compare the download with `SHA256SUMS`. Extract into a fresh folder and keep the previous one for rollback. On Windows run the top-level `BAASH\baash.exe`. On Linux and Mac run `./baash` in the extracted folder. Type `exit` to return.
 
-**Preview software.** Windows builds are unsigned. The Mac executables carry ad hoc signatures and are not notarized. Keep platform protections enabled. If a binary is blocked, use the [source build instructions](https://baashell.com/#build).
+**Preview software.** Windows builds are unsigned. The Mac executables carry ad hoc signatures and are not notarized. Keep platform protections enabled. If a binary is blocked, use the [source build instructions](https://baashell.com/docs/build/).
 
-[Installation and updates](https://baashell.com/#install) · [First five minutes](https://baashell.com/#tour)
+[Installation and updates](https://baashell.com/download/) · [First five minutes](https://baashell.com/docs/getting-started/)
 
 The matching source is `baash-source.tar.gz`, including locked Rust dependencies, license notices and build scripts. The Windows runtime also uses `baash-windows-msys2-sources.zip`. GitHub’s automatically generated source archives omit these bundled dependencies.

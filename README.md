@@ -4,13 +4,13 @@
 
 # BAASH
 
-BAASH is an enhanced GNU Bash shell and the home of **[BAASH Script](https://baashell.com/#script)**, a new, experimental programming language for command-line tools.
+BAASH is an enhanced GNU Bash shell and the home of **[BAASH Script](https://baashell.com/docs/script/)**, a new, experimental programming language for command-line tools.
 
 At the prompt, you’re using Bash. Your aliases, functions and scripts still use Bash syntax. From inside a project, BAASH can suggest the test you just edited, bring back a command that worked on this branch or show where a pipeline failed.
 
 When you want to work with typed records, switch to BAASH Script explicitly. You can turn a function into a CLI with generated flags and help, then write tests in the same `.baax` file.
 
-[Get started](https://baashell.com/#install) · [Watch the demos](https://baashell.com/) · [First five minutes](https://baashell.com/#tour) · [Documentation](https://baashell.com/#docs)
+[Get started](https://baashell.com/download/) · [Watch the demos](https://baashell.com/) · [First five minutes](https://baashell.com/docs/getting-started/) · [Documentation](https://baashell.com/docs/)
 
 ## Run the test you changed
 
@@ -18,20 +18,20 @@ Press **Ctrl-X p** in a project. BAASH shows the command and why it’s relevant
 
 [![BAASH finds a modified Laravel unit test and runs it after confirmation](https://raw.githubusercontent.com/Fibonoir/baash/main/website/media/project.gif)](https://baashell.com/media/project.mp4)
 
-[Watch the project demo](https://baashell.com/media/project.mp4) · [Still image](https://baashell.com/media/project.png) · [Supported projects](https://baashell.com/#projects)
+[Watch the project demo](https://baashell.com/media/project.mp4) · [Still image](https://baashell.com/media/project.png) · [Supported projects](https://baashell.com/docs/projects/)
 
 ## What can I do with it?
 
 | When you want to… | Press | What happens |
 | --- | --- | --- |
 | Complete a path | **Tab** | Bash inserts a unique match or extends the shared prefix. Press Tab again to browse remaining choices. |
-| Find a command you ran yesterday | **Ctrl-R** | Search history by text, folder or result. [Saved history](https://baashell.com/#history) adds details across sessions. |
+| Find a command you ran yesterday | **Ctrl-R** | Search history by text, folder or result. [Saved history](https://baashell.com/docs/history/) adds details across sessions. |
 | See which command in a pipeline failed | **Ctrl-X i** | Inspect the last command and the result of each stage. |
 | Look something up mid-command | **Ctrl-X [** | Set your draft aside. Press **Ctrl-X ]** at an empty prompt to bring it back. |
 
 For **Ctrl-X p**, hold Ctrl and tap X, release both keys, then tap p. These shortcuts use the default Bash editing mode.
 
-[All shortcuts](https://baashell.com/#keys) · [History screenshot](https://baashell.com/media/history.png) · [Pipeline screenshot](https://baashell.com/media/pipeline.png)
+[All shortcuts](https://baashell.com/docs/keyboard-shortcuts/) · [History screenshot](https://baashell.com/media/history.png) · [Pipeline screenshot](https://baashell.com/media/pipeline.png)
 
 ## Write a command in BAASH Script
 
@@ -59,19 +59,19 @@ baash --script run report.baax --inventory inventory.json --min 100MB
 
 [![The typed report keeps build.zip and nightly backup.tar above the 100 MB threshold](https://raw.githubusercontent.com/Fibonoir/baash/main/website/media/script.png)](https://baashell.com/media/script.mp4)
 
-[Watch the Script demo](https://baashell.com/media/script.mp4) · [Walk through the report](https://baashell.com/#report) · [Language reference](docs/SCRIPT.md)
+[Watch the Script demo](https://baashell.com/media/script.mp4) · [Walk through the report](https://baashell.com/docs/script/tutorial/) · [Language reference](docs/SCRIPT.md)
 
 The extension alone doesn’t select a parser. Use `baash --script run file.baax` for Script, or `baash --script prompt` for an interactive session.
 
 ## Install or build
 
-[Download a preview](https://baashell.com/#install) or browse [GitHub releases](https://github.com/Fibonoir/baash/releases). Pick your platform and compare the file with the same release’s `SHA256SUMS`. Keep the old folder until you’ve tried the update.
+[Download a preview](https://baashell.com/download/) or browse [GitHub releases](https://github.com/Fibonoir/baash/releases). Pick your platform and compare the file with the same release’s `SHA256SUMS`. Keep the old folder until you’ve tried the update.
 
-- **[Windows x64](https://baashell.com/#windows)** · Extract the whole ZIP. Run the top-level `BAASH\baash.exe` from PowerShell. No WSL required. The executable is unsigned.
-- **[macOS](https://baashell.com/#macos)** · Choose Apple silicon or Intel. The binaries have ad hoc signatures and haven’t been notarized.
-- **[Linux and WSL](https://baashell.com/#linux)** · Extract the x86_64 archive on Ubuntu 24.04 or compatible and run `./baash` in the extracted folder.
+- **[Windows x64](https://baashell.com/docs/windows/)** · Extract the whole ZIP. Run the top-level `BAASH\baash.exe` from PowerShell. No WSL required. The executable is unsigned.
+- **[macOS](https://baashell.com/docs/macos/)** · Choose Apple silicon or Intel. The binaries have ad hoc signatures and haven’t been notarized.
+- **[Linux and WSL](https://baashell.com/docs/linux/)** · Extract the x86_64 archive on Ubuntu 24.04 or compatible and run `./baash` in the extracted folder.
 
-Type `exit` to return to the shell you started from. If your system blocks a binary, keep its protections enabled and [build from source](https://baashell.com/#build).
+Type `exit` to return to the shell you started from. If your system blocks a binary, keep its protections enabled and [build from source](https://baashell.com/docs/build/).
 
 ### Optional Linux source build
 
@@ -123,13 +123,13 @@ preview = "auto"
 
 Use `BAASH_TAB=bash` at the prompt for Readline’s own completion list. `BAASH_TAB=menu` restores the earlier first-Tab picker. Run `unset BAASH_TAB` to go back to repeat Tab. Other menus keep working.
 
-[Themes](https://baashell.com/#themes) · [Terminal profiles](https://baashell.com/#profiles) · [TOML reference](https://baashell.com/#options) · [Tab behavior](https://baashell.com/#keys/tab-completion)
+[Themes](https://baashell.com/docs/themes/) · [Terminal profiles](https://baashell.com/docs/profiles/) · [TOML reference](https://baashell.com/docs/options/) · [Tab behavior](https://baashell.com/docs/keyboard-shortcuts/#tab-completion)
 
 ## How it works
 
 BAASH keeps GNU Bash’s parser and execution engine. The bundled Readline editor works with a local Rust library to provide suggestions and menus. Project discovery reads files such as `package.json` without running their contents. There’s no background service or telemetry.
 
-BAASH keeps extra history details in memory by default. If you [enable saved history](https://baashell.com/#history/save-across-sessions), the database stores eligible commands in plain text. Bash’s own history settings still apply.
+BAASH keeps extra history details in memory by default. If you [enable saved history](https://baashell.com/docs/history/#save-across-sessions), the database stores eligible commands in plain text. Bash’s own history settings still apply.
 
 The current development build still prints `1.0.0-rc.2` in the shell banner. Run `baash --script version` to check for Script support.
 

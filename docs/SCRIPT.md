@@ -4,7 +4,7 @@
 
 BAASH Script is a programming language for building command-line tools. A typed function can read JSON records, filter them by field and expose its inputs as flags. Write the test in the same file. Everyday commands and unflagged files continue to use GNU Bash syntax.
 
-Start with the [runnable examples](#try-the-development-build) or the [interactive walkthrough](https://baashell.com/#report). Later sections include design proposals. Use the examples in the repository to check syntax against the current implementation.
+Start with the [runnable examples](#try-the-development-build) or the [interactive walkthrough](https://baashell.com/docs/script/tutorial/). Later sections include design proposals. Use the examples in the repository to check syntax against the current implementation.
 
 [BAASH master plan](PLAN.md#baash-script) · [First example](#one-report-three-ways) · [Running tools](#running-programs) · [Errors](#errors-and-cleanup) · [Syntax](#syntax-reference) · [Design evidence](#why-these-choices)
 

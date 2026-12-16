@@ -1,6 +1,6 @@
 # BAASH for Windows x64
 
-These notes describe the experimental native Windows package. For a first build, see [Windows setup](https://baashell.com/#windows) or the [x64 packaging instructions](../CONTRIBUTING.md#building-on-windows-x64). If you built a ZIP, extract the entire folder to a short path on local NTFS such as `C:\Tools\BAASH`. Run `baash.exe` from that folder. Keep the adjacent folders together. The native package runs without WSL.
+These notes describe the experimental native Windows package. For a first build, see [Windows setup](https://baashell.com/docs/windows/) or the [x64 packaging instructions](../CONTRIBUTING.md#building-on-windows-x64). If you built a ZIP, extract the entire folder to a short path on local NTFS such as `C:\Tools\BAASH`. Run `baash.exe` from that folder. Keep the adjacent folders together. The native package runs without WSL.
 
 ## Try it
 
@@ -36,7 +36,7 @@ If the paths disagree, use the Windows OpenSSH client from PowerShell or run `/c
 
 Ridge is the default shell theme. It uses an orange path and cobalt selection. To restore the ice-blue Glacial theme, run `BAASH_THEME=glacial baash` inside BAASH. Use `baash --doctor` to find your config, then edit `[appearance]` as shown in the [settings guide](GUIDE.md#save-settings). Run `baash --settings` and open a fresh session. To keep Bash’s own completion list while retaining other menus, set `BAASH_TAB=bash`. Run `unset BAASH_TAB` to reset.
 
-For a new Windows Terminal profile, point the command line at the package’s top-level `baash.exe`. Choose the [Ridge scheme](../brand/palettes/ridge.json) or [Glacial scheme](../brand/palettes/glacial.json) to match the shell. See [Windows Terminal setup](https://baashell.com/#profiles/windows-terminal) for scheme import, WSL and desktop shortcuts. Existing profiles are untouched. Your terminal controls opacity, fonts and blur.
+For a new Windows Terminal profile, point the command line at the package’s top-level `baash.exe`. Choose the [Ridge scheme](../brand/palettes/ridge.json) or [Glacial scheme](../brand/palettes/glacial.json) to match the shell. See [Windows Terminal setup](https://baashell.com/docs/profiles/#windows-terminal) for scheme import, WSL and desktop shortcuts. Existing profiles are untouched. Your terminal controls opacity, fonts and blur.
 
 Ridge and Glacial use solid menus and adaptive previews. Widen the window to at least 80 columns and use Ctrl-O inside a menu to toggle its preview. For a terminal background launch with `BAASH_MENU_BG=terminal baash`. Plain and vanilla modes are available with `baash --plain` and `baash --vanilla`.
 

@@ -4,14 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0e0e11">
-<meta name="description" content="BAASH enhances GNU Bash with project commands, searchable history and pipeline inspection. Write typed command-line tools in BAASH Script and run your existing Bash scripts.">
-<link rel="canonical" href="https://baashell.com/">
-<meta property="og:title" content="BAASH · Enhanced Bash shell and BAASH Script">
-<meta property="og:description" content="Run the test you changed, inspect a pipeline and build a typed command-line tool in BAASH Script.">
-<meta property="og:image" content="https://baashell.com/media/ram.png">
-<meta property="og:image:alt" content="BAASH’s front-facing ASCII ram">
-<title>BAASH · Enhanced Bash shell and BAASH Script</title>
-<link rel="icon" href="data:image/svg+xml;base64,@ICON@">
+@HEAD@
 <script>
 try{
  const saved=localStorage.getItem('baash-web-appearance')||'';
@@ -20,10 +13,15 @@ try{
 
 }catch{}
 </script>
-<style>@STYLE@</style>
+@STYLE@
+<noscript><style>
+.search,.themeSwitch,.playback,.selectors,.copy,.tools,.mobilebar,.keyfilter,.themeChoice input,.themeChoice .mark,canvas{display:none!important}
+#landing .demo[hidden]{display:block!important}
+.stage img{position:absolute;width:100%;height:100%;object-fit:contain}
+@media(max-width:980px){#side{display:block;position:static;transform:none;width:auto;height:auto;visibility:visible;max-height:none}#manual{display:flex;flex-direction:column}#side{order:2}.reading{--mobile:0px}}
+</style></noscript>
 </head>
-<body>
-<noscript>Turn on JavaScript to browse the guides, or read the <a href="https://github.com/Fibonoir/baash#readme">BAASH README on GitHub</a>.</noscript>
+<body@BODY@>
 @SYMBOLS@
 <a class="skip" href="#content">Skip to content</a>
 <header><nav class="bar" aria-label="Main">
@@ -32,17 +30,17 @@ try{
 <a class="hdlink" href="#docs" id="docslink">Docs</a>
 <a class="hdlink scriptlink" href="#script">BAASH Script</a>
 <a class="gh" target="_blank" rel="noopener" title="BAASH on GitHub" aria-label="GitHub (opens in new tab)" href="https://github.com/Fibonoir/baash">@i:github@<span>GitHub</span></a>
-<button type="button" class="themeSwitch" id="appearance" aria-label="Switch to light mode" title="Switch to light mode">@i:sun@</button>
+<button type="button" class="themeSwitch" id="appearance-toggle" aria-label="Switch to light mode" title="Switch to light mode">@i:sun@</button>
 <a class="btn small" href="#install">Download</a>
 </nav></header>
 <main id="content" tabindex="-1">
 @HOME@
-<div id="manual" hidden>
+<div id="manual"@HIDE@>
 <div class="mobilebar"><button id="browse" aria-controls="side" aria-expanded="false">@i:menu@ Topics</button><button id="inside" aria-controls="toc" aria-expanded="false">On this page @i:down@</button></div>
 <button class="shade" hidden aria-label="Close navigation" tabindex="-1"></button>
 <aside id="side" aria-label="Documentation navigation"><nav>@NAV@</nav></aside>
 <div id="pages">@PAGES@</div>
-<aside id="toc" aria-label="On this page"></aside>
+<aside id="toc" aria-label="On this page">@TOC@</aside>
 </div>
 </main>
 <dialog id="finder" aria-label="Search documentation">
@@ -52,13 +50,5 @@ try{
 <div class="helpkeys"><span>Up and Down to navigate</span><span>Enter to open</span></div>
 </dialog>
 <div id="message" aria-live="polite"></div>
-<noscript>Enable JavaScript to view the ASCII portrait and browse the offline documentation.</noscript>
-<script>
-@PLAYER@
-const portrait=@DATA@;
-@APP@
-</script>
-<!-- Embedded font notices
-@LICENSES@
--->
+@SCRIPTS@
 </body></html>
