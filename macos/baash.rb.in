@@ -3,7 +3,7 @@ require "uri"
 
 class Baash < Formula
   desc "GNU Bash fork with interactive Ridge menus and BAASH Script"
-  homepage "https://github.com/Fibonoir/baash"
+  homepage "https://github.com/1801-DevTeam/baash"
   url "file://#{URI::DEFAULT_PARSER.escape(File.expand_path("~/Downloads/@ARCHIVE@"))}"
   version "1.0.0-rc.2.@REV@"
   sha256 "@SHA@"

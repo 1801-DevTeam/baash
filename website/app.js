@@ -189,7 +189,7 @@ function track(){
 addEventListener('scroll',track,{passive:true});addEventListener('resize',track);
 // A prerelease has no GitHub /latest alias. Pin the whole page to one verified set.
 let checkedRelease=false,downloadStarted=false;
-const releases='https://github.com/Fibonoir/baash/releases';
+const releases='https://github.com/1801-DevTeam/baash/releases';
 const fallbackTag=$('[data-preview]')?.dataset.preview||document.body.dataset.previewTag;
 const requiredFiles=['baash-windows-x64.zip','baash-macos-arm64.tar.gz','baash-macos-x86_64.tar.gz',
  'baash-linux-x86_64.tar.gz','baash-source.tar.gz','baash-windows-msys2-sources.zip','SHA256SUMS'];
@@ -205,7 +205,7 @@ async function checkRelease(){
  if(!fallbackTag||checkedRelease||location.protocol==='file:')return;
  checkedRelease=true;
  try{
-  const response=await fetch('https://api.github.com/repos/Fibonoir/baash/releases?per_page=10',{
+  const response=await fetch('https://api.github.com/repos/1801-DevTeam/baash/releases?per_page=10',{
    credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(4500)
   });
   if(!response.ok)return;

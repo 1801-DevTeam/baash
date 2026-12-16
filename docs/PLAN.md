@@ -1,7 +1,7 @@
 # BAASH master plan
 
 **One backlog for BAASH Shell, Core, Script, extensions and distribution.**
-Baseline · 14 December 2026 · Private Ubuntu WSL x86-64 candidate [1.0.0-rc.2](https://github.com/Fibonoir/baash/tree/467b427b) · [Verification](RELEASE.md) · [Script design](SCRIPT.md) · [Extension API](EXTENSIONS.md)
+Baseline · 14 December 2026 · Private Ubuntu WSL x86-64 candidate [1.0.0-rc.2](https://github.com/1801-DevTeam/baash/tree/467b427b) · [Verification](RELEASE.md) · [Script design](SCRIPT.md) · [Extension API](EXTENSIONS.md)
 
 **Naming decision** — Write **BAASH**, say **Bah-shell**, and type `baash`. BAASH Script files use `.baax`. The original RC2 ran Bash only. Current source includes experimental BAASH Script, even where the banner still says rc.2.
 

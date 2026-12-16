@@ -2,7 +2,7 @@
 
 ## Report a problem
 
-[Open an issue](https://github.com/Fibonoir/baash/issues) with your operating system, terminal, BAASH version and the shortest example that reproduces the problem. Include what you expected and what you saw. If you built from source, include the output of `git rev-parse --short HEAD` from your source folder.
+[Open an issue](https://github.com/1801-DevTeam/baash/issues) with your operating system, terminal, BAASH version and the shortest example that reproduces the problem. Include what you expected and what you saw. If you built from source, include the output of `git rev-parse --short HEAD` from your source folder.
 
 Use made-up data. Leave out personal history, startup files, private paths and environment values. For a proposed change, explain the user problem and include a test that demonstrates it.
 
@@ -50,7 +50,7 @@ For a first session on Windows, [use Ubuntu in WSL](https://baashell.com/docs/wi
 In **Git Bash**, prepare a source folder with LF line endings and local copies of the Rust dependencies.
 
 ```bash
-git -c core.autocrlf=false clone https://github.com/Fibonoir/baash.git baash-win-src &&
+git -c core.autocrlf=false clone https://github.com/1801-DevTeam/baash.git baash-win-src &&
 cd baash-win-src &&
 git rev-parse HEAD > REVISION &&
 mkdir .cargo &&

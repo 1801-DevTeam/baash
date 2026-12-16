@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://baashell.com/"><img src="https://raw.githubusercontent.com/Fibonoir/baash/main/website/media/ram.png" width="300" alt="BAASH’s ASCII ram with orange horns"></a>
+  <a href="https://baashell.com/"><img src="https://raw.githubusercontent.com/1801-DevTeam/baash/main/website/media/ram.png" width="300" alt="BAASH’s ASCII ram with orange horns"></a>
 </p>
 
 # BAASH
@@ -16,7 +16,7 @@ When you want to work with typed records, switch to BAASH Script explicitly. You
 
 Press **Ctrl-X p** in a project. BAASH shows the command and why it’s relevant. Enter inserts the command for editing. A second Enter runs it.
 
-[![BAASH finds a modified Laravel unit test and runs it after confirmation](https://raw.githubusercontent.com/Fibonoir/baash/main/website/media/project.gif)](https://baashell.com/media/project.mp4)
+[![BAASH finds a modified Laravel unit test and runs it after confirmation](https://raw.githubusercontent.com/1801-DevTeam/baash/main/website/media/project.gif)](https://baashell.com/media/project.mp4)
 
 [Watch the project demo](https://baashell.com/media/project.mp4) · [Still image](https://baashell.com/media/project.png) · [Supported projects](https://baashell.com/docs/projects/)
 
@@ -57,7 +57,7 @@ baash --script run report.baax --help &&
 baash --script run report.baax --inventory inventory.json --min 100MB
 ```
 
-[![The typed report keeps build.zip and nightly backup.tar above the 100 MB threshold](https://raw.githubusercontent.com/Fibonoir/baash/main/website/media/script.png)](https://baashell.com/media/script.mp4)
+[![The typed report keeps build.zip and nightly backup.tar above the 100 MB threshold](https://raw.githubusercontent.com/1801-DevTeam/baash/main/website/media/script.png)](https://baashell.com/media/script.mp4)
 
 [Watch the Script demo](https://baashell.com/media/script.mp4) · [Walk through the report](https://baashell.com/docs/script/tutorial/) · [Language reference](docs/SCRIPT.md)
 
@@ -65,7 +65,7 @@ The extension alone doesn’t select a parser. Use `baash --script run file.baax
 
 ## Install or build
 
-[Download a preview](https://baashell.com/download/) or browse [GitHub releases](https://github.com/Fibonoir/baash/releases). Pick your platform and compare the file with the same release’s `SHA256SUMS`. Keep the old folder until you’ve tried the update.
+[Download a preview](https://baashell.com/download/) or browse [GitHub releases](https://github.com/1801-DevTeam/baash/releases). Pick your platform and compare the file with the same release’s `SHA256SUMS`. Keep the old folder until you’ve tried the update.
 
 - **[Windows x64](https://baashell.com/docs/windows/)** · Extract the whole ZIP. Run the top-level `BAASH\baash.exe` from PowerShell. No WSL required. The executable is unsigned.
 - **[macOS](https://baashell.com/docs/macos/)** · Choose Apple silicon or Intel. The binaries have ad hoc signatures and haven’t been notarized.
@@ -78,7 +78,7 @@ Type `exit` to return to the shell you started from. If your system blocks a bin
 You’ll need Git, GCC, GNU Make, ncurses development headers and a current stable [Rust toolchain](https://rust-lang.org/tools/install/) with Cargo. Start in a directory that doesn’t already contain `baash` or `baash-build`. The first build downloads dependencies.
 
 ```sh
-git clone https://github.com/Fibonoir/baash.git &&
+git clone https://github.com/1801-DevTeam/baash.git &&
 mkdir baash-build &&
 cd baash-build &&
 ../baash/configure --prefix="$HOME/.local" --without-bash-malloc &&
@@ -144,4 +144,4 @@ The current development build still prints `1.0.0-rc.2` in the shell banner. Run
 
 Say **Bah-shell** and type `baash`. The name stands for Bourne Again Again SHell.
 
-BAASH is a fork of [GNU Bash](https://git.savannah.gnu.org/cgit/bash.git/) 5.3.20 at [`9c465866`](https://github.com/Fibonoir/baash/commit/9c465866b7d849378369ef700cbe2965aa9691e3). The original [GNU Bash README](README), manuals, notices and tests are included. BAASH is distributed under [GPL-3.0-or-later](COPYING).
+BAASH is a fork of [GNU Bash](https://git.savannah.gnu.org/cgit/bash.git/) 5.3.20 at [`9c465866`](https://github.com/1801-DevTeam/baash/commit/9c465866b7d849378369ef700cbe2965aa9691e3). The original [GNU Bash README](README), manuals, notices and tests are included. BAASH is distributed under [GPL-3.0-or-later](COPYING).

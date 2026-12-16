@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Editorial search titles and summaries. The build rejects missing entries."""
 ORIGIN = "https://baashell.com"
-REPO = "https://github.com/Fibonoir/baash"
+REPO = "https://github.com/1801-DevTeam/baash"
 PATHS = {
     "home": "/", "docs": "/docs/", "install": "/download/",
     "tour": "/docs/getting-started/", "config": "/docs/configuration/",

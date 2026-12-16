@@ -9,7 +9,7 @@ env:
   HOMEBREW_NO_ANALYTICS: '1'
 jobs:
   native:
-    if: github.repository == 'Fibonoir/baash' && github.event.repository.private
+    if: github.repository == '1801-DevTeam/baash' && github.event.repository.private
     strategy:
       fail-fast: false
       matrix:
@@ -104,7 +104,7 @@ jobs:
           python3 -B interactive/test_resize.py "$bin"
   universal:
     needs: native
-    if: ${{ !cancelled() && github.repository == 'Fibonoir/baash' && github.event.repository.private }}
+    if: ${{ !cancelled() && github.repository == '1801-DevTeam/baash' && github.event.repository.private }}
     runs-on: macos-15
     timeout-minutes: 7
     steps:

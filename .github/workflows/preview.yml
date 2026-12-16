@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   unix:
-    if: github.repository == 'Fibonoir/baash' && github.ref == 'refs/heads/main'
+    if: github.repository == '1801-DevTeam/baash' && github.ref == 'refs/heads/main'
     strategy:
       fail-fast: false
       matrix:
@@ -47,7 +47,7 @@ jobs:
           if-no-files-found: error
 
   windows:
-    if: github.repository == 'Fibonoir/baash' && github.ref == 'refs/heads/main'
+    if: github.repository == '1801-DevTeam/baash' && github.ref == 'refs/heads/main'
     runs-on: windows-2025
     timeout-minutes: 55
     steps:

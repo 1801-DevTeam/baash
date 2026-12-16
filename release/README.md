@@ -1,6 +1,6 @@
 # BAASH preview releases
 
-The [preview workflow](https://github.com/Fibonoir/baash/actions/workflows/preview.yml) builds from a single commit on `main`. Publishing requires a maintainer to start a run with **Publish a GitHub prerelease if all packages pass** selected. Leave it unchecked for a rehearsal. No merge or ordinary push publishes code to users.
+The [preview workflow](https://github.com/1801-DevTeam/baash/actions/workflows/preview.yml) builds from a single commit on `main`. Publishing requires a maintainer to start a run with **Publish a GitHub prerelease if all packages pass** selected. Leave it unchecked for a rehearsal. No merge or ordinary push publishes code to users.
 
 ## Cut a preview
 

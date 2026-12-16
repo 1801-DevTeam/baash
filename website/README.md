@@ -29,6 +29,6 @@ Before publishing, check that the six theme previews agree on the homepage and i
 
 ## Preview downloads
 
-Follow the [release procedure](../release/README.md). `preview.txt` pins a published GitHub prerelease for offline use and network failures. The live download pages request the public release list without credentials or a referrer. Allow `connect-src https://api.github.com/repos/Fibonoir/baash/releases` in the site policy. The site accepts complete BAASH preview sets, builds download links using the project’s fixed GitHub URL and keeps the selected release consistent once a download starts. GitHub’s latest-release alias excludes prereleases.
+Follow the [release procedure](../release/README.md). `preview.txt` pins a published GitHub prerelease for offline use and network failures. The live download pages request the public release list without credentials or a referrer. Allow `connect-src https://api.github.com/repos/1801-DevTeam/baash/releases` in the site policy. The site accepts complete BAASH preview sets, builds download links using the project’s fixed GitHub URL and keeps the selected release consistent once a download starts. GitHub’s latest-release alias excludes prereleases.
 
 Before deployment, verify links with GitHub unavailable and with a newer complete preview. Confirm the Linux copy command, package links and SHA256SUMS all refer to the same tag. Verify the four downloads, matching source archives and checksums from a fresh page after deployment.

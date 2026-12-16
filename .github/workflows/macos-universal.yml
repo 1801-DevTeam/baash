@@ -7,7 +7,7 @@ permissions:
   actions: read
 jobs:
   combine:
-    if: github.repository == 'Fibonoir/baash' && github.event.repository.private && github.ref_name == 'macos/verify-universal'
+    if: github.repository == '1801-DevTeam/baash' && github.event.repository.private && github.ref_name == 'macos/verify-universal'
     runs-on: macos-15
     timeout-minutes: 7
     env:
@@ -52,7 +52,7 @@ jobs:
           retention-days: 1
           if-no-files-found: error
   intel:
-    if: github.repository == 'Fibonoir/baash' && github.event.repository.private && github.ref_name == 'macos/verify-installed'
+    if: github.repository == '1801-DevTeam/baash' && github.event.repository.private && github.ref_name == 'macos/verify-installed'
     runs-on: macos-15-intel
     timeout-minutes: 7
     env:
@@ -94,7 +94,7 @@ jobs:
         if: ${{ !cancelled() && hashFiles('final/*.tar.gz') != '' }}
         run: sh macos/test-brew.sh final
   fixtures:
-    if: github.repository == 'Fibonoir/baash' && github.event.repository.private && github.ref_name == 'macos/verify-fixtures'
+    if: github.repository == '1801-DevTeam/baash' && github.event.repository.private && github.ref_name == 'macos/verify-fixtures'
     runs-on: macos-15-intel
     timeout-minutes: 8
     steps:

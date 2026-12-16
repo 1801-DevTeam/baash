@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Publish only a fully uploaded, verified draft. Never modify a prior release.
 set -euo pipefail
-test "$GITHUB_REPOSITORY" = Fibonoir/baash
+test "$GITHUB_REPOSITORY" = 1801-DevTeam/baash
 test "$GITHUB_REF" = refs/heads/main
 test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
 tag="preview-${GITHUB_SHA:0:12}"

@@ -180,18 +180,18 @@ One download includes the enhanced Bash shell and BAASH Script. Run it in your u
 
 ## Choose a platform
 
-Preview <a data-preview="@PREVIEW@" href="https://github.com/Fibonoir/baash/releases/tag/@PREVIEW@">@REVISION@</a> · [SHA256SUMS](https://github.com/Fibonoir/baash/releases/download/@PREVIEW@/SHA256SUMS)
+Preview <a data-preview="@PREVIEW@" href="https://github.com/1801-DevTeam/baash/releases/tag/@PREVIEW@">@REVISION@</a> · [SHA256SUMS](https://github.com/1801-DevTeam/baash/releases/download/@PREVIEW@/SHA256SUMS)
 
 <div class="downloadList">
-<div class="downloadRow"><div>@i:windows@<strong>Windows x64</strong><a href="#windows">PowerShell setup</a></div><a class="btn" aria-label="Download ZIP for Windows x64" href="https://github.com/Fibonoir/baash/releases/download/@PREVIEW@/baash-windows-x64.zip">@i:download@ Download ZIP</a></div>
-<div class="downloadRow"><div>@i:macos@<strong>Mac · Apple silicon</strong><a href="#macos">ARM64 setup</a></div><a class="btn" aria-label="Download .tar.gz for Mac · Apple silicon" href="https://github.com/Fibonoir/baash/releases/download/@PREVIEW@/baash-macos-arm64.tar.gz">@i:download@ Download .tar.gz</a></div>
-<div class="downloadRow"><div>@i:macos@<strong>Mac · Intel</strong><a href="#macos">x86_64 setup</a></div><a class="btn" aria-label="Download .tar.gz for Mac · Intel" href="https://github.com/Fibonoir/baash/releases/download/@PREVIEW@/baash-macos-x86_64.tar.gz">@i:download@ Download .tar.gz</a></div>
-<div class="downloadRow"><div>@i:linux@<strong>Linux &amp; WSL · x86_64</strong><a href="#linux">Ubuntu 24.04 or compatible</a></div><a class="btn" aria-label="Download .tar.gz for Linux and WSL x86_64" href="https://github.com/Fibonoir/baash/releases/download/@PREVIEW@/baash-linux-x86_64.tar.gz">@i:download@ Download .tar.gz</a></div>
+<div class="downloadRow"><div>@i:windows@<strong>Windows x64</strong><a href="#windows">PowerShell setup</a></div><a class="btn" aria-label="Download ZIP for Windows x64" href="https://github.com/1801-DevTeam/baash/releases/download/@PREVIEW@/baash-windows-x64.zip">@i:download@ Download ZIP</a></div>
+<div class="downloadRow"><div>@i:macos@<strong>Mac · Apple silicon</strong><a href="#macos">ARM64 setup</a></div><a class="btn" aria-label="Download .tar.gz for Mac · Apple silicon" href="https://github.com/1801-DevTeam/baash/releases/download/@PREVIEW@/baash-macos-arm64.tar.gz">@i:download@ Download .tar.gz</a></div>
+<div class="downloadRow"><div>@i:macos@<strong>Mac · Intel</strong><a href="#macos">x86_64 setup</a></div><a class="btn" aria-label="Download .tar.gz for Mac · Intel" href="https://github.com/1801-DevTeam/baash/releases/download/@PREVIEW@/baash-macos-x86_64.tar.gz">@i:download@ Download .tar.gz</a></div>
+<div class="downloadRow"><div>@i:linux@<strong>Linux &amp; WSL · x86_64</strong><a href="#linux">Ubuntu 24.04 or compatible</a></div><a class="btn" aria-label="Download .tar.gz for Linux and WSL x86_64" href="https://github.com/1801-DevTeam/baash/releases/download/@PREVIEW@/baash-linux-x86_64.tar.gz">@i:download@ Download .tar.gz</a></div>
 </div>
 
 The native Windows ZIP runs without WSL and is unsigned. Mac builds use ad hoc signatures and haven’t been notarized. If your system blocks a download, keep its protections enabled and [build from source](#build).
 
-[Source with dependencies](https://github.com/Fibonoir/baash/releases/download/@PREVIEW@/baash-source.tar.gz) · [MSYS2 runtime sources](https://github.com/Fibonoir/baash/releases/download/@PREVIEW@/baash-windows-msys2-sources.zip) · [All releases](https://github.com/Fibonoir/baash/releases)
+[Source with dependencies](https://github.com/1801-DevTeam/baash/releases/download/@PREVIEW@/baash-source.tar.gz) · [MSYS2 runtime sources](https://github.com/1801-DevTeam/baash/releases/download/@PREVIEW@/baash-windows-msys2-sources.zip) · [All releases](https://github.com/1801-DevTeam/baash/releases)
 
 ## Verify the download
 
@@ -225,20 +225,20 @@ Open a new terminal and run `command -v baash`. The path should point to the fol
 
 ## Check for updates
 
-BAASH doesn’t update itself. Check [GitHub Releases](https://github.com/Fibonoir/baash/releases) for a newer release. Compare the revision in your extracted folder’s `REVISION` file with the release commit if the shell banner hasn’t changed.
+BAASH doesn’t update itself. Check [GitHub Releases](https://github.com/1801-DevTeam/baash/releases) for a newer release. Compare the revision in your extracted folder’s `REVISION` file with the release commit if the shell banner hasn’t changed.
 
 Download the new archive and its checksums. Extract into a fresh folder beside the current one. Test the new executable by full path with `--version` and `--script version` before switching your PATH or profile. On Windows, keep each package’s files together and close its running sessions before moving folders. Open a fresh terminal to check the switch.
 
 Keep the old folder until you’re happy with the new one. To roll back, point the profile or PATH entry at the old folder. To uninstall, remove the entry and the extracted files. Your personal [settings](#config) and [history](#history) live separately.
 
 %% Install|windows|Windows
-[Download BAASH for Windows x64](https://github.com/Fibonoir/baash/releases/download/@PREVIEW@/baash-windows-x64.zip) · [SHA256SUMS](https://github.com/Fibonoir/baash/releases/download/@PREVIEW@/SHA256SUMS)
+[Download BAASH for Windows x64](https://github.com/1801-DevTeam/baash/releases/download/@PREVIEW@/baash-windows-x64.zip) · [SHA256SUMS](https://github.com/1801-DevTeam/baash/releases/download/@PREVIEW@/SHA256SUMS)
 
 Choose the native ZIP to use BAASH from PowerShell or Command Prompt with Windows files. It includes the MSYS2 runtime and works without WSL. For projects in Ubuntu, [use the Linux package inside WSL](#windows/use-wsl).
 
 ## Native Windows builds
 
-The Windows package is unsigned. Download the ZIP and checksums from the same [release](https://github.com/Fibonoir/baash/releases/tag/@PREVIEW@). Open PowerShell in your Downloads folder.
+The Windows package is unsigned. Download the ZIP and checksums from the same [release](https://github.com/1801-DevTeam/baash/releases/tag/@PREVIEW@). Open PowerShell in your Downloads folder.
 
 ```powershell
 (Get-FileHash .\baash-windows-x64.zip -Algorithm SHA256).Hash
@@ -309,10 +309,10 @@ wsl --list --verbose
 
 If Ubuntu is available, start it with `wsl -d Ubuntu`. Substitute your distribution name if needed. Follow the [Linux instructions](#linux) inside that shell. When you launch `baash` from Ubuntu, `exit` returns to Ubuntu. A second `exit` returns to PowerShell. If WSL isn’t installed, use the native ZIP or follow [Microsoft’s WSL setup guide](https://learn.microsoft.com/en-us/windows/wsl/install).
 
-The Windows and Linux packages have separate executables, home folders and settings. Use `baash --doctor` to check which one you’re running. See [Windows runtime notes](https://github.com/Fibonoir/baash/blob/main/docs/WINDOWS.md) for path conversion and bundled tools.
+The Windows and Linux packages have separate executables, home folders and settings. Use `baash --doctor` to check which one you’re running. See [Windows runtime notes](https://github.com/1801-DevTeam/baash/blob/main/docs/WINDOWS.md) for path conversion and bundled tools.
 
 %% Install|macos|macOS
-[Download for Apple silicon](https://github.com/Fibonoir/baash/releases/download/@PREVIEW@/baash-macos-arm64.tar.gz) · [Download for Intel](https://github.com/Fibonoir/baash/releases/download/@PREVIEW@/baash-macos-x86_64.tar.gz) · [SHA256SUMS](https://github.com/Fibonoir/baash/releases/download/@PREVIEW@/SHA256SUMS)
+[Download for Apple silicon](https://github.com/1801-DevTeam/baash/releases/download/@PREVIEW@/baash-macos-arm64.tar.gz) · [Download for Intel](https://github.com/1801-DevTeam/baash/releases/download/@PREVIEW@/baash-macos-x86_64.tar.gz) · [SHA256SUMS](https://github.com/1801-DevTeam/baash/releases/download/@PREVIEW@/SHA256SUMS)
 
 Check **About This Mac** in the Apple menu. Choose arm64 for an Apple chip or x86_64 for an Intel processor. The binaries are ad hoc signed and unnotarized. If macOS blocks launch, keep Gatekeeper enabled and [build locally](#build/macos).
 
@@ -355,7 +355,7 @@ baash
 Type `exit` to return to your previous shell. The PATH change lasts for this window. [Keep BAASH on PATH](#install/run-baash-by-name) for future windows or [import a terminal profile](#profiles/macos).
 
 %% Install|linux|Linux and WSL|Linux & WSL
-[Download Linux x86_64](https://github.com/Fibonoir/baash/releases/download/@PREVIEW@/baash-linux-x86_64.tar.gz) · [SHA256SUMS](https://github.com/Fibonoir/baash/releases/download/@PREVIEW@/SHA256SUMS)
+[Download Linux x86_64](https://github.com/1801-DevTeam/baash/releases/download/@PREVIEW@/baash-linux-x86_64.tar.gz) · [SHA256SUMS](https://github.com/1801-DevTeam/baash/releases/download/@PREVIEW@/SHA256SUMS)
 
 Use this archive for Ubuntu 24.04 or a compatible x86_64 Linux system. On Windows, [open Ubuntu in WSL](#windows/use-wsl) first. Run the steps below in Linux. Use `uname -m` to check your architecture. For other architectures or incompatible libraries, [build locally](#build/linux).
 
@@ -366,11 +366,11 @@ Save both files in the same folder and open a terminal there. In WSL, you can do
 ```sh
 mkdir "$HOME/baash-download" &&
 cd "$HOME/baash-download" &&
-curl -fLO https://github.com/Fibonoir/baash/releases/download/@PREVIEW@/baash-linux-x86_64.tar.gz &&
-curl -fLO https://github.com/Fibonoir/baash/releases/download/@PREVIEW@/SHA256SUMS
+curl -fLO https://github.com/1801-DevTeam/baash/releases/download/@PREVIEW@/baash-linux-x86_64.tar.gz &&
+curl -fLO https://github.com/1801-DevTeam/baash/releases/download/@PREVIEW@/SHA256SUMS
 ```
 
-Compare the two hashes. If they differ, stop and check the [release files](https://github.com/Fibonoir/baash/releases/tag/@PREVIEW@).
+Compare the two hashes. If they differ, stop and check the [release files](https://github.com/1801-DevTeam/baash/releases/tag/@PREVIEW@).
 
 ```sh
 sha256sum baash-linux-x86_64.tar.gz &&
@@ -392,7 +392,7 @@ baash
 Type `exit` to return to your previous shell. The PATH change lasts for this window. To keep it, [set up future sessions](#install/run-baash-by-name). For a [WSL profile](#profiles/windows-terminal), use the same Linux path.
 
 %% Install|build|Build from source
-[Download the release source](https://github.com/Fibonoir/baash/releases/download/@PREVIEW@/baash-source.tar.gz) · [SHA256SUMS](https://github.com/Fibonoir/baash/releases/download/@PREVIEW@/SHA256SUMS)
+[Download the release source](https://github.com/1801-DevTeam/baash/releases/download/@PREVIEW@/baash-source.tar.gz) · [SHA256SUMS](https://github.com/1801-DevTeam/baash/releases/download/@PREVIEW@/SHA256SUMS)
 
 For a ready-to-run copy, use the [platform downloads](#install). Build locally to change the code, use a different architecture or run on a system that blocks unsigned binaries.
 
@@ -404,7 +404,7 @@ For the latest development code instead of the release archive, use Git.
 
 ```sh
 cd "$HOME" &&
-git clone https://github.com/Fibonoir/baash.git
+git clone https://github.com/1801-DevTeam/baash.git
 ```
 
 ## Linux
@@ -441,7 +441,7 @@ If it fails, check `configure.log` or `build.log` in the build folder.
 
 ## Windows
 
-For native Windows x64, follow the [MSYS2 packaging instructions](https://github.com/Fibonoir/baash/blob/main/CONTRIBUTING.md#building-on-windows-x64). To compile in Ubuntu on WSL, follow the [Linux steps](#build/linux).
+For native Windows x64, follow the [MSYS2 packaging instructions](https://github.com/1801-DevTeam/baash/blob/main/CONTRIBUTING.md#building-on-windows-x64). To compile in Ubuntu on WSL, follow the [Linux steps](#build/linux).
 
 ## Run BAASH by name
 
@@ -473,7 +473,7 @@ git status --short &&
 git remote get-url origin
 ```
 
-Check that the first command after `cd` printed no changes and the address points to `Fibonoir/baash`. Then run `git pull --ff-only`. If Git reports a conflict or local changes, keep your work and use a separate checkout.
+Check that the first command after `cd` printed no changes and the address points to `1801-DevTeam/baash`. Then run `git pull --ff-only`. If Git reports a conflict or local changes, keep your work and use a separate checkout.
 
 Keep your current build until you’ve tested the new one. Use the same build instructions with a fresh folder such as `baash-build-new` in place of `baash-build`. Change the path in the launch command too.
 %% Configuration|config|Configuration|Overview
@@ -710,7 +710,7 @@ Ridge uses a dark surface. For a close match, choose these colors in your termin
 | Cursor | `#FF8755` |
 | Selection background | `#4357F1` |
 
-The [palette files](https://github.com/Fibonoir/baash/tree/main/brand/palettes) include the 16 ANSI colors for each theme. Choosing a palette changes the terminal’s colors. Choose the [BAASH theme](#themes) separately to match the prompt and menu.
+The [palette files](https://github.com/1801-DevTeam/baash/tree/main/brand/palettes) include the 16 ANSI colors for each theme. Choosing a palette changes the terminal’s colors. Choose the [BAASH theme](#themes) separately to match the prompt and menu.
 
 The shell draws its own selection with white text on `#4559F5`. The slightly darker profile selection above is for text you highlight with the mouse.
 
@@ -730,7 +730,7 @@ wsl.exe -d Ubuntu --cd ~ --exec sh -c "PATH=$HOME/baash-app:$PATH exec baash"
 
 Save the profile, open a tab with it and run `baash --doctor` to check which platform is active.
 
-To add the matching colors, back up your Windows Terminal `settings.json`. Copy the object from [ridge.json](https://github.com/Fibonoir/baash/blob/main/brand/palettes/ridge.json) into the top-level [schemes array](https://learn.microsoft.com/en-us/windows/terminal/customize-settings/color-schemes). Keep the existing schemes and separate objects with commas. Select **BAASH Ridge** under your profile’s Appearance settings and save.
+To add the matching colors, back up your Windows Terminal `settings.json`. Copy the object from [ridge.json](https://github.com/1801-DevTeam/baash/blob/main/brand/palettes/ridge.json) into the top-level [schemes array](https://learn.microsoft.com/en-us/windows/terminal/customize-settings/color-schemes). Keep the existing schemes and separate objects with commas. Select **BAASH Ridge** under your profile’s Appearance settings and save.
 
 For a translucent window, try **82%** background opacity with acrylic enabled. For a solid window, use **100%** opacity. Both work with Ridge.
 
@@ -744,7 +744,7 @@ To keep a solid version, duplicate the profile as `BAASH Solid`, set its opacity
 
 ## macOS
 
-Look in `~/baash-app/presets` for terminal profiles. If you built from source, [generate the presets with Python](https://github.com/Fibonoir/baash/blob/main/docs/MACOS.md#terminal-profiles).
+Look in `~/baash-app/presets` for terminal profiles. If you built from source, [generate the presets with Python](https://github.com/1801-DevTeam/baash/blob/main/docs/MACOS.md#terminal-profiles).
 
 In Terminal, open **Settings**, then **Profiles**. [Import](https://support.apple.com/guide/terminal/import-and-export-terminal-profiles-trml4299c696/mac) `BAASH Ridge Solid.terminal` from the `Solid` folder, or choose `BAASH Ridge Glass.terminal` in `Glass` for 88% opacity. Open that profile and start BAASH.
 
@@ -753,7 +753,7 @@ export PATH="$HOME/baash-app:$PATH"
 baash
 ```
 
-The presets set colors and keyboard options. They leave the shell choice to you. See the [macOS guide](https://github.com/Fibonoir/baash/blob/main/docs/MACOS.md#terminal-profiles) for iTerm2, Ghostty, Kitty and WezTerm.
+The presets set colors and keyboard options. They leave the shell choice to you. See the [macOS guide](https://github.com/1801-DevTeam/baash/blob/main/docs/MACOS.md#terminal-profiles) for iTerm2, Ghostty, Kitty and WezTerm.
 
 ## Check the active profile
 
@@ -1089,13 +1089,13 @@ json.write(result.stages)
 
 Run `baash --script run search.baax`. The filename travels as one argument. `printf` succeeds and `grep` finds no match, so you see `[0,1]`. This script explicitly accepts both outcomes for `grep`. Change `"debug"` to `"backup"` and try again. Both stages now return zero.
 
-See the [process reference](https://github.com/Fibonoir/baash/blob/main/docs/SCRIPT.md#running-programs) for timeouts and capture limits, [typed errors](https://github.com/Fibonoir/baash/blob/main/docs/SCRIPT.md#errors-and-cleanup) for recovery, and [parallel tasks](https://github.com/Fibonoir/baash/blob/main/docs/SCRIPT.md#run-independent-checks-with-a-ceiling) for running independent checks with a concurrency limit.
+See the [process reference](https://github.com/1801-DevTeam/baash/blob/main/docs/SCRIPT.md#running-programs) for timeouts and capture limits, [typed errors](https://github.com/1801-DevTeam/baash/blob/main/docs/SCRIPT.md#errors-and-cleanup) for recovery, and [parallel tasks](https://github.com/1801-DevTeam/baash/blob/main/docs/SCRIPT.md#run-independent-checks-with-a-ceiling) for running independent checks with a concurrency limit.
 %% BAASH Script|report|A typed inventory report|Inventory report
 The bundled example lists files larger than 100 MB. One filename contains a space. One file is exactly 100 MB and should stay out of the report.
 
 ## Read the data
 
-Find [the example files](https://github.com/Fibonoir/baash/tree/main/examples/script) under `examples/script` in the package or source tree. Use the command for your installation inside BAASH.
+Find [the example files](https://github.com/1801-DevTeam/baash/tree/main/examples/script) under `examples/script` in the package or source tree. Use the command for your installation inside BAASH.
 
 **Linux, WSL or macOS download**
 
@@ -1225,7 +1225,7 @@ Each imported file checks its own directives. If a pair is unsupported, loading 
 
 ## Packages and runbooks
 
-For local dependencies, declare paths in `baash.toml`, generate `baash.lock` with `baash --script pkg lock` and review it. Prepare the local snapshot with `baash --script pkg sync --locked --offline`. See the [package example](https://github.com/Fibonoir/baash/blob/main/docs/SCRIPT.md#locked-local-packages) for the manifest and import syntax.
+For local dependencies, declare paths in `baash.toml`, generate `baash.lock` with `baash --script pkg lock` and review it. Prepare the local snapshot with `baash --script pkg sync --locked --offline`. See the [package example](https://github.com/1801-DevTeam/baash/blob/main/docs/SCRIPT.md#locked-local-packages) for the manifest and import syntax.
 
 To share a sequence of reviewed commands, try the [inventory runbook](#runbooks). It shows the working directory and arguments for each step before you run anything.
 %% Extensions|plugins|Local plugins|Plugins
@@ -1414,7 +1414,7 @@ Run the [full-path check](#help/command-not-found) with `--script version` in pl
 
 ## Report a problem
 
-[Open an issue on GitHub](https://github.com/Fibonoir/baash/issues). Include your operating system, terminal, version and a small example with made-up data. Remove private paths, command history and personal details before posting.
+[Open an issue on GitHub](https://github.com/1801-DevTeam/baash/issues). Include your operating system, terminal, version and a small example with made-up data. Remove private paths, command history and personal details before posting.
 %% Help|about|About BAASH
 BAASH stands for Bourne Again Again SHell. Say “Bah-shell” and type `baash`.
 
@@ -1426,8 +1426,8 @@ Your terminal draws the window. Your shell reads and runs the commands inside it
 
 ## Builds and source
 
-This guide follows the [main branch on GitHub](https://github.com/Fibonoir/baash). See [downloads](#install) or [build from source](#build). Read the [test notes](https://github.com/Fibonoir/baash/blob/main/docs/RELEASE.md) for what has been tested on each platform.
+This guide follows the [main branch on GitHub](https://github.com/1801-DevTeam/baash). See [downloads](#install) or [build from source](#build). Read the [test notes](https://github.com/1801-DevTeam/baash/blob/main/docs/RELEASE.md) for what has been tested on each platform.
 
 ## License
 
-BAASH uses [GPL-3.0-or-later](https://github.com/Fibonoir/baash/blob/main/COPYING). This site embeds Manrope, Space Grotesk and JetBrains Mono under the SIL Open Font License 1.1.
+BAASH uses [GPL-3.0-or-later](https://github.com/1801-DevTeam/baash/blob/main/COPYING). This site embeds Manrope, Space Grotesk and JetBrains Mono under the SIL Open Font License 1.1.

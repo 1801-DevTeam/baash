@@ -7,7 +7,7 @@ permissions:
   actions: read
 jobs:
   applications:
-    if: github.repository == 'Fibonoir/baash' && github.event.repository.private
+    if: github.repository == '1801-DevTeam/baash' && github.event.repository.private
     runs-on: ${{ github.ref_name == 'macos/verify-intel' && 'macos-15-intel' || 'macos-15' }}
     timeout-minutes: 12
     env:
