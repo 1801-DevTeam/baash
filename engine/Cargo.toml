@@ -9,7 +9,7 @@ crate-type = ["staticlib", "rlib"]
 
 [dependencies]
 libc = "0.2"
-git2 = { version = "0.20", default-features = false, features = ["vendored-libgit2"] }
+git2 = { version = "0.22", default-features = false, features = ["vendored-libgit2"] }
 rusqlite = { version = "0.44", features = ["bundled", "fallible_uint"] }
 serde_json = { version = "1", features = ["raw_value"] }
 serde = { version = "1", features = ["derive"] }

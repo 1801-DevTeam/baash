@@ -144,7 +144,8 @@ pub fn changed_tests(package: &Path, out: &mut Choices, suite: Suite) -> Option<
     }
     let prefix = package.strip_prefix(root).ok()?;
     let mut options = git2::StatusOptions::new();
-    options
+    // An unusable pathspec is treated like an unreadable status below.
+    if options
         .include_untracked(true)
         .recurse_untracked_dirs(true)
         .exclude_submodules(true)
@@ -152,7 +153,11 @@ pub fn changed_tests(package: &Path, out: &mut Choices, suite: Suite) -> Option<
         .renames_index_to_workdir(true)
         .no_refresh(true)
         .disable_pathspec_match(true)
-        .pathspec(prefix.join(suite.directory()));
+        .pathspec(prefix.join(suite.directory()))
+        .is_err()
+    {
+        return Some(());
+    }
     // Status failures in a real checkout must not turn a clean checkout into
     // a list of mtime guesses.
     let Ok(statuses) = repo.statuses(Some(&mut options)) else {
@@ -511,4 +516,27 @@ pub fn timeline(rows: &[&Entry], detailed: bool) -> Choices {
             (line, detail)
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn changed_tests_lists_untracked_cargo_test() {
+        let dir = std::env::temp_dir().join(format!("baash-changed-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("tests")).unwrap();
+        git2::Repository::init(&dir).unwrap();
+        std::fs::write(dir.join("Cargo.toml"), "").unwrap();
+        std::fs::write(dir.join("tests/smoke.rs"), "").unwrap();
+        let mut out = Choices::new();
+        let result = changed_tests(&dir, &mut out, Suite::Cargo);
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(result, Some(()));
+        assert!(out
+            .iter()
+            .any(|(command, reason)| command == "cargo test --test smoke"
+                && reason == "Untracked test"));
+    }
 }
