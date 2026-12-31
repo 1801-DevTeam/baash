@@ -512,3 +512,41 @@ pub fn timeline(rows: &[&Entry], detailed: bool) -> Choices {
         })
         .collect()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct TempDir(std::path::PathBuf);
+    impl Drop for TempDir {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn changed_tests_lists_untracked_cargo_test() {
+        let base = std::env::temp_dir();
+        let dir = (0..100)
+            .map(|n| base.join(format!("baash-changed-{}-{n}", std::process::id())))
+            .find(|dir| std::fs::create_dir(dir).is_ok())
+            .map(TempDir)
+            .unwrap();
+        let root = &dir.0;
+        std::fs::create_dir(root.join("tests")).unwrap();
+        let repo = git2::Repository::init(root).unwrap();
+        // Keep global excludes from hiding the fixture.
+        repo.config()
+            .unwrap()
+            .set_str("core.excludesFile", "")
+            .unwrap();
+        std::fs::write(root.join("Cargo.toml"), "").unwrap();
+        std::fs::write(root.join("tests/smoke.rs"), "").unwrap();
+        let mut out = Choices::new();
+        assert_eq!(changed_tests(root, &mut out, Suite::Cargo), Some(()));
+        assert!(out
+            .iter()
+            .any(|(command, reason)| command == "cargo test --test smoke"
+                && reason == "Untracked test"));
+    }
+}
