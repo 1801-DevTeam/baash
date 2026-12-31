@@ -144,8 +144,7 @@ pub fn changed_tests(package: &Path, out: &mut Choices, suite: Suite) -> Option<
     }
     let prefix = package.strip_prefix(root).ok()?;
     let mut options = git2::StatusOptions::new();
-    // An unusable pathspec is treated like an unreadable status below.
-    if options
+    options
         .include_untracked(true)
         .recurse_untracked_dirs(true)
         .exclude_submodules(true)
@@ -153,11 +152,7 @@ pub fn changed_tests(package: &Path, out: &mut Choices, suite: Suite) -> Option<
         .renames_index_to_workdir(true)
         .no_refresh(true)
         .disable_pathspec_match(true)
-        .pathspec(prefix.join(suite.directory()))
-        .is_err()
-    {
-        return Some(());
-    }
+        .pathspec(prefix.join(suite.directory()));
     // Status failures in a real checkout must not turn a clean checkout into
     // a list of mtime guesses.
     let Ok(statuses) = repo.statuses(Some(&mut options)) else {
